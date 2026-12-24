@@ -19,6 +19,8 @@ from app.stt.provider import (
     get_stt_provider,
 )
 
+pytestmark = pytest.mark.usefixtures("signed_in")
+
 
 @dataclass
 class FakeTranscriptionVerbose:

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import {
   BookOpen,
@@ -15,6 +15,9 @@ import {
 } from 'lucide-react'
 import { fetchCurriculumSubjects, fetchTermChapters, fetchChapterDetail } from '../../api'
 import type { CurriculumChapter, CurriculumSubject } from '../../types'
+import { showNote } from '../../speech'
+import { useLoadRetry } from '../../voice/retry'
+import { RetryActions } from '../ui'
 
 interface SubjectExplorerProps {
   onSelectLesson?: (lessonId: string) => void
@@ -30,37 +33,54 @@ const ICON_MAP: Record<string, LucideIcon> = {
 
 export function SubjectExplorer({ onSelectLesson }: SubjectExplorerProps) {
   const [subjects, setSubjects] = useState<CurriculumSubject[]>([])
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string>('science')
   const [chapters, setChapters] = useState<CurriculumChapter[]>([])
   const [loadingChapters, setLoadingChapters] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [subjectError, setSubjectError] = useState('')
+  const [chapterError, setChapterError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const error = subjectError || chapterError
 
   const navigate = useNavigate()
+  // The address holds the subject, so "chapter 2" means the list that is on screen.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requested = searchParams.get('subject')
+  const known = subjects.length === 0 || subjects.some((s) => s.id === requested)
+  const selectedSubjectId = (known && requested) || 'science'
+  const section = useRef<HTMLElement>(null)
+  const tapped = useRef(false)
+
+  // Asked for by voice, the list may be below the visible part of the page.
+  useEffect(() => {
+    if (requested && !tapped.current) section.current?.scrollIntoView({ block: 'start' })
+    tapped.current = false
+  }, [requested])
+
+  const selectSubject = (id: string) => {
+    tapped.current = id !== requested
+    setSearchParams({ subject: id }, { replace: true })
+  }
 
   useEffect(() => {
     let alive = true
+    setSubjectError('')
     fetchCurriculumSubjects()
       .then((subs) => {
         if (!alive) return
         setSubjects(subs)
-        if (subs.length > 0) {
-          // Default to science or first subject
-          const defaultSubj = subs.find((s) => s.id === 'science') || subs[0]
-          setSelectedSubjectId(defaultSubj.id)
-        }
       })
       .catch((err) => {
-        if (alive) setError(err instanceof Error ? err.message : 'Could not load subjects')
+        if (alive) setSubjectError(err instanceof Error ? err.message : 'Could not load subjects')
       })
 
     return () => {
       alive = false
     }
-  }, [])
+  }, [attempt])
 
   useEffect(() => {
     if (!selectedSubjectId) return
     let alive = true
+    setChapterError('')
     setLoadingChapters(true)
     fetchTermChapters(selectedSubjectId, 1)
       .then((chaps) => {
@@ -69,7 +89,7 @@ export function SubjectExplorer({ onSelectLesson }: SubjectExplorerProps) {
         }
       })
       .catch((err) => {
-        if (alive) setError(err instanceof Error ? err.message : 'Could not load chapters')
+        if (alive) setChapterError(err instanceof Error ? err.message : 'Could not load chapters')
       })
       .finally(() => {
         if (alive) setLoadingChapters(false)
@@ -78,12 +98,19 @@ export function SubjectExplorer({ onSelectLesson }: SubjectExplorerProps) {
     return () => {
       alive = false
     }
-  }, [selectedSubjectId])
+  }, [attempt, selectedSubjectId])
+
+  const retry = useLoadRetry(
+    () => setAttempt((count) => count + 1),
+    subjects.length > 0 && !loadingChapters && !error,
+    Boolean(error),
+    'The chapters have loaded now.'
+  )
 
   const currentSubject = subjects.find((s) => s.id === selectedSubjectId)
 
   return (
-    <section className="card curriculum-explorer" aria-labelledby="curriculum-title" id="curriculum-explorer-section">
+    <section ref={section} className="card curriculum-explorer" aria-labelledby="curriculum-title" id="curriculum-explorer-section">
       <div className="curriculum-header">
         <div>
           <p className="eyebrow">CLASS 6 · TERM 1 CURRICULUM</p>
@@ -98,7 +125,12 @@ export function SubjectExplorer({ onSelectLesson }: SubjectExplorerProps) {
         </div>
       </div>
 
-      {error && <div className="notice error">{error}</div>}
+      {error && !loadingChapters && (
+        <div className="notice error">
+          <p>{error}</p>
+          <RetryActions problem="The chapter list did not load." onRetry={retry} />
+        </div>
+      )}
 
       {/* Subject Tabs */}
       <div className="subject-pill-tabs" role="tablist" aria-label="Class 6 Subjects">
@@ -112,7 +144,7 @@ export function SubjectExplorer({ onSelectLesson }: SubjectExplorerProps) {
               aria-selected={isSelected}
               id={`tab-subject-${subj.id}`}
               className={`subject-pill-tab ${isSelected ? 'active' : ''}`}
-              onClick={() => setSelectedSubjectId(subj.id)}
+              onClick={() => selectSubject(subj.id)}
               style={
                 isSelected
                   ? {
@@ -146,7 +178,7 @@ export function SubjectExplorer({ onSelectLesson }: SubjectExplorerProps) {
             <span className="spinner" />
             <p>Loading chapters for {currentSubject?.name || 'subject'}...</p>
           </div>
-        ) : chapters.length === 0 ? (
+        ) : chapterError ? null : chapters.length === 0 ? (
           <div className="empty compact">
             <p>No chapters available for this term yet.</p>
           </div>
@@ -199,6 +231,7 @@ export function SubjectExplorer({ onSelectLesson }: SubjectExplorerProps) {
                             }
                           } catch {
                             if (chap.lesson_id) navigate(`/lesson/${chap.lesson_id}`)
+                            else showNote('That chapter did not open. Press Start concepts to ask again.', true)
                           }
                         }}
                       >

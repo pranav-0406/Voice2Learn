@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { AnimatePresence, MotionConfig } from 'framer-motion'
 
@@ -11,7 +11,7 @@ import { ConceptViewer } from './pages/ConceptViewer'
 import { VoiceView } from './pages/VoiceView'
 import { QuizView } from './pages/QuizView'
 import { ProgressView } from './pages/ProgressView'
-import { logoutStudent } from './api'
+import { getProgress, logoutStudent, SESSION_ENDED_EVENT } from './api'
 import type { Learner } from './types'
 import { VoiceProvider } from './voice'
 
@@ -31,6 +31,10 @@ function saveLearner(learner: Learner) {
 
 function removeLearner() {
   localStorage.removeItem('v2l-learner')
+}
+
+function loadHighContrast() {
+  return localStorage.getItem('v2l-high-contrast') === 'true'
 }
 
 // ─── Authenticated shell ──────────────────────────────────────────────────────
@@ -70,10 +74,10 @@ function AuthenticatedShell({
       </main>
 
       {/* Persistent voice control bar — always accessible from all screens */}
-      <VoiceStatusBar />
+      <VoiceStatusBar onSignOut={onLogout} />
 
       {/* Mobile bottom nav */}
-      <MobileNav />
+      <MobileNav onLogout={onLogout} />
     </div>
   )
 }
@@ -81,14 +85,55 @@ function AuthenticatedShell({
 // ─── Root shell ───────────────────────────────────────────────────────────────
 
 function Shell() {
-  const [learner, setLearner] = useState<Learner | null>(loadLearner)
-  const [highContrast, setHighContrast] = useState(false)
+  const [learner, setLearner] = useState<Learner | null>(null)
+  const [storageChecked, setStorageChecked] = useState(false)
+  const [highContrast, setHighContrast] = useState(loadHighContrast)
+  // Set when a session ends by itself, so the learner can carry on after signing in.
+  const [returning, setReturning] = useState<Learner | null>(null)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const handleSessionEnded = () => {
+      window.dispatchEvent(new Event('voice-stop'))
+      // Several requests can fail together. Only the first still finds the learner.
+      const ended = loadLearner()
+      if (ended) setReturning(ended)
+      removeLearner()
+      setLearner(null)
+    }
+    window.addEventListener(SESSION_ENDED_EVENT, handleSessionEnded)
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, handleSessionEnded)
+  }, [])
+
+  useEffect(() => {
+    const storedLearner = loadLearner()
+    if (!storedLearner) {
+      setStorageChecked(true)
+      return
+    }
+
+    getProgress(storedLearner.id)
+      .then(() => setLearner(storedLearner))
+      .catch(error => {
+        const message = error instanceof Error ? error.message : ''
+        if (message.includes('404') || message.toLowerCase().includes('learner not found')) {
+          logoutStudent()
+          removeLearner()
+          return
+        }
+        // The session ended, so the sign-in page is shown instead.
+        if (!loadLearner()) return
+        setLearner(storedLearner)
+      })
+      .finally(() => setStorageChecked(true))
+  }, [])
 
   function handleLearnerReady(l: Learner) {
     saveLearner(l)
     setLearner(l)
-    navigate('/dashboard', { replace: true })
+    // The same learner continues on the page they were on.
+    if (returning?.id !== l.id) navigate('/dashboard', { replace: true })
+    setReturning(null)
   }
 
   function handleLogout() {
@@ -96,13 +141,26 @@ function Shell() {
     logoutStudent()
     removeLearner()
     setLearner(null)
+    setReturning(null)
     navigate('/', { replace: true })
+  }
+
+  function toggleHighContrast() {
+    setHighContrast((current) => {
+      const next = !current
+      localStorage.setItem('v2l-high-contrast', String(next))
+      return next
+    })
+  }
+
+  if (!storageChecked) {
+    return null
   }
 
   if (!learner) {
     return (
       <Routes>
-        <Route path="*" element={<Welcome onReady={handleLearnerReady} />} />
+        <Route path="*" element={<Welcome onReady={handleLearnerReady} returningNickname={returning?.nickname} />} />
       </Routes>
     )
   }
@@ -112,7 +170,7 @@ function Shell() {
       learner={learner}
       onLogout={handleLogout}
       highContrast={highContrast}
-      onToggleHighContrast={() => setHighContrast(v => !v)}
+      onToggleHighContrast={toggleHighContrast}
     />
   )
 }

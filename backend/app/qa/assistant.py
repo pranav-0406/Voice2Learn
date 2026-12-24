@@ -192,7 +192,7 @@ class CurriculumAssistant:
 
         # 3. Check if top document satisfies relevance threshold
         if not docs or not docs[0].is_supported:
-            logger.info("rag_unsupported_query query=%s top_score=%s", query, docs[0].score if docs else 0)
+            logger.info("rag_unsupported_query top_score=%s", docs[0].score if docs else 0)
             return CurriculumAnswer(
                 question=query,
                 answer=OUT_OF_SCOPE_MESSAGE,
@@ -236,9 +236,9 @@ class CurriculumAssistant:
                             clarification=clarif or OUT_OF_SCOPE_MESSAGE,
                         )
             except (LanguageModelUnavailableError, OllamaUnavailableError) as error:
-                logger.warning("rag_provider_unavailable error=%s falling back to direct summary", error)
+                logger.warning("rag_provider_unavailable error=%s falling back to direct summary", type(error).__name__)
             except Exception as error:
-                logger.exception("rag_llm_synthesis_failed falling back to direct summary")
+                logger.error("rag_llm_synthesis_failed error=%s falling back to direct summary", type(error).__name__)
 
         # 5. Offline / Graceful Fallback: direct summary from verified stored curriculum
         direct_answer = generate_direct_summary_answer(top_doc, cleaned_query)

@@ -75,19 +75,20 @@ class GroqLLMProvider:
                 temperature=0.1,
             )
         except AuthenticationError as error:
-            logger.warning("groq_llm_authentication_failed", exc_info=True)
+            logger.warning("groq_llm_authentication_failed error=%s", type(error).__name__)
             raise LanguageModelUnavailableError("Groq authentication failed") from error
         except RateLimitError as error:
-            logger.warning("groq_llm_rate_limit_reached", exc_info=True)
+            logger.warning("groq_llm_rate_limit_reached error=%s", type(error).__name__)
             raise LanguageModelUnavailableError("Groq rate limit reached") from error
         except APITimeoutError as error:
-            logger.warning("groq_llm_timeout", exc_info=True)
+            logger.warning("groq_llm_timeout error=%s", type(error).__name__)
             raise LanguageModelUnavailableError("Groq request timed out") from error
         except (APIConnectionError, APIStatusError) as error:
-            logger.warning("groq_llm_provider_error", exc_info=True)
+            logger.warning("groq_llm_provider_error error=%s", type(error).__name__)
             raise LanguageModelUnavailableError("Groq provider service unavailable") from error
         except Exception as error:
-            logger.exception("groq_llm_unexpected_error")
+            # Provider errors can quote the request, so only the type is logged.
+            logger.error("groq_llm_unexpected_error error=%s", type(error).__name__)
             raise LanguageModelUnavailableError("Unexpected Groq LLM failure") from error
 
         if not chat_completion.choices:

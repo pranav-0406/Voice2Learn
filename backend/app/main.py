@@ -1,4 +1,5 @@
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -8,7 +9,6 @@ from app.api.routes.agent import router as agent_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.curriculum import router as curriculum_router
 from app.api.routes.health import router as health_router
-from app.api.routes.learners import router as learners_router
 from app.api.routes.lessons import router as lessons_router
 from app.api.routes.progress import router as progress_router
 from app.api.routes.quiz import router as quiz_router
@@ -18,6 +18,8 @@ from app.core.config import get_settings
 from app.db.database import initialize_database
 
 settings = get_settings()
+logging.basicConfig(format="%(levelname)s: %(message)s")
+logging.getLogger("app").setLevel(settings.log_level)
 
 
 @asynccontextmanager
@@ -44,7 +46,6 @@ app.add_middleware(
 app.include_router(health_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(curriculum_router, prefix="/api")
-app.include_router(learners_router, prefix="/api")
 app.include_router(subjects_router, prefix="/api")
 app.include_router(lessons_router, prefix="/api")
 app.include_router(quiz_router, prefix="/api")

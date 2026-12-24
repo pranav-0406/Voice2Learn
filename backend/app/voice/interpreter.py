@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Literal
 
+from app.voice.navigation import NEGATION_PATTERN, places_in, unclear_navigation
+
 Intent = Literal["command", "quiz_answer", "question", "unknown"]
 
 COMMANDS = {
@@ -57,6 +59,46 @@ COMMANDS = {
     "previous concept": "PREV_CONCEPT",
     "previous idea": "PREV_CONCEPT",
 }
+
+# Whole phrases only. These are never matched by similarity.
+EXACT_PHRASES = {
+    "LOG_OUT": {"log out", "logout", "log me out", "log off", "sign out", "signout", "sign me out"},
+    "OPEN_DASHBOARD": {
+        "home", "dashboard", "home page", "go to the home page", "back to home", "go back home",
+        "go back to home", "go back to the dashboard", "exit quiz", "exit the quiz", "leave quiz",
+        "leave the quiz", "close quiz", "close the quiz", "quit quiz", "quit the quiz",
+    },
+    "GO_BACK": {"back", "previous screen", "go to previous page", "go to the previous page"},
+    "SELECT_SUBJECT": {
+        "subjects", "show subjects", "show the subjects", "show me the subjects", "show my subjects",
+        "open subjects", "go to subjects", "choose subject", "choose a subject", "select a subject",
+        "change subject", "change the subject", "what subjects are there",
+    },
+    "REPEAT_POINT": {
+        "repeat point", "repeat the point", "repeat that point", "repeat this point", "repeat key point",
+    },
+    "TRY_AGAIN": {
+        "try again", "try that again", "try it again", "try loading again", "retry",
+        "reload", "reload page", "reload the page",
+    },
+    "OPEN_VOICE_ASSISTANT": {
+        "voice assistant", "open voice assistant", "open the voice assistant",
+        "go to voice assistant", "go to the voice assistant",
+    },
+}
+STEP_PATTERN = re.compile(
+    r"(?:(?:go|move|skip|open|take me)(?: on)?(?: to)? )?(?:the |my )?"
+    r"(next|previous) (chapter|unit|lesson|concept|idea|point)"
+)
+SUBJECT_PATTERN = re.compile(
+    r"(open|go to|take me to|start|study|learn|continue|let's study|let's learn|choose|select|pick) "
+    r"(?:the |my )?(?:science|maths?|mathematics|english|social science|social studies|social)"
+    r"(?: lessons?| subject)?"
+)
+CHOOSING_VERBS = ("choose ", "select ", "pick ")
+
+# A near match is never enough for these: they submit an answer or end the session.
+NEEDS_EXACT_WORDS = {"SUBMIT_ANSWER", "CONFIRM", "LOG_OUT"}
 
 QUESTION_STARTERS = ("what", "why", "how", "when", "where", "who", "which", "can you tell me", "tell me")
 
@@ -229,6 +271,16 @@ def _normalise(text: str) -> str:
 
 def _paraphrase_command(normalised: str) -> tuple[str, float] | None:
     normalised = normalised.removesuffix(" please").removesuffix(" now").strip()
+    for command, phrases in EXACT_PHRASES.items():
+        if normalised in phrases:
+            return command, 1.0
+    step = STEP_PATTERN.fullmatch(normalised)
+    if step:
+        direction = "NEXT" if step[1] == "next" else "PREV"
+        return f"{direction}_{'CHAPTER' if step[2] in {'chapter', 'unit'} else 'CONCEPT'}", 1.0
+    subject = SUBJECT_PATTERN.fullmatch(normalised)
+    if subject:
+        return "SELECT_SUBJECT" if f"{subject[1]} " in CHOOSING_VERBS else "OPEN_LESSON", 1.0
     if normalised in {"help", "please help", "help me", "instructions"}:
         return "HELP", 1.0
     if normalised in {"start", "start lesson"}:
@@ -333,6 +385,14 @@ def _paraphrase_command(normalised: str) -> tuple[str, float] | None:
         if normalised.startswith(prefix):
             stripped = normalised.removeprefix(prefix).strip()
             result = _paraphrase_command(stripped)
+            # "no option c" may be a refusal or a correction, and "no submit" is not a
+            # request to submit. The quiz decides, because it still has the punctuation.
+            if (
+                result
+                and prefix.strip(", ") in {"no", "nah"}
+                and result[0].startswith(("SELECT_OPTION", "SUBMIT_ANSWER", "CONFIRM", "TRY_AGAIN"))
+            ):
+                return None
             if result:
                 return result[0], min(result[1], 0.94)
 
@@ -355,13 +415,21 @@ def _paraphrase_command(normalised: str) -> tuple[str, float] | None:
     if normalised.endswith(" quiz") or normalised.startswith("quiz in ") or normalised.endswith(" test"):
         return "OPEN_QUIZ", 0.95
 
+    # Similarity ignores negation: "don't submit my answer" scores 0.84 against
+    # "submit my answer". A negated request must never run the command it refuses.
+    if NEGATION_PATTERN.search(normalised):
+        return None
+
+    # "open social science" is close to "open social science quiz". A near match may fix
+    # a misheard word, but it must not add or drop a page or subject.
+    places = places_in(normalised)
     candidates_by_command: dict[str, float] = {}
     for phrase, command in tuple(COMMANDS.items()) + ALIASES:
-        if len(normalised) >= 4 and len(phrase) >= 4:
+        if len(normalised) >= 4 and len(phrase) >= 4 and not (places and places != places_in(phrase)):
             score = SequenceMatcher(None, normalised, phrase).ratio()
             candidates_by_command[command] = max(candidates_by_command.get(command, 0), score)
     candidates = sorted(((score, command) for command, score in candidates_by_command.items()), reverse=True)
-    if candidates and candidates[0][0] >= 0.84 and (
+    if candidates and candidates[0][1] not in NEEDS_EXACT_WORDS and candidates[0][0] >= 0.84 and (
         len(candidates) == 1 or candidates[0][0] - candidates[1][0] >= 0.04
     ):
         return candidates[0][1], 0.84
@@ -382,7 +450,11 @@ def interpret_text(text: str, active_quiz: bool) -> Interpretation:
     normalised = _normalise(cleaned).strip(string.punctuation + " ")
     if not cleaned:
         return Interpretation(intent="unknown", confidence=0.0)
-    command = _paraphrase_command(normalised)
+    # Two places, or a refused one, is a question for the learner and not a command.
+    command = None if unclear_navigation(normalised) else _paraphrase_command(normalised)
+    if active_quiz and command and command[0] == "SELECT_SUBJECT" and normalised.startswith(CHOOSING_VERBS):
+        # "Choose science" may be the answer, so the quiz compares it with its options first.
+        command = None
     if command:
         return Interpretation(intent="command", confidence=command[1], command=command[0])
     if cleaned.rstrip().endswith("?") or normalised.startswith(QUESTION_STARTERS):

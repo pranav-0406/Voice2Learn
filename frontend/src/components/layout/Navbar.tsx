@@ -69,6 +69,7 @@ export function Navbar({
           type="button"
           className="button quiet a11y-toggle"
           onClick={onToggleHighContrast}
+          aria-pressed={highContrast}
           aria-label={highContrast ? 'Switch to standard contrast' : 'Switch to high contrast'}
           title={highContrast ? 'Standard contrast mode' : 'High contrast mode'}
         >
@@ -99,7 +100,7 @@ export function Navbar({
   )
 }
 
-export function MobileNav() {
+export function MobileNav({ onLogout }: { onLogout: () => void }) {
   return (
     <nav className="mobile-nav" aria-label="Mobile Navigation">
       {routeItems.map(({ to, label, icon: Icon, id }) => (
@@ -113,6 +114,10 @@ export function MobileNav() {
           <span>{label}</span>
         </NavLink>
       ))}
+      <button type="button" id="mobile-sign-out" onClick={onLogout}>
+        <LogOut size={20} aria-hidden="true" />
+        <span>Sign out</span>
+      </button>
     </nav>
   )
 }

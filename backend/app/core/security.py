@@ -6,8 +6,11 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import time
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from app.core.config import get_settings
@@ -24,6 +27,60 @@ def _b64decode_url(encoded: str) -> bytes:
     if rem:
         encoded += "=" * (4 - rem)
     return base64.urlsafe_b64decode(encoded.encode("utf-8"))
+
+
+KEY_FILE_NAME = ".voice2learn-secret-key"
+
+
+@lru_cache
+def _local_key(folder: Path) -> bytes:
+    """Read this installation's signing key, creating it on first use next to the database.
+
+    Two servers can start together. Each writes a complete key to its own temporary file,
+    then tries to give that file the real name. That step cannot replace an existing file,
+    so one server wins, the other reads the winner's key, and nobody sees a partial key.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / KEY_FILE_NAME
+    if not path.exists():
+        _create_key(path)
+    key = path.read_bytes().strip()
+    if len(key) < 32 or not key.isascii():
+        raise RuntimeError(
+            f"The signing key in {path} is incomplete, so nobody can sign in. It was not changed. "
+            "Restore this file from a backup if you have one. Otherwise move it to another folder "
+            "and restart: a new key is made and learners sign in again. Their progress is safe."
+        )
+    return key
+
+
+def _create_key(path: Path) -> None:
+    temporary = path.with_name(f"{KEY_FILE_NAME}.{secrets.token_hex(8)}.tmp")
+    try:
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(descriptor, "w", encoding="ascii") as file:
+            file.write(secrets.token_urlsafe(48))
+            file.flush()
+            os.fsync(file.fileno())
+        try:
+            # Both calls refuse to replace an existing file. On Linux and macOS, rename would.
+            os.rename(temporary, path) if os.name == "nt" else os.link(temporary, path)
+        except FileExistsError:
+            pass  # Another server was first. Its key is used.
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _signing_key() -> bytes:
+    settings = get_settings()
+    if settings.secret_key:
+        return settings.secret_key.encode("utf-8")
+    return _local_key(Path(settings.database_path).resolve().parent)
+
+
+def pin_version(pin_hash: str) -> str:
+    """Identify the PIN a session was opened with, so changing the PIN ends old sessions."""
+    return hashlib.sha256(pin_hash.encode("utf-8")).hexdigest()[:16]
 
 
 def hash_pin(pin: str) -> str:
@@ -59,8 +116,7 @@ def create_access_token(
     expires_delta_seconds: int = 30 * 86400,
 ) -> str:
     """Create an RFC 7519 compliant JSON Web Token (HS256) signed with application secret key."""
-    settings = get_settings()
-    secret_key = settings.secret_key.encode("utf-8")
+    secret_key = _signing_key()
 
     now = int(time.time())
     payload = dict(data)
@@ -85,8 +141,7 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
     if not token or token.count(".") != 2:
         return None
     try:
-        settings = get_settings()
-        secret_key = settings.secret_key.encode("utf-8")
+        secret_key = _signing_key()
 
         encoded_header, encoded_payload, encoded_sig = token.split(".")
         signing_input = f"{encoded_header}.{encoded_payload}".encode("utf-8")

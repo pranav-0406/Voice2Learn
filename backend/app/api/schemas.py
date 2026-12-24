@@ -1,20 +1,12 @@
 """Request and response models for the currently implemented API."""
 
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 
-class LearnerCreate(BaseModel):
-    nickname: str = Field(min_length=1, max_length=40, description="A non-identifying display name")
-    grade_band: Literal["6-7", "8-9"] = "6-7"
-
-
-class LearnerResponse(BaseModel):
-    id: str
-    nickname: str
-    grade_band: Literal["6-7", "8-9"]
+Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 
 
 class SubjectResponse(BaseModel):
@@ -298,7 +290,7 @@ class ConceptLessonResponse(BaseModel):
 # ─────────────────────────────────────────────────────────────────────────────
 
 class StudentRegisterRequest(BaseModel):
-    nickname: str = Field(min_length=1, max_length=40, description="Display nickname")
+    nickname: Nickname = Field(description="A non-identifying display name")
     pin: str = Field(min_length=4, max_length=12, pattern="^[0-9]+$", description="Numeric PIN")
     grade_band: Literal["6-7", "8-9"] = "6-7"
     board: str = "TN_STATE_BOARD"
@@ -306,7 +298,7 @@ class StudentRegisterRequest(BaseModel):
 
 
 class StudentLoginRequest(BaseModel):
-    nickname: str = Field(min_length=1, max_length=40)
+    nickname: Nickname
     pin: str = Field(min_length=4, max_length=12)
 
 

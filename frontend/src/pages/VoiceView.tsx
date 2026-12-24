@@ -10,6 +10,7 @@ import {
 } from '../components/ui'
 import { interpretVoice } from '../api'
 import { speakText, stopSpeaking } from '../speech'
+import { showable } from '../voice/privacy'
 import type { Interpretation } from '../types'
 
 export function VoiceView() {
@@ -31,7 +32,13 @@ export function VoiceView() {
     setTypedError('')
     try {
       const interpretation = await interpretVoice(typed.trim())
-      setTypedResult({ text: typed.trim(), interpretation })
+      setTypedResult({ text: showable(typed.trim()), interpretation })
+      // A question is answered on this page. Anything else runs as if it had been spoken.
+      if (interpretation.intent !== 'question') {
+        window.dispatchEvent(
+          new CustomEvent('typed-command', { detail: { text: typed.trim(), interpretation } })
+        )
+      }
     } catch (cause) {
       setTypedError(
         cause instanceof Error ? cause.message : 'Could not process that text request.'

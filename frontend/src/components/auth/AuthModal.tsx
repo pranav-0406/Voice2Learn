@@ -1,17 +1,20 @@
 import { useState } from 'react'
-import { Check, Delete, KeyRound, Lock, LogIn, Sparkles, User, UserPlus } from 'lucide-react'
+import { Check, Delete, Eye, EyeOff, KeyRound, Lock, LogIn, Sparkles, User, UserPlus } from 'lucide-react'
 import { loginStudent, registerStudent } from '../../api'
 import type { GradeBand, StudentProfile } from '../../types'
 
 interface AuthModalProps {
   onSuccess: (student: StudentProfile) => void
   initialMode?: 'login' | 'register'
+  /** Set when a session ended and this learner has to enter the PIN again. */
+  returningNickname?: string
 }
 
-export function AuthModal({ onSuccess, initialMode = 'login' }: AuthModalProps) {
+export function AuthModal({ onSuccess, initialMode = 'login', returningNickname }: AuthModalProps) {
   const [mode, setMode] = useState<'login' | 'register'>(initialMode)
-  const [nickname, setNickname] = useState('')
+  const [nickname, setNickname] = useState(returningNickname ?? '')
   const [pin, setPin] = useState('')
+  const [pinVisible, setPinVisible] = useState(false)
   const [gradeBand, setGradeBand] = useState<GradeBand>('6-7')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -100,6 +103,12 @@ export function AuthModal({ onSuccess, initialMode = 'login' }: AuthModalProps) 
         </p>
       </header>
 
+      {returningNickname && !error && (
+        <div className="notice" role="status" id="auth-session-note">
+          Please enter your PIN again. Your progress is saved.
+        </div>
+      )}
+
       {error && (
         <div className="notice error" role="alert" id="auth-error-msg">
           {error}
@@ -114,13 +123,15 @@ export function AuthModal({ onSuccess, initialMode = 'login' }: AuthModalProps) 
           </label>
           <input
             id="auth-nickname"
+            name="username"
+            autoComplete="username"
             type="text"
             className="input-field"
             placeholder="e.g. Santhosh"
             value={nickname}
             onChange={(e) => setNickname(e.target.value)}
             disabled={loading}
-            autoFocus
+            autoFocus={!returningNickname}
             required
           />
         </div>
@@ -161,7 +172,11 @@ export function AuthModal({ onSuccess, initialMode = 'login' }: AuthModalProps) 
           <div className="pin-display-row">
             <input
               id="auth-pin"
-              type="password"
+              name="password"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              aria-describedby="auth-pin-help"
+              autoFocus={Boolean(returningNickname)}
+              type={pinVisible ? 'text' : 'password'}
               className="input-field pin-input"
               maxLength={6}
               placeholder="••••"
@@ -170,7 +185,19 @@ export function AuthModal({ onSuccess, initialMode = 'login' }: AuthModalProps) 
               disabled={loading}
               inputMode="numeric"
             />
+            <button
+              type="button"
+              className="pin-visibility-btn"
+              aria-pressed={pinVisible}
+              onClick={() => setPinVisible(visible => !visible)}
+            >
+              {pinVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              <span>{pinVisible ? 'Hide PIN' : 'Show PIN'}</span>
+            </button>
           </div>
+          <p className="auth-pin-help" id="auth-pin-help">
+            You stay signed in on this device for 30 days, unless you sign out. Your browser can remember the PIN.
+          </p>
 
           {/* Accessible Large On-Screen Keypad for mobility/touch students */}
           <div className="pin-keypad" role="group" aria-label="PIN numeric keypad">

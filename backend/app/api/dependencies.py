@@ -4,7 +4,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import get_settings
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, pin_version
 from app.db.database import Database
 
 security_bearer = HTTPBearer(auto_error=False)
@@ -32,13 +32,26 @@ def get_current_student(
             headers={"WWW-Authenticate": "Bearer"},
         )
     student = database.get_student_by_id(payload["sub"])
-    if not student:
+    if not student or payload.get("pv") != pin_version(str(student["pin_hash"])):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Student not found",
+            detail="Please sign in again",
             headers={"WWW-Authenticate": "Bearer"},
         )
     return student
+
+
+def require_own_record(learner_id: object, student: dict) -> str:
+    """Return the learner id if it belongs to the signed-in student.
+
+    The answer is the same whether or not another learner exists.
+    """
+    if str(learner_id) != student["id"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only use your own learner profile",
+        )
+    return student["id"]
 
 
 def get_curriculum_retriever(database: Database = Depends(get_database)):

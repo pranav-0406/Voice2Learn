@@ -92,7 +92,13 @@ class FasterWhisperProvider:
             }
             if self._cpu_threads:
                 model_options["cpu_threads"] = self._cpu_threads
-            self._model = WhisperModel(self._model_size, **model_options)
+            try:
+                # Without this, every start asks Hugging Face whether the model has changed.
+                self._model = WhisperModel(self._model_size, local_files_only=True, **model_options)
+            except Exception as error:
+                # First use, or an incomplete download: the model has to be fetched.
+                logger.warning("stt_model_not_on_this_computer error=%s downloading", type(error).__name__)
+                self._model = WhisperModel(self._model_size, **model_options)
         except Exception as error:
             logger.exception(
                 "stt_model_initialization_failed model=%s device=%s compute_type=%s",
@@ -235,9 +241,8 @@ class GroqWhisperProvider:
             )
             if status_code == 400 and is_invalid_media:
                 logger.info(
-                    "groq_stt_invalid_or_empty_media status_code=400 model=%s (treating as silent fragment): %s",
+                    "groq_stt_invalid_or_empty_media status_code=400 model=%s (treating as silent fragment)",
                     self._model,
-                    err_msg,
                 )
                 return TranscriptionResult(
                     text="",
@@ -246,7 +251,7 @@ class GroqWhisperProvider:
                     model=self._model,
                     device="cloud",
                 )
-            logger.warning("groq_stt_status_error status_code=%s model=%s: %s", status_code, self._model, err_msg)
+            logger.warning("groq_stt_status_error status_code=%s model=%s", status_code, self._model)
             if status_code >= 500:
                 raise STTProviderError(
                     "Groq speech-to-text service is temporarily unavailable."

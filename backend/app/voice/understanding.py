@@ -20,8 +20,10 @@ ALLOWED_COMMANDS = {
     "NEXT_SECTION",
     "READ_QUESTION", "SELECT_OPTION_A", "SELECT_OPTION_B", "SELECT_OPTION_C",
     "SELECT_OPTION_D", "NEXT_QUESTION", "SUBMIT_ANSWER", "STOP_SPEAKING",
-    "STOP_LISTENING", "STOP", "CANCEL", "HELP", "CONFIRM",
+    "STOP_LISTENING", "STOP", "CANCEL", "HELP",
     "HINT", "GIVE_HINT", "NEXT_CONCEPT", "PREV_CONCEPT",
+    "NEXT_CHAPTER", "PREV_CHAPTER", "REPEAT_POINT", "OPEN_VOICE_ASSISTANT",
+    # CONFIRM and LOG_OUT are left out. A model's guess must not submit an answer or sign out.
 }
 
 QUIZ_ONLY_COMMANDS = {
@@ -30,7 +32,7 @@ QUIZ_ONLY_COMMANDS = {
 }
 
 LESSON_ONLY_COMMANDS = {
-    "NEXT_CONCEPT", "PREV_CONCEPT", "READ_LESSON",
+    "NEXT_CONCEPT", "PREV_CONCEPT", "READ_LESSON", "NEXT_CHAPTER", "PREV_CHAPTER", "REPEAT_POINT",
 }
 
 
@@ -133,7 +135,7 @@ def _parse(value: str, fallback: Interpretation, context: dict[str, Any] | None 
 
     # Contextual safety validation: prevent model from executing commands invalid on current screen
     if command is not None and not _is_command_valid_in_context(command, ctx):
-        logger.info("llm_command_disallowed_by_context command=%s context=%s", command, context)
+        logger.info("llm_command_disallowed_by_context")
         command = None
         category = "clarification"
         return Understanding(
@@ -193,10 +195,10 @@ def understand(
         raw_output = active_provider.answer(_prompt(text, context))
         result = _parse(raw_output, fallback, context)
     except (OllamaUnavailableError, LanguageModelUnavailableError) as error:
-        logger.info("llm_provider_unavailable error=%s", error)
+        logger.info("llm_provider_unavailable error=%s", type(error).__name__)
         result = None
     except Exception as error:
-        logger.exception("llm_provider_unexpected_failure")
+        logger.error("llm_provider_unexpected_failure error=%s", type(error).__name__)
         result = None
 
     return result or Understanding(

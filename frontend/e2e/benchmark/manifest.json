@@ -1,0 +1,22 @@
+{
+  "frozen": "2026-12-23, before adaptive endpointing was written. Do not edit cases to improve a result; add a new version instead.",
+  "version": 1,
+  "voices": ["David", "Zira"],
+  "cases": [
+    { "id": "complete-letter", "group": "complete", "say": "option B", "expect": "B" },
+    { "id": "complete-letter-c", "group": "complete", "say": "option C", "expect": "C" },
+    { "id": "complete-sentence", "group": "complete", "say": "the answer is option B", "expect": "B" },
+    { "id": "pause-0700", "group": "pause", "say": "option {700} B", "expect": "B" },
+    { "id": "pause-1000", "group": "pause", "say": "option {1000} B", "expect": "B" },
+    { "id": "pause-1500", "group": "pause", "say": "option {1500} B", "expect": "B" },
+    { "id": "pause-2000", "group": "pause", "say": "option {2000} B", "expect": "B" },
+    { "id": "pause-3000", "group": "pause", "say": "option {3000} B", "expect": "B" },
+    { "id": "pause-carrier", "group": "pause", "say": "the answer is {1500} option B", "expect": "B" },
+    { "id": "repeat-sound", "group": "repetition", "say": "o {120} o {120} option {250} b {150} b {150} B", "expect": "B" },
+    { "id": "repeat-paused", "group": "repetition", "say": "option {900} option {1200} B", "expect": "B" },
+    { "id": "correct-short", "group": "correction", "say": "option B {500} sorry, {300} option C", "expect": "C" },
+    { "id": "correct-paused", "group": "correction", "say": "option B {1500} sorry, option C", "expect": "C" },
+    { "id": "negated", "group": "refusal", "say": "anything except option B", "expect": null },
+    { "id": "bystander-after", "group": "bystander", "say": "option B", "then": { "afterMs": 1300, "otherVoice": "what time is the bus coming" }, "expect": "B" }
+  ]
+}

@@ -1,6 +1,8 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
+import { showNote } from '../../speech'
+import { isRetryRequest, useRetryOnce } from '../../voice/retry'
 
 export function Card({
   children,
@@ -84,22 +86,67 @@ export function Page({ children, id }: { children: React.ReactNode; id?: string 
   )
 }
 
+/** "Try again" by button, voice or typing. Shown only while something has failed to load. */
+export function RetryActions({ problem, onRetry }: { problem: string; onRetry: () => void }) {
+  const retry = useRetryOnce(onRetry)
+  const [typed, setTyped] = useState('')
+  const [hint, setHint] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    showNote(`${problem} Say “try again”, or press Try again.`, true)
+  }, [problem])
+
+  const start = () => {
+    // The button is about to disappear, so keyboard focus moves to the page it belongs to.
+    if (box.current?.contains(document.activeElement)) {
+      document.getElementById('main-content')?.focus({ preventScroll: true })
+    }
+    retry()
+  }
+
+  return (
+    <div className="retry-actions" ref={box}>
+      <Button variant="secondary" onClick={start}>
+        Try again
+      </Button>
+      <form
+        onSubmit={event => {
+          event.preventDefault()
+          if (isRetryRequest(typed)) start()
+          else setHint('Nothing was loaded again. Type “try again” when you are ready.')
+        }}
+      >
+        <label htmlFor="retry-input">Or type “try again” and press Enter</label>
+        <input
+          id="retry-input"
+          type="text"
+          autoComplete="off"
+          value={typed}
+          onChange={event => setTyped(event.target.value)}
+        />
+        <p role="status">{hint}</p>
+      </form>
+    </div>
+  )
+}
+
 export function PageError({
+  title = 'We couldn’t load this yet.',
   message,
   onRetry,
 }: {
+  title?: string
   message: string
-  onRetry?: () => void
+  onRetry: () => void
 }) {
   return (
     <Page>
       <Card className="empty">
         <X size={28} aria-hidden="true" />
-        <h2>We couldn’t load this yet.</h2>
+        <h2>{title}</h2>
         <p>{message}</p>
-        <Button variant="secondary" onClick={onRetry ?? (() => window.location.reload())}>
-          Try again
-        </Button>
+        <RetryActions problem={title} onRetry={onRetry} />
       </Card>
     </Page>
   )

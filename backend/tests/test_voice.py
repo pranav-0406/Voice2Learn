@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings, get_settings
 from app.main import app
+from app.voice.interpreter import interpret_text
 from app.stt.provider import (
     FasterWhisperProvider,
     STTModelError,
@@ -28,6 +29,8 @@ from app.voice.understanding import (
 )
 from app.qa.ollama import OllamaUnavailableError
 from app.qa.groq import LanguageModelUnavailableError
+
+pytestmark = pytest.mark.usefixtures("signed_in")
 
 
 class SuccessfulProvider:
@@ -673,3 +676,28 @@ def test_educational_questions_remain_non_executable_after_m07(client) -> None:
         resp = client.post("/api/voice/interpret", json={"text": q})
         assert resp.json()["command"] is None, f"Question '{q}' should not produce a command"
         assert resp.json()["intent"] == "question"
+
+@pytest.mark.parametrize(
+    "spoken",
+    ["don't submit my answer", "do not submit my answer", "please don't submit", "never submit answer", "don't go back"],
+)
+def test_negated_request_never_runs_the_command(client, spoken: str) -> None:
+    resp = client.post(
+        "/api/voice/interpret", json={"text": spoken, "context": {"active_quiz": True, "screen": "/quiz"}}
+    )
+    assert resp.status_code == 200
+    assert resp.json()["command"] is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["no submit answer", "no submit", "nah submit answer", "submit my answers later", "no option b", "nah option b"],
+)
+def test_possible_refusal_or_near_match_never_submits_or_selects(text: str) -> None:
+    command = interpret_text(text, active_quiz=True).command
+    assert command is None or not command.startswith(("SUBMIT", "CONFIRM", "SELECT_OPTION")), command
+
+
+def test_correction_after_no_reaches_the_quiz() -> None:
+    result = interpret_text("No, option C.", active_quiz=True)
+    assert (result.command, result.intent) == (None, "quiz_answer")

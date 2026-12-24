@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { interpretVoice, transcribeAudio, type Interpretation, type VoiceContext } from './api'
 import { isSpeaking } from './speech'
+import { completeness, Endpointer, learnPace, loadPace, paceOf, savePace, timingFor } from './voice/endpoint'
 import { voiceDiagnostic } from './voiceDiagnostics'
 
 export type VoiceState = 'idle' | 'recording' | 'processing' | 'done' | 'error'
 type VoiceResult = { text: string; interpretation: Interpretation; startedAt: number }
 
-const SEGMENT_DURATION_MS = 6500
 const RETRY_DELAY_MS = 200
-const SILENCE_DURATION_MS = 950
-const MIN_UTTERANCE_MS = 700
+const SAFETY_STOP_MS = 60_000
 export const DEFAULT_SPEECH_RMS_THRESHOLD = 0.008
 export const ECHO_COOLDOWN_MS = 250
 
@@ -28,6 +27,21 @@ export function setStoredMicThreshold(value: number) {
   }
 }
 
+export function currentLearnerId(): string {
+  try {
+    return JSON.parse(localStorage.getItem('v2l-learner') ?? '{}').id ?? 'guest'
+  } catch {
+    return 'guest'
+  }
+}
+
+/**
+ * What the learner was looking at. An utterance belongs to the question, selection and
+ * learner that were current when it began, and must not act on any other.
+ */
+const scopeOf = (context: VoiceContext) =>
+  JSON.stringify([currentLearnerId(), context.screen, context.question, context.revision])
+
 function browserSupportsRecording() {
   return (
     typeof window !== 'undefined' &&
@@ -39,7 +53,6 @@ function browserSupportsRecording() {
 export function useVoice(context: VoiceContext = {}) {
   const recorder = useRef<MediaRecorder | null>(null)
   const stream = useRef<MediaStream | null>(null)
-  const chunks = useRef<Blob[]>([])
   const loopId = useRef(0)
   const enabledRef = useRef(false)
   const timer = useRef<number | null>(null)
@@ -49,16 +62,27 @@ export function useVoice(context: VoiceContext = {}) {
   const isEchoMuted = useRef(false)
   const micThreshold = useRef<number>(getStoredMicThreshold())
   const processing = useRef(false)
+  // The segment that owns the microphone. At most one may exist at a time.
+  const activeSegment = useRef<symbol | null>(null)
+  // Read when an utterance is interpreted, so it describes the current screen.
+  const contextRef = useRef(context)
+  contextRef.current = context
   const recentTurns = useRef<string[]>([])
   const audioContext = useRef<AudioContext | null>(null)
   const vadFrame = useRef<number | null>(null)
-  const heardSpeechRef = useRef(false)
+  const previewRequest = useRef<AbortController | null>(null)
+  const interpretRequest = useRef<AbortController | null>(null)
 
   const [enabled, setEnabled] = useState(false)
   const [state, setState] = useState<VoiceState>('idle')
   const [isEchoGated, setIsEchoGated] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<VoiceResult | null>(null)
+  // Shown while the microphone is still open: words being checked, or a sentence that stopped part-way.
+  const [checking, setChecking] = useState(false)
+  const [unfinished, setUnfinished] = useState('')
+  // Counts utterances dropped because the screen changed while the learner was speaking.
+  const [outdated, setOutdated] = useState(0)
   const supported = browserSupportsRecording()
 
   const release = useCallback(() => {
@@ -70,11 +94,27 @@ export function useVoice(context: VoiceContext = {}) {
       window.cancelAnimationFrame(vadFrame.current)
       vadFrame.current = null
     }
+    previewRequest.current?.abort()
+    previewRequest.current = null
+    setChecking(false)
+    setUnfinished('')
     void audioContext.current?.close()
     audioContext.current = null
     stream.current?.getTracks().forEach((track) => track.stop())
     stream.current = null
     recorder.current = null
+    activeSegment.current = null
+  }, [])
+
+  // Every restart goes through here. The retry timer and the end of speech can
+  // both ask for a new segment, and only one of them may start it.
+  const scheduleSegment = useCallback((id: number, delayMs: number) => {
+    if (activeSegment.current || processing.current) return
+    if (timer.current !== null) window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => {
+      timer.current = null
+      void recordSegmentRef.current?.(id)
+    }, delayMs)
   }, [])
 
   const stop = useCallback(() => {
@@ -82,6 +122,7 @@ export function useVoice(context: VoiceContext = {}) {
     enabledRef.current = false
     setEnabled(false)
     processing.current = false
+    interpretRequest.current?.abort()
     const activeRecorder = recorder.current
     if (activeRecorder?.state === 'recording') activeRecorder.stop()
     release()
@@ -95,6 +136,7 @@ export function useVoice(context: VoiceContext = {}) {
   const recordSegment = useCallback(
     async (id: number) => {
       if (!enabledRef.current || id !== loopId.current || processing.current) return
+      if (activeSegment.current) return
 
       // Acoustic Echo Gate check: Do not start recording while TTS is active
       const currentlySpeaking = typeof window !== 'undefined' && isSpeaking()
@@ -108,15 +150,16 @@ export function useVoice(context: VoiceContext = {}) {
 
       if (currentlySpeaking || isEchoMuted.current) {
         setIsEchoGated(true)
-        timer.current = window.setTimeout(() => void recordSegment(id), 250)
+        scheduleSegment(id, 250)
         return
       }
 
       setIsEchoGated(false)
       setError(null)
-      heardSpeechRef.current = false
       setState('recording')
       const recordingStartedAt = voiceDiagnostic('recording-start')
+      const segment = Symbol('segment')
+      activeSegment.current = segment
 
       try {
         const media = await navigator.mediaDevices.getUserMedia({
@@ -127,13 +170,16 @@ export function useVoice(context: VoiceContext = {}) {
           },
         })
 
-        if (!enabledRef.current || id !== loopId.current || isEchoMuted.current) {
+        const superseded = activeSegment.current !== segment
+        if (superseded || !enabledRef.current || id !== loopId.current || isEchoMuted.current) {
           media.getTracks().forEach((track) => track.stop())
+          if (!superseded) activeSegment.current = null
           return
         }
 
         stream.current = media
-        chunks.current = []
+        // Belongs to this segment alone. A stopped recorder can still deliver its last data.
+        const chunks: Blob[] = []
 
         const preferredMime = [
           'audio/webm;codecs=opus',
@@ -147,68 +193,59 @@ export function useVoice(context: VoiceContext = {}) {
         )
         recorder.current = next
 
+        let transcript: string | null = null
+        let failure: unknown = null
+        let scope: string | null = null
+        let gotData: (() => void) | null = null
         next.ondataavailable = (event) => {
-          if (event.data.size) chunks.current.push(event.data)
+          if (event.data.size) chunks.push(event.data)
+          gotData?.()
         }
+        const audioSoFar = () =>
+          new Blob(chunks, { type: next.mimeType || preferredMime || 'audio/webm' })
 
         next.onstop = () => {
           voiceDiagnostic('recording-stop', recordingStartedAt)
+          // After an early release, a newer segment may already own the microphone.
+          if (activeSegment.current !== segment) return
           release()
 
-          // If muted during recording by echo gate, discard chunks cleanly
-          if (isEchoMuted.current) {
-            chunks.current = []
-            return
-          }
-
+          // The app has started speaking, so this recording is dropped.
+          if (isEchoMuted.current) return
           if (id !== loopId.current || !enabledRef.current) return
 
-          // If no human speech was detected by VAD, don't upload silence/background noise to Groq
-          if (!heardSpeechRef.current || !chunks.current.length) {
-            chunks.current = []
-            if (id === loopId.current && enabledRef.current && !isEchoMuted.current) {
-              timer.current = window.setTimeout(
-                () => void recordSegment(id),
-                250
-              )
-            }
-            return
-          }
-
-          const audio = new Blob(chunks.current, {
-            type: next.mimeType || preferredMime || 'audio/webm',
-          })
-          chunks.current = []
-
-          // Discard tiny/empty audio fragments (<3.5KB) that cause Groq Whisper 400 Bad Request
-          if (audio.size < 3500) {
-            processing.current = false
-            if (id === loopId.current && enabledRef.current && !isEchoMuted.current) {
-              timer.current = window.setTimeout(
-                () => void recordSegment(id),
-                150
-              )
-            }
+          // Nothing was said, or it was too short to transcribe.
+          if (transcript === null && failure === null) {
+            scheduleSegment(id, 250)
             return
           }
 
           processing.current = true
           setState('processing')
 
-          void transcribeAudio(audio)
-            .then(async (transcription) => ({
-              text: transcription.text,
-              interpretation: await interpretVoice(
-                transcription.text,
-                context.active_quiz,
-                {
-                  ...context,
-                  recent_turns: recentTurns.current.slice(-4),
-                }
-              ),
-            }))
+          const request = new AbortController()
+          interpretRequest.current = request
+          const isOutdated = () => scope !== null && scope !== scopeOf(contextRef.current)
+
+          const understand = async () => {
+            if (transcript === null) throw failure
+            if (isOutdated()) return null
+            // The choices are only needed in the browser.
+            const context = { ...contextRef.current, choices: undefined, revision: undefined }
+            const interpretation = await interpretVoice(transcript, context.active_quiz, {
+              ...context,
+              recent_turns: recentTurns.current.slice(-4),
+            }, request.signal)
+            return { text: transcript, interpretation }
+          }
+          void understand()
             .then((transcription) => {
               if (id !== loopId.current || !enabledRef.current) return
+              if (!transcription || isOutdated()) {
+                setOutdated((count) => count + 1)
+                setState('idle')
+                return
+              }
               setResult({ ...transcription, startedAt: recordingStartedAt })
               const response = transcription.interpretation.response
               recentTurns.current = [
@@ -241,12 +278,11 @@ export function useVoice(context: VoiceContext = {}) {
               setState('error')
             })
             .finally(() => {
+              // After Stop and Start, a newer session owns this flag.
+              if (id !== loopId.current) return
               processing.current = false
-              if (id === loopId.current && enabledRef.current && !isEchoMuted.current) {
-                timer.current = window.setTimeout(
-                  () => void recordSegment(id),
-                  RETRY_DELAY_MS
-                )
+              if (enabledRef.current && !isEchoMuted.current) {
+                scheduleSegment(id, RETRY_DELAY_MS)
               }
             })
         }
@@ -265,8 +301,52 @@ export function useVoice(context: VoiceContext = {}) {
           audioContext.current = audioCtx
 
           const samples = new Float32Array(analyser.fftSize)
-          let heardSpeech = false
-          let silenceStartedAt: number | null = null
+          const learnerId = currentLearnerId()
+          const currentTiming = () => timingFor(paceOf(loadPace(learnerId)))
+          const endpointer = new Endpointer(performance.now(), currentTiming())
+          let verdict: ReturnType<typeof completeness> | null = null
+
+          // Transcribes what has been said so far. The recorder keeps running.
+          const preview = async () => {
+            const request = new AbortController()
+            previewRequest.current = request
+            setChecking(true)
+            // The learner may have asked for more time after this segment began.
+            endpointer.timing = currentTiming()
+            await new Promise<void>((resolve) => {
+              gotData = resolve
+              if (next.state === 'recording') next.requestData()
+              else resolve()
+            })
+            gotData = null
+            const audio = audioSoFar()
+            if (request.signal.aborted) return
+            // Fragments under 3.5 KB hold no usable speech and cause 400 errors from Groq.
+            if (audio.size < 3500) {
+              next.stop()
+              return
+            }
+            try {
+              const { text } = await transcribeAudio(audio, request.signal)
+              if (request.signal.aborted) return
+              transcript = text
+              verdict = completeness(text, contextRef.current.active_quiz ? contextRef.current.choices : [])
+              setChecking(false)
+              setUnfinished(verdict === 'incomplete' ? text : '')
+              if (endpointer.finishPreview(verdict)) commit()
+            } catch (cause) {
+              if (request.signal.aborted) return
+              failure = cause ?? new Error('Could not transcribe that segment.')
+              next.stop()
+            }
+          }
+
+          const commit = () => {
+            const { pauses, endedInSilence } = endpointer
+            savePace(learnerId, learnPace(loadPace(learnerId), { verdict, endedInSilence, pauses }))
+            if (next.state === 'recording') next.stop()
+          }
+
           let ambientRmsSum = 0
           let ambientSampleCount = 0
           let dynamicThreshold = micThreshold.current
@@ -298,16 +378,23 @@ export function useVoice(context: VoiceContext = {}) {
               }
             }
 
-            if (rms >= dynamicThreshold) {
-              heardSpeechRef.current = true
-              heardSpeech = true
-              silenceStartedAt = null
-            } else if (heardSpeech && elapsed >= MIN_UTTERANCE_MS) {
-              silenceStartedAt ??= performance.now()
-              if (performance.now() - silenceStartedAt >= SILENCE_DURATION_MS) {
-                next.stop()
-                return
-              }
+            const action = endpointer.step(performance.now(), rms >= dynamicThreshold)
+            if (scope === null && endpointer.hasSpeech) scope = scopeOf(contextRef.current)
+            if (action === 'preview') void preview()
+            if (action === 'resume') {
+              previewRequest.current?.abort()
+              transcript = null
+              verdict = null
+              setChecking(false)
+              setUnfinished('')
+            }
+            if (action === 'commit') {
+              commit()
+              return
+            }
+            if (action === 'restart') {
+              next.stop()
+              return
             }
 
             vadFrame.current = window.requestAnimationFrame(monitorSilence)
@@ -316,21 +403,26 @@ export function useVoice(context: VoiceContext = {}) {
           vadFrame.current = window.requestAnimationFrame(monitorSilence)
         }
 
+        // The endpointer normally ends the segment first.
         timer.current = window.setTimeout(() => {
           if (next.state === 'recording') next.stop()
-        }, SEGMENT_DURATION_MS)
+        }, SAFETY_STOP_MS)
       } catch (cause) {
+        if (activeSegment.current !== segment) return
         release()
         if (id !== loopId.current || !enabledRef.current) return
+        // Nothing restarts the microphone by itself after this, so it is shown as off.
+        enabledRef.current = false
+        setEnabled(false)
         setError(
           cause instanceof DOMException && cause.name === 'NotAllowedError'
-            ? 'Microphone permission was denied. Allow access in browser settings, then retry.'
-            : 'Microphone could not be started. Check that it is available and try again.'
+            ? 'Microphone permission was denied. Allow it in your browser settings, then press the microphone button.'
+            : 'Microphone could not be started. Check that it is connected, then press the microphone button.'
         )
         setState('error')
       }
     },
-    [context, release]
+    [release, scheduleSegment]
   )
 
   useEffect(() => {
@@ -350,7 +442,6 @@ export function useVoice(context: VoiceContext = {}) {
         }
         // Suspend any in-flight recording immediately to prevent echo
         if (recorder.current && recorder.current.state === 'recording') {
-          chunks.current = [] // Discard audio captured during speaker playback
           recorder.current.stop()
           release()
         }
@@ -365,9 +456,7 @@ export function useVoice(context: VoiceContext = {}) {
             console.warn('[useVoice] Echo Guard watchdog: speech engine timed out, releasing gate.')
             isEchoMuted.current = false
             setIsEchoGated(false)
-            if (enabledRef.current && !processing.current && recordSegmentRef.current) {
-              void recordSegmentRef.current(loopId.current)
-            }
+            if (enabledRef.current) scheduleSegment(loopId.current, 0)
           }
           echoWatchdogTimer.current = null
         }, 30000)
@@ -386,9 +475,7 @@ export function useVoice(context: VoiceContext = {}) {
           isEchoMuted.current = false
           setIsEchoGated(false)
           echoTimer.current = null
-          if (enabledRef.current && !processing.current && recordSegmentRef.current) {
-            void recordSegmentRef.current(loopId.current)
-          }
+          if (enabledRef.current) scheduleSegment(loopId.current, 0)
         }, ECHO_COOLDOWN_MS)
       }
     }
@@ -409,7 +496,7 @@ export function useVoice(context: VoiceContext = {}) {
         isEchoMuted.current = false
       }
     }
-  }, [release])
+  }, [release, scheduleSegment])
 
   // Listen for user sensitivity threshold updates
   useEffect(() => {
@@ -433,14 +520,15 @@ export function useVoice(context: VoiceContext = {}) {
       setState('error')
       return
     }
-    if (enabled || processing.current) return
+    // The ref changes at once. A quick second click still sees the old `enabled`.
+    if (enabledRef.current || processing.current) return
     loopId.current += 1
     const id = loopId.current
     enabledRef.current = true
     setEnabled(true)
     setError(null)
     await recordSegment(id)
-  }, [enabled, recordSegment, supported])
+  }, [recordSegment, supported])
 
   const reset = useCallback(() => {
     stop()
@@ -452,6 +540,7 @@ export function useVoice(context: VoiceContext = {}) {
     () => () => {
       loopId.current += 1
       enabledRef.current = false
+      interpretRequest.current?.abort()
       const activeRecorder = recorder.current
       if (activeRecorder?.state === 'recording') activeRecorder.stop()
       release()
@@ -477,6 +566,9 @@ export function useVoice(context: VoiceContext = {}) {
     enabled,
     state,
     isEchoGated,
+    checking,
+    unfinished,
+    outdated,
     error,
     result,
     supported,

@@ -9,6 +9,7 @@ export const MAX_RECORDING_DURATION_MS = 15000 // 15 seconds hard maximum
 export const TRAILING_SILENCE_MS = 1800 // 1800ms trailing silence for accessibility
 export const MIN_UTTERANCE_MS = 500 // 500ms minimum utterance
 export const MIN_AUDIO_BLOB_BYTES = 4096 // 4KB minimum blob size before upload
+export const SPEECH_CONFIRMATION_MS = 180
 
 export function getStoredMicThreshold(): number {
   if (typeof window === 'undefined') return DEFAULT_SPEECH_RMS_THRESHOLD
@@ -183,6 +184,7 @@ export class AudioCapture {
     const storedThreshold = getStoredMicThreshold()
 
     let heardSpeech = false
+    let speechStartedAt: number | null = null
     let silenceStart: number | null = null
     let ambientRmsSum = 0
     let ambientSampleCount = 0
@@ -219,11 +221,14 @@ export class AudioCapture {
       }
 
       if (rms >= dynamicThreshold) {
-        if (!heardSpeech) {
+        speechStartedAt ??= performance.now()
+        if (!heardSpeech && performance.now() - speechStartedAt >= SPEECH_CONFIRMATION_MS) {
           heardSpeech = true
           this.callbacks?.onSpeechStart?.(sessionId)
         }
         silenceStart = null
+      } else if (!heardSpeech) {
+        speechStartedAt = null
       } else if (heardSpeech && elapsed >= MIN_UTTERANCE_MS) {
         if (silenceStart === null) {
           silenceStart = performance.now()

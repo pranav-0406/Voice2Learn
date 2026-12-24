@@ -49,7 +49,10 @@ class Settings:
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str | None = None
     ollama_timeout_seconds: int = 30
-    secret_key: str = "voice2learn-development-secret-key-class6"
+    # Signs session tokens. When unset, security.py uses a key generated on this computer.
+    secret_key: str | None = None
+    # INFO adds one line per voice request with timings and outcomes, never words.
+    log_level: str = "WARNING"
 
 
 def _cors_origins_from_environment() -> tuple[str, ...]:
@@ -93,6 +96,16 @@ def _groq_llm_model_from_environment() -> str:
 def _groq_agent_model_from_environment() -> str:
     raw = os.getenv("AGENT_MODEL") or os.getenv("GROQ_AGENT_MODEL") or os.getenv("VOICE2LEARN_AGENT_MODEL")
     return raw.strip() if raw and raw.strip() else "openai/gpt-oss-120b"
+
+
+def _log_level_from_environment() -> str:
+    raw = (os.getenv("VOICE2LEARN_LOG_LEVEL") or "").strip().upper()
+    return raw if raw in {"DEBUG", "INFO", "WARNING", "ERROR"} else "WARNING"
+
+def _secret_key_from_environment() -> str | None:
+    """Ignore the key that earlier versions published in this file: anyone can sign with it."""
+    raw = (os.getenv("VOICE2LEARN_SECRET_KEY") or "").strip()
+    return None if raw in {"", "voice2learn-development-secret-key-class6"} else raw
 
 
 def _stt_prompt_from_environment() -> str:
@@ -146,7 +159,8 @@ def get_settings() -> Settings:
         ollama_timeout_seconds=_positive_integer_from_environment(
             "VOICE2LEARN_OLLAMA_TIMEOUT_SECONDS", 30
         ),
-        secret_key=os.getenv("VOICE2LEARN_SECRET_KEY", "voice2learn-development-secret-key-class6"),
+        secret_key=_secret_key_from_environment(),
+        log_level=_log_level_from_environment(),
     )
 
 

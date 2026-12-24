@@ -10,7 +10,7 @@
  *  - Voice command: "next idea" / "previous idea" / "repeat point"
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   BookOpen,
@@ -20,7 +20,6 @@ import {
   Lightbulb,
   Sparkles,
 } from 'lucide-react'
-import { speakText } from '../../speech'
 import { VocabularyModal } from './VocabularyModal'
 import type { ConceptLesson, ConceptNavRef, NarrationState } from '../../types'
 
@@ -103,25 +102,10 @@ export function ConceptCard({
   const vocab = extractVocabulary(concept.key_points)
   const cardRef = useRef<HTMLDivElement>(null)
 
-  function navigate(ref: ConceptNavRef | null) {
+  const navigate = useCallback((ref: ConceptNavRef | null) => {
     if (!ref) return
     onNavigate(ref.id)
-  }
-
-  // Voice command: "next idea", "previous idea", "repeat point"
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const action = (e as CustomEvent<{ action: string }>).detail.action
-      if (action === 'NEXT_CONCEPT') navigate(concept.next_concept)
-      else if (action === 'PREV_CONCEPT') navigate(concept.prev_concept)
-      else if (action === 'REPEAT_POINT') {
-        const idx = activePointIndex >= 0 ? activePointIndex : 0
-        if (concept.key_points[idx]) speakText(concept.key_points[idx])
-      }
-    }
-    window.addEventListener('voice-command', handler)
-    return () => window.removeEventListener('voice-command', handler)
-  }, [concept, activePointIndex])
+  }, [onNavigate])
 
   // Announce voice context for this concept
   useEffect(() => {
@@ -130,7 +114,7 @@ export function ConceptCard({
         detail: { screen: 'concept-viewer', lesson_topic: concept.title },
       })
     )
-  }, [concept.id])
+  }, [concept.id, concept.title])
 
   return (
     <motion.div

@@ -36,6 +36,8 @@ from app.qa.groq import LanguageModelUnavailableError
 from app.qa.retriever import CurriculumRetriever, tokenize_query
 from app.voice.understanding import LanguageModelProvider, NullLLMProvider
 
+pytestmark = pytest.mark.usefixtures("signed_in")
+
 
 @pytest.fixture
 def test_db(tmp_path: Path) -> Database:

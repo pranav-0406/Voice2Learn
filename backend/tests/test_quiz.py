@@ -19,9 +19,11 @@ def client(tmp_path, monkeypatch):
 
 
 def create_learner(client: TestClient) -> str:
-    response = client.post("/api/learners", json={"nickname": "Asha"})
+    """Register a learner and send their token with every later request."""
+    response = client.post("/api/auth/register", json={"nickname": "Asha", "pin": "1234"})
     assert response.status_code == 201
-    return response.json()["id"]
+    client.headers["Authorization"] = f"Bearer {response.json()['access_token']}"
+    return response.json()["student"]["id"]
 
 
 def answer(client: TestClient, learner_id: str, question_id: str, value: str):
@@ -116,14 +118,15 @@ def test_invalid_learner_and_question_ids_return_appropriate_errors(client) -> N
     test_client, _ = client
     learner_id = create_learner(test_client)
 
-    missing_learner = test_client.get(f"/api/quiz/next?learner_id={uuid4()}&subject=science")
+    other_learner = test_client.get(f"/api/quiz/next?learner_id={uuid4()}&subject=science")
     missing_question = answer(test_client, learner_id, "not-a-question", "solid")
     malformed_learner = test_client.post(
         "/api/quiz/answer",
         json={"learner_id": "invalid", "question_id": "matter-solid-shape", "answer": "solid"},
     )
 
-    assert missing_learner.status_code == 404
+    # The same answer whether or not that learner exists.
+    assert other_learner.status_code == 403
     assert missing_question.status_code == 404
     assert malformed_learner.status_code == 422
 

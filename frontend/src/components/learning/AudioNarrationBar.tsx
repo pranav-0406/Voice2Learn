@@ -5,7 +5,7 @@
  * Features:
  *  - Play / Pause / Stop controls
  *  - Progress indicator showing which key point is being narrated
- *  - Voice command integration (READ_LESSON, REPEAT, STOP_SPEAKING)
+ *  - Voice command integration (READ_LESSON, REPEAT, REPEAT_POINT, STOP_SPEAKING)
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -29,6 +29,8 @@ export function AudioNarrationBar({
   const [state, setState] = useState<NarrationState>('idle')
   const [pointIndex, setPointIndex] = useState<number>(-1)
   const cancelRef = useRef(false)
+  // Kept after the narration ends, because "repeat point" can only be said once it is quiet.
+  const lastPoint = useRef(0)
   const supported = speechSupported()
 
   // Narrate the full concept sequentially: summary → each key point
@@ -50,6 +52,7 @@ export function AudioNarrationBar({
           return
         }
         setPointIndex(idx - 1) // -1 = summary, 0+ = key point index
+        lastPoint.current = Math.max(0, idx - 1)
         speakText(segments[idx], playNext)
       }
 
@@ -75,15 +78,20 @@ export function AudioNarrationBar({
     const handler = (e: Event) => {
       const action = (e as CustomEvent<{ action: string }>).detail.action
       if (action === 'READ_LESSON' || action === 'REPEAT') {
+        e.preventDefault()
         handleStop()
         setTimeout(() => narrate(), 100)
+      } else if (action === 'REPEAT_POINT' && keyPoints.length) {
+        e.preventDefault()
+        handleStop()
+        speakText(keyPoints[lastPoint.current])
       } else if (action === 'STOP_SPEAKING') {
         handleStop()
       }
     }
     window.addEventListener('voice-command', handler)
     return () => window.removeEventListener('voice-command', handler)
-  }, [narrate])
+  }, [keyPoints, narrate])
 
   // Stop on unmount
   useEffect(() => () => { cancelRef.current = true; stopSpeaking() }, [])

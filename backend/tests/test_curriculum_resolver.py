@@ -197,11 +197,11 @@ def test_api_curriculum_resolve_nonexistent(client_and_db) -> None:
     assert data["error"] is not None
 
 
-def test_api_progress_position_endpoints(client_and_db) -> None:
+def test_api_progress_position_endpoints(client_and_db, signed_in) -> None:
     client, _ = client_and_db
 
     # Initially empty
-    get_res = client.get("/api/progress/learner-42/position")
+    get_res = client.get("/api/progress/test-learner/position")
     assert get_res.status_code == 200
     assert get_res.json() is None
 
@@ -209,7 +209,7 @@ def test_api_progress_position_endpoints(client_and_db) -> None:
     post_res = client.post(
         "/api/progress/position",
         json={
-            "learner_id": "learner-42",
+            "learner_id": "test-learner",
             "subject_id": "science",
             "chapter_id": "sci-term1-ch02",
             "concept_id": "sci-ch02-c01",
@@ -219,7 +219,7 @@ def test_api_progress_position_endpoints(client_and_db) -> None:
     assert post_res.json()["chapter_id"] == "sci-term1-ch02"
 
     # Retrieve position
-    get_res2 = client.get("/api/progress/learner-42/position")
+    get_res2 = client.get("/api/progress/test-learner/position")
     assert get_res2.status_code == 200
     pos_data = get_res2.json()
     assert pos_data is not None

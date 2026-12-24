@@ -24,6 +24,7 @@ import {
 import { getProgress, getSubjects, getActivePosition } from '../api'
 import { SubjectExplorer } from '../components/curriculum/SubjectExplorer'
 import type { Difficulty, Learner, Progress, Subject, LearnerPositionResponse } from '../types'
+import { useLoadRetry } from '../voice/retry'
 
 const levelLabels: Record<Difficulty, string> = {
   easy: 'Foundation',
@@ -79,6 +80,7 @@ export function Dashboard({ learner }: { learner: Learner }) {
   const [data, setData] = useState<{ progress: Progress; subjects: Subject[] } | null>(null)
   const [activePosition, setActivePosition] = useState<LearnerPositionResponse | null>(null)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -104,7 +106,16 @@ export function Dashboard({ learner }: { learner: Learner }) {
     return () => {
       alive = false
     }
-  }, [learner.id])
+  }, [attempt, learner.id])
+
+  const retry = useLoadRetry(
+    () => {
+      setError('')
+      setAttempt(count => count + 1)
+    },
+    Boolean(data),
+    Boolean(error)
+  )
 
   const greeting =
     new Date().getHours() < 12
@@ -113,7 +124,7 @@ export function Dashboard({ learner }: { learner: Learner }) {
       ? 'Good afternoon'
       : 'Good evening'
 
-  if (error) return <PageError message={error} />
+  if (error) return <PageError message={error} onRetry={retry} />
   if (!data) {
     return (
       <Page id="dashboard-loading">

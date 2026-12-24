@@ -1,26 +1,55 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, Mic, MicOff, Shield, SlidersHorizontal } from 'lucide-react'
-import { useVoice } from '../../useVoice'
-import { speakText, stopSpeaking } from '../../speech'
+import { BookOpen, Mic, MicOff, Shield, SlidersHorizontal, VolumeX } from 'lucide-react'
+import { currentLearnerId, useVoice } from '../../useVoice'
+import { isSpeaking, speakText, stopSpeaking } from '../../speech'
 import { voiceDiagnostic } from '../../voiceDiagnostics'
 import { getActivePosition, runAgent } from '../../api'
+import { FIRST_LESSON, goBack, subjectIn } from '../../voice/navigation'
+import { showable } from '../../voice/privacy'
+import { isNavigationRequest, yesOrNo } from '../../voice/quizAnswer'
 import { MicSensitivityModal } from './MicSensitivityModal'
-import type { VoiceContext } from '../../types'
+import type { Interpretation, VoiceContext } from '../../types'
 
 const HELP_GUIDANCE =
-  'Supported English voice commands: open dashboard, open lesson, open quiz or start quiz, show my progress, go back, read lesson or question, repeat that, select option A, B, C, or D, submit answer, next question, stop speaking, stop listening, cancel, and help. You can also ask any question about your lessons.'
+  'You can say: go home, show subjects, open and a subject name, show chapters, Science chapter 2, next idea, next chapter, read lesson, start quiz, option A, B, C or D, submit answer, next question, show my progress, go back, repeat that, try again when a page does not load, stop listening, log out, and help. You can also ask any question about your lessons.'
+const SUBJECT_GUIDANCE =
+  'Your subjects are Science, Mathematics, English and Social Science. Say open, and then a subject.'
+const SIGN_OUT_QUESTION =
+  'Do you want to sign out? You will need your PIN to come back. Say yes to sign out, or no to stay.'
 
-export function VoiceStatusBar() {
+interface HeardRequest {
+  text: string
+  interpretation: Interpretation
+  startedAt?: number
+}
+
+export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const [contextDetails, setContextDetails] = useState<VoiceContext>({})
-  const [message, setMessage] = useState('Voice control ready.')
+  // What a page reports about itself holds for that page only.
+  const [contextDetails, setContextDetails] = useState<{ path: string; details: VoiceContext }>({
+    path: '',
+    details: {},
+  })
+  const [message, setMessage] = useState('')
   const [calibrationOpen, setCalibrationOpen] = useState(false)
+  const [speechActive, setSpeechActive] = useState(isSpeaking)
+  const speechRequestId = useRef(0)
+  const handledResult = useRef<unknown>(null)
+  // What "repeat" says on a page that has nothing of its own to repeat.
+  const lastSaid = useRef('')
+  // Set by any note, so "Command completed" does not replace what a page has just said.
+  const noted = useRef(false)
+  const bar = useRef<HTMLDivElement>(null)
+  const signOutAsked = useRef(false)
+  const [askingSignOut, setAskingSignOut] = useState(false)
+  const announceOnArrival = useRef<string | null>(null)
+  const mounted = useRef(false)
 
   const context = useMemo<VoiceContext>(
     () => ({
-      ...contextDetails,
+      ...(contextDetails.path === location.pathname ? contextDetails.details : {}),
       screen: location.pathname,
       active_quiz: location.pathname === '/quiz',
     }),
@@ -28,237 +57,391 @@ export function VoiceStatusBar() {
   )
 
   const voice = useVoice(context)
-  const { reset: resetVoice, stop: stopVoice } = voice
+  const { stop: stopVoice } = voice
 
+  /** Offers a command to the page. True when the page has dealt with it. */
   const dispatch = (action: string) =>
-    window.dispatchEvent(new CustomEvent('voice-command', { detail: { action } }))
+    !window.dispatchEvent(new CustomEvent('voice-command', { cancelable: true, detail: { action } }))
 
-  const command = voice.result?.interpretation.command
-  const transcript = voice.result?.text
-  const pipelineStartedAt = voice.result?.startedAt
-  const response = voice.result?.interpretation.response
-  const clarification = voice.result?.interpretation.clarification
+  const tell = (note: string) => {
+    noted.current = true
+    lastSaid.current = note
+    setMessage(note)
+    speakText(note)
+  }
+
+  const askSignOut = (asking: boolean) => {
+    signOutAsked.current = asking
+    setAskingSignOut(asking)
+  }
+
+  const stopSpeech = useCallback(() => {
+    speechRequestId.current += 1
+    stopSpeaking()
+    setSpeechActive(false)
+    setMessage('Speech stopped.')
+  }, [])
+
+  useEffect(() => {
+    const handleSpeechChange = (event: Event) => {
+      setSpeechActive(Boolean((event as CustomEvent<{ speaking: boolean }>).detail.speaking))
+    }
+    window.addEventListener('tts-speaking-change', handleSpeechChange)
+    return () => window.removeEventListener('tts-speaking-change', handleSpeechChange)
+  }, [])
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!voice.outdated) return
+    const notice = 'The screen changed while you were speaking, so I did nothing. Please say it again.'
+    lastSaid.current = notice
+    setMessage(notice)
+    speakText(notice)
+  }, [voice.outdated])
 
   useEffect(() => {
     voiceDiagnostic('screen-transition')
     stopSpeaking()
+    if (announceOnArrival.current) {
+      lastSaid.current = announceOnArrival.current
+      setMessage(announceOnArrival.current)
+      speakText(announceOnArrival.current)
+      announceOnArrival.current = null
+    } else {
+      // A question or answer from the page before must not stay on screen.
+      setMessage((shown) => (shown.startsWith('Command completed') ? shown : ''))
+    }
     return () => stopSpeaking()
   }, [location.pathname])
 
+  // A later "yes" must not answer a question asked on another page or before a break.
+  useEffect(() => {
+    if (signOutAsked.current) setMessage('')
+    signOutAsked.current = false
+    setAskingSignOut(false)
+  }, [location.pathname, voice.enabled])
+
   useEffect(() => {
     const handler = (event: Event) =>
-      setContextDetails((event as CustomEvent<VoiceContext>).detail)
+      setContextDetails({
+        path: window.location.pathname,
+        details: (event as CustomEvent<VoiceContext>).detail,
+      })
     window.addEventListener('voice-context', handler)
     return () => window.removeEventListener('voice-context', handler)
   }, [])
 
+  // Notes from the pages. They stay readable when speech is off or fails.
+  const listening = useRef(voice.enabled)
+  listening.current = voice.enabled
   useEffect(() => {
-    if (voice.state !== 'done') return
+    const handler = (event: Event) => {
+      const { text, speakIfListening } = (
+        event as CustomEvent<{ text: string; speakIfListening: boolean }>
+      ).detail
+      setMessage(text)
+      if (!text) return
+      noted.current = true
+      lastSaid.current = text
+      if (speakIfListening && listening.current) speakText(text)
+    }
+    window.addEventListener('voice-note', handler)
+    return () => window.removeEventListener('voice-note', handler)
+  }, [])
+
+  // The microphone restarts at once after an error, so the reason is kept as a message.
+  useEffect(() => {
+    if (voice.error) setMessage(voice.error)
+  }, [voice.error])
+
+  // Tells the page how much of the bottom edge is covered, so nothing is hidden behind it.
+  useLayoutEffect(() => {
+    const element = bar.current
+    if (!element) return
+    const root = document.documentElement
+    const nav = document.querySelector<HTMLElement>('.mobile-nav')
+    const measure = () => {
+      // On a short screen, or with large text, only this bar stays in view. The menu then
+      // moves to the end of the page. Its height is the same either way, so this cannot flicker.
+      const crowded = element.offsetHeight + (nav?.offsetHeight ?? 0) > window.innerHeight / 2
+      root.toggleAttribute('data-crowded', crowded)
+      const navHeight = nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0
+      root.style.setProperty('--nav-height', `${navHeight}px`)
+      root.style.setProperty('--dock-height', `${navHeight + element.offsetHeight}px`)
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    if (nav) observer.observe(nav)
+    window.addEventListener('resize', measure)
+    measure()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+      root.removeAttribute('data-crowded')
+      root.style.removeProperty('--nav-height')
+      root.style.removeProperty('--dock-height')
+    }
+  }, [])
+
+  /** Carries out one spoken or typed request. */
+  const act = (result: HeardRequest) => {
+    handledResult.current = result
+    noted.current = false
+    const { text: transcript, startedAt } = result
+    const { command, response, clarification, intent, category } = result.interpretation
+    const requestId = speechRequestId.current
+    const learnerId = currentLearnerId()
+    const pageAddress = window.location.pathname + window.location.search
+    // A slow reply must not move a learner who has spoken again, changed page or signed out.
+    const isOutdated = () =>
+      !mounted.current ||
+      handledResult.current !== result ||
+      currentLearnerId() !== learnerId ||
+      window.location.pathname + window.location.search !== pageAddress
+
+    /** Changing page stops speech, so a note for another page waits until it opens. */
+    const goTo = (target: string, note?: string) => {
+      if (note && target.split('?')[0] === location.pathname) tell(note)
+      else if (note) {
+        noted.current = true
+        setMessage(note)
+        announceOnArrival.current = note
+      }
+      navigate(target, { replace: target === pageAddress })
+    }
+
+    const isNoise = !command && (intent === 'noise' || category === 'noise')
+    if (signOutAsked.current && !isNoise) {
+      // Answered here first, so this "yes" can never submit a quiz answer.
+      const reply =
+        command === 'CONFIRM' ? true
+        : command === 'CANCEL' || command === 'GO_BACK' ? false
+        : yesOrNo(transcript)
+      askSignOut(false)
+      if (reply === true) {
+        onSignOut()
+        return
+      }
+      if (reply === false) {
+        tell('You are still signed in.')
+        return
+      }
+    }
 
     if (!command) {
-      if (transcript && voice.state === 'done') {
-        // 1. If it's a curriculum educational question with a grounded answer, speak it
-        if (voice.result?.interpretation.intent === 'question' && response) {
-          setMessage(response)
-          speakText(response)
-          return
+      if (!transcript) return
+      if (isNoise) {
+        setMessage('No command detected. Speak a supported command or ask a lesson question.')
+        return
+      }
+
+      const isLessonQuestion = intent === 'question' && Boolean(response)
+
+      // 1. In a quiz, unrecognised speech is an answer first. The quiz cancels the
+      // event once it has dealt with it. A choice can look like a lesson question,
+      // for example "Who discovered their ruins".
+      if (location.pathname === '/quiz') {
+        const unhandled = window.dispatchEvent(
+          new CustomEvent('voice-command', {
+            cancelable: true,
+            detail: {
+              action: 'ANSWER_TEXT',
+              text: transcript,
+              isRequest: isLessonQuestion || isNavigationRequest(transcript),
+            },
+          })
+        )
+        if (!unhandled) return
+      }
+
+      // 2. If it's a curriculum educational question with a grounded answer, speak it
+      if (isLessonQuestion && response) {
+        tell(response)
+        return
+      }
+
+      // 3. Delegate natural-language requests to the AI Browser Agent
+      void (async () => {
+        const say = (note: string) => {
+          // "Stop speech" pressed while waiting also silences the reply.
+          if (requestId === speechRequestId.current) tell(note)
+          else setMessage(note)
         }
+        try {
+          setMessage('Working on it…')
+          const agentResp = await runAgent(transcript, {
+            learner_id: learnerId,
+            // The subject in the address tells the server what "chapter 2" means.
+            current_url: pageAddress,
+            page_title: document.title,
+          })
+          if (isOutdated()) return
 
-        // 2. Delegate natural-language requests to the AI Browser Agent
-        void (async () => {
-          try {
-            setMessage('Consulting AI browser agent…')
-            let learnerId = 'demo-learner'
-            try {
-              const raw = localStorage.getItem('v2l-learner')
-              if (raw) {
-                const parsed = JSON.parse(raw)
-                if (parsed?.id) learnerId = parsed.id
-              }
-            } catch {
-              // fallback
-            }
+          const agentMessage = agentResp.final_message || 'Task processed.'
 
-            const agentResp = await runAgent(transcript, {
-              learner_id: learnerId,
-              current_url: location.pathname,
-              page_title: document.title,
-            })
+          // Route validation against allowed routes (supports query parameters e.g. /quiz?subject=english)
+          const target = agentResp.target_url?.trim()
+          const basePath = target ? target.split('?')[0] : ''
+          const isValidRoute =
+            ['/dashboard', '/quiz', '/progress'].includes(basePath) ||
+            /^\/concept\/[a-zA-Z0-9_-]+$/.test(basePath)
 
-            const agentMessage = agentResp.final_message || 'Task processed.'
-
-            // Route validation against allowed routes (supports query parameters e.g. /quiz?subject=english)
-            const allowedStaticRoutes = ['/dashboard', '/quiz', '/progress', '/login', '/register']
-            const basePath = agentResp.target_url ? agentResp.target_url.split('?')[0].trim() : ''
-            const isValidRoute =
-              agentResp.target_url &&
-              (allowedStaticRoutes.includes(basePath) ||
-                /^\/concept\/[a-zA-Z0-9_-]+$/.test(basePath))
-
-            console.log(`🎙️ [Student Speech]: "${transcript}"`)
-            console.log(`🤖 [AI Browser Agent]: Target URL: ${agentResp.target_url || 'None'} | Response: "${agentMessage}"`)
-
-            if (agentResp.target_url && isValidRoute && agentResp.status === 'completed') {
-              navigate(agentResp.target_url)
-              setMessage(agentMessage)
-              speakText(agentMessage)
-            } else if (agentResp.status === 'needs_clarification' || !agentResp.target_url) {
-              setMessage(agentMessage)
-              speakText(agentMessage)
-            } else {
-              const fallbackMsg =
-                response ||
+          if (target && isValidRoute && agentResp.status === 'completed') {
+            goTo(target, requestId === speechRequestId.current ? agentMessage : undefined)
+          } else if (agentResp.status === 'needs_clarification' || !target) {
+            say(agentMessage)
+          } else {
+            say(
+              response ||
                 clarification ||
                 agentMessage ||
                 "I'm not sure what you want to do. Could you say that another way?"
-              setMessage(fallbackMsg)
-              speakText(fallbackMsg)
-            }
-          } catch (agentErr) {
-            console.error('Agent runtime call failed:', agentErr)
-            const fallbackMsg =
-              response ||
+            )
+          }
+        } catch (agentErr) {
+          if (isOutdated()) return
+          voiceDiagnostic(`agent-failed:${agentErr instanceof Error ? agentErr.name : 'unknown'}`)
+          say(
+            response ||
               clarification ||
               "I'm not sure what you want to do. Could you say that another way?"
-            setMessage(fallbackMsg)
-            speakText(fallbackMsg)
-          }
-        })()
-      }
+          )
+        }
+      })()
       return
     }
 
-    const handleOpenLesson = async () => {
+    const openLesson = async () => {
+      const subject = subjectIn(transcript)
+      let position = null
       try {
-        let learnerId = 'demo-learner'
-        const raw = localStorage.getItem('v2l-learner')
-        if (raw) {
-          const parsed = JSON.parse(raw)
-          if (parsed?.id) learnerId = parsed.id
-        }
-
-        const lowerTranscript = transcript?.toLowerCase() || ''
-        const targetSubject = lowerTranscript.includes('science')
-          ? 'science'
-          : lowerTranscript.includes('math')
-          ? 'mathematics'
-          : lowerTranscript.includes('english')
-          ? 'english'
-          : lowerTranscript.includes('social')
-          ? 'social_science'
-          : undefined
-
-        const posResp = await getActivePosition(learnerId, targetSubject)
-        if (posResp?.concept_id) {
-          navigate(`/concept/${posResp.concept_id}`)
-          return
-        }
+        position = await getActivePosition(learnerId, subject?.id)
       } catch {
-        // fallback
+        // The first lesson of the subject opens instead.
       }
-
-      const lower = transcript?.toLowerCase() || ''
-      if (lower.includes('math')) {
-        navigate('/concept/math-ch01-c01')
-      } else if (lower.includes('english')) {
-        navigate('/concept/eng-ch01-c01')
-      } else if (lower.includes('social')) {
-        navigate('/concept/soc-ch01-c01')
+      if (isOutdated()) return
+      if (position?.concept_id) {
+        const title = position.concept_title ?? position.chapter_title
+        goTo(
+          `/concept/${position.concept_id}`,
+          [position.subject_name, title].filter(Boolean).join('. ') || undefined
+        )
       } else {
-        navigate('/concept/sci-ch01-c01')
+        const { firstConcept, name } = subject ?? FIRST_LESSON
+        goTo(`/concept/${firstConcept}`, `Opening your first ${name} lesson.`)
       }
     }
 
-    const handleOpenQuiz = () => {
-      const lower = transcript?.toLowerCase() || ''
-      const targetSubject = lower.includes('social')
-        ? 'social_science'
-        : lower.includes('math')
-        ? 'mathematics'
-        : lower.includes('english')
-        ? 'english'
-        : lower.includes('science')
-        ? 'science'
-        : undefined
-
-      if (targetSubject) {
-        navigate(`/quiz?subject=${targetSubject}`)
-      } else {
-        navigate('/quiz')
-      }
+    const openQuiz = () => {
+      const subject = subjectIn(transcript)
+      goTo(subject ? `/quiz?subject=${subject.id}` : '/quiz')
     }
 
-    const actions: Record<string, () => void> = {
-      OPEN_DASHBOARD: () => navigate('/dashboard'),
-      OPEN_LESSON: () => { void handleOpenLesson() },
-      START_LESSON: () => { void handleOpenLesson() },
-      SELECT_SUBJECT: () => { void handleOpenLesson() },
-      OPEN_QUIZ: handleOpenQuiz,
-      SHOW_PROGRESS: () => navigate('/progress'),
-      GO_BACK: () => navigate(-1),
-      STOP_SPEAKING: stopSpeaking,
-      STOP: stopSpeaking,
+    // An action returns false when nothing was done, so it is not reported as completed.
+    const actions: Record<string, () => boolean | void> = {
+      OPEN_DASHBOARD: () => goTo('/dashboard'),
+      OPEN_LESSON: () => void openLesson(),
+      START_LESSON: () => void openLesson(),
+      SELECT_SUBJECT: () => {
+        if (subjectIn(transcript)) void openLesson()
+        else goTo('/dashboard', SUBJECT_GUIDANCE)
+      },
+      OPEN_QUIZ: openQuiz,
+      SHOW_PROGRESS: () => goTo('/progress'),
+      OPEN_VOICE_ASSISTANT: () => goTo('/voice'),
+      GO_BACK: () => {
+        if (!dispatch('GO_BACK')) goBack(navigate)
+      },
+      LOG_OUT: () => {
+        // Any answer waiting for "yes" is put aside first.
+        dispatch('CANCEL')
+        askSignOut(true)
+        tell(SIGN_OUT_QUESTION)
+        return false
+      },
+      STOP_SPEAKING: stopSpeech,
+      STOP: stopSpeech,
       STOP_LISTENING: stopVoice,
       CANCEL: () => {
-        stopSpeaking()
-        resetVoice()
+        stopSpeech()
+        dispatch('CANCEL')
+        tell('Cancelled. I am still listening.')
       },
       HELP: () => {
-        setMessage(HELP_GUIDANCE)
-        speakText(HELP_GUIDANCE)
+        tell(HELP_GUIDANCE)
+        return false
       },
-      REPEAT: () => dispatch('REPEAT'),
-      READ_LESSON: () => dispatch('READ_LESSON'),
-      NEXT_SECTION: () => dispatch('NEXT_SECTION'),
-      READ_QUESTION: () => dispatch('READ_QUESTION'),
-      SELECT_OPTION_A: () => dispatch('SELECT_OPTION_A'),
-      SELECT_OPTION_B: () => dispatch('SELECT_OPTION_B'),
-      SELECT_OPTION_C: () => dispatch('SELECT_OPTION_C'),
-      SELECT_OPTION_D: () => dispatch('SELECT_OPTION_D'),
-      SUBMIT_ANSWER: () => dispatch('SUBMIT_ANSWER'),
-      NEXT_QUESTION: () => dispatch('NEXT_QUESTION'),
-      CONFIRM: () => dispatch('SUBMIT_ANSWER'),
-      HINT: () => dispatch('HINT'),
+      REPEAT: () => {
+        if (dispatch('REPEAT')) return
+        tell(lastSaid.current || 'There is nothing to repeat yet.')
+        return false
+      },
+      TRY_AGAIN: () => {
+        if (!dispatch('TRY_AGAIN')) {
+          tell('Nothing on this page needs to be loaded again, so I did nothing.')
+        }
+        return false
+      },
       GIVE_HINT: () => dispatch('HINT'),
-      NEXT_CONCEPT: () => dispatch('NEXT_CONCEPT'),
-      PREV_CONCEPT: () => dispatch('PREV_CONCEPT'),
+      NEXT_QUESTION: () =>
+        dispatch('NEXT_QUESTION') ||
+        // On a lesson, a bare "next" means the next idea.
+        (/^\W*(?:next|move on)\W*$/i.test(transcript) && dispatch('NEXT_CONCEPT')),
     }
 
-    console.log(`🎙️ [Student Speech]: "${transcript}"`)
-    console.log(`👉 [Website Action]: Executed ${command}`)
-    actions[command]?.()
-    voiceDiagnostic(`frontend-dispatch:${command}`, pipelineStartedAt)
-    if (command !== 'HELP') {
+    const run = actions[command]
+    const done = run ? run() !== false : dispatch(command)
+    voiceDiagnostic('command-dispatched', startedAt)
+    if (done && !noted.current) {
       setMessage(`Command completed: ${command.replace(/_/g, ' ').toLowerCase()}.`)
+    } else if (!done && (!run || command === 'NEXT_QUESTION' || command === 'GIVE_HINT')) {
+      tell('That does not work on this screen. Say help to hear what you can say.')
     }
-  }, [
-    clarification,
-    command,
-    navigate,
-    pipelineStartedAt,
-    resetVoice,
-    response,
-    stopVoice,
-    transcript,
-    voice.state,
-    location.pathname,
-  ])
+  }
+  const actRef = useRef(act)
+  actRef.current = act
+
+  useEffect(() => {
+    if (voice.state !== 'done' || !voice.result) return
+    // One utterance acts once.
+    if (handledResult.current === voice.result) return
+    actRef.current(voice.result)
+  }, [voice.result, voice.state])
+
+  useEffect(() => {
+    const handler = (event: Event) => actRef.current((event as CustomEvent<HeardRequest>).detail)
+    window.addEventListener('typed-command', handler)
+    return () => window.removeEventListener('typed-command', handler)
+  }, [])
 
   const statusText = voice.isEchoGated
-    ? 'Echo gate active · Speaker playing…'
+    ? 'Speaking… I will listen next'
+    : voice.state === 'recording' && voice.unfinished
+    ? `I heard “${showable(voice.unfinished)}”. Take your time.`
+    : voice.state === 'recording' && voice.checking
+    ? 'Checking… you can keep talking'
+    : voice.state === 'recording' && askingSignOut
+    ? 'Listening… Sign out? Say yes or no'
     : voice.state === 'recording'
     ? 'Listening… speak clearly'
     : voice.state === 'processing'
     ? 'Processing speech…'
-    : voice.state === 'error'
-    ? `Retrying: ${voice.error}`
+    : voice.enabled && voice.state === 'error'
+    ? 'Retrying…'
     : voice.enabled
     ? 'Voice control active'
-    : message
+    : 'Voice control is off'
 
   return (
     <>
       <div
+        ref={bar}
         className={`global-voice ${voice.enabled ? 'active' : ''} ${
           voice.isEchoGated ? 'echo-gated' : ''
         }`}
@@ -266,9 +449,13 @@ export function VoiceStatusBar() {
         aria-label="Voice Control Bar"
       >
         <span className="voice-indicator" aria-hidden="true" />
-        <span aria-live="polite" className="voice-status-text">
-          {statusText}
-        </span>
+        {/* Only the message is announced. The status changes several times in each sentence. */}
+        <div className="voice-text">
+          <span className="voice-status-text">{statusText}</span>
+          <p className="voice-message" role="status" tabIndex={message ? 0 : undefined}>
+            {message}
+          </p>
+        </div>
         {voice.isEchoGated && (
           <span className="echo-gate-badge" title="Microphone muted during computer speaker output">
             <Shield size={13} aria-hidden="true" />
@@ -305,6 +492,18 @@ export function VoiceStatusBar() {
           >
             {voice.enabled ? <MicOff size={18} /> : <Mic size={18} />}
             <span>{voice.enabled ? 'Stop Voice' : 'Voice Control'}</span>
+          </button>
+          <button
+            type="button"
+            id="stop-speech-btn"
+            aria-label="Stop speech"
+            title="Interrupt browser speech without stopping voice control"
+            onClick={stopSpeech}
+            disabled={!speechActive}
+            className="voice-stop-speech-btn"
+          >
+            <VolumeX size={18} aria-hidden="true" />
+            <span>Stop Speech</span>
           </button>
         </div>
       </div>

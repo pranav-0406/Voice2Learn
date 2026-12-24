@@ -17,6 +17,8 @@ from app.curriculum.resolver import CurriculumResolver
 from app.db.database import Database
 from app.main import app
 
+pytestmark = pytest.mark.usefixtures("signed_in")
+
 
 @pytest.fixture
 def agent_setup(tmp_path, monkeypatch):

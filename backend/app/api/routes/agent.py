@@ -1,26 +1,26 @@
 """FastAPI router for the AI Browser Agent runtime."""
 
+import logging
+
 from fastapi import APIRouter, Depends, status
 
 from app.agent.runtime import AgentRuntime
 from app.agent.schemas import AgentRunRequest, AgentRunResponse
-from app.api.dependencies import get_agent_runtime
+from app.api.dependencies import get_agent_runtime, get_current_student
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/agent", tags=["agent"])
 
 
 @router.post("/run", response_model=AgentRunResponse, status_code=status.HTTP_200_OK)
 def run_browser_agent(
     payload: AgentRunRequest,
+    student: dict = Depends(get_current_student),
     agent_runtime: AgentRuntime = Depends(get_agent_runtime),
 ) -> AgentRunResponse:
     """Execute the AI Browser Agent loop for a student natural language prompt."""
-    print(f"\n{'-'*70}", flush=True)
-    print(f"🤖  [AI BROWSER AGENT CALLED]: Prompt: \"{payload.prompt}\"", flush=True)
+    # The agent reads the learner's saved position, so the token decides whose.
+    payload.context.learner_id = student["id"]
     response = agent_runtime.run(payload)
-    print(f"🎯  [AGENT EXECUTION STATUS]: {response.status.upper()}", flush=True)
-    if response.target_url:
-        print(f"🌐  [WEBSITE NAVIGATING TO]: {response.target_url}", flush=True)
-    print(f"🗣️  [WEBSITE RESPONDS TO USER]: \"{response.final_message}\"", flush=True)
-    print(f"{'-'*70}\n", flush=True)
+    logger.info("agent_finished status=%s navigates=%s", response.status, bool(response.target_url))
     return response

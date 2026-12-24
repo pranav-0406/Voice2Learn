@@ -1,5 +1,6 @@
 """Voice transcription and deterministic utterance interpretation endpoints."""
 
+import logging
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -8,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from starlette.concurrency import run_in_threadpool
 
-from app.api.dependencies import get_curriculum_assistant
+from app.api.dependencies import get_curriculum_assistant, get_current_student
 from app.api.schemas import (
     CurriculumSourceMetadata,
     TranscriptionMetadata,
@@ -32,7 +33,10 @@ from app.stt.provider import (
 from app.voice.interpreter import interpret_text
 from app.voice.understanding import get_default_llm_provider, understand
 
-router = APIRouter(prefix="/voice", tags=["voice"])
+logger = logging.getLogger(__name__)
+
+# Transcription uses this computer's processor, or a paid provider when one is configured.
+router = APIRouter(prefix="/voice", tags=["voice"], dependencies=[Depends(get_current_student)])
 
 SUPPORTED_AUDIO_TYPES = {
     "audio/wav": ".wav",
@@ -117,9 +121,8 @@ async def transcribe_audio(
     if not result.text.strip():
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="No speech was detected")
 
-    print(f"\n{'='*70}", flush=True)
-    print(f"🎙️  [SPEECH TRANSCRIBED AS TEXT]: \"{result.text.strip()}\"", flush=True)
-    print(f"{'='*70}", flush=True)
+    # Never log what the learner said, only that it worked.
+    logger.info("speech_transcribed audio_seconds=%s model=%s", result.duration_seconds, result.model)
 
     return TranscriptionResponse(
         text=result.text,
@@ -167,12 +170,11 @@ def interpret_voice(
         clarification = None
         source_meta = None
 
-    if interpretation.command:
-        print(f"👉  [WEBSITE ACTION DISPATCHED]: Command -> {interpretation.command} (Confidence: {interpretation.confidence:.2f})", flush=True)
-    elif interpretation.intent == "question" and response:
-        print(f"📖  [WEBSITE CURRICULUM ANSWER]: \"{response}\"", flush=True)
-    elif clarification:
-        print(f"💬  [WEBSITE RESPONSE TO USER]: \"{clarification}\"", flush=True)
+    # No command name: "SELECT_OPTION_B" is the learner's answer.
+    logger.info(
+        "speech_interpreted intent=%s has_command=%s confidence=%.2f",
+        interpretation.intent, interpretation.command is not None, interpretation.confidence,
+    )
 
     return VoiceInterpretResponse(
         intent=interpretation.intent,

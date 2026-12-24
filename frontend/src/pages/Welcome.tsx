@@ -4,7 +4,13 @@ import { Brand } from '../components/layout/Navbar'
 import { AuthModal } from '../components/auth/AuthModal'
 import type { Learner } from '../types'
 
-export function Welcome({ onReady }: { onReady: (learner: Learner) => void }) {
+export function Welcome({
+  onReady,
+  returningNickname,
+}: {
+  onReady: (learner: Learner) => void
+  returningNickname?: string
+}) {
   return (
     <main className="welcome">
       <div className="welcome-copy">
@@ -37,7 +43,7 @@ export function Welcome({ onReady }: { onReady: (learner: Learner) => void }) {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
       >
-        <AuthModal onSuccess={onReady} />
+        <AuthModal onSuccess={onReady} returningNickname={returningNickname} />
       </motion.section>
     </main>
   )

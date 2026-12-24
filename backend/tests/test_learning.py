@@ -23,21 +23,23 @@ def client(tmp_path, monkeypatch):
 def test_create_learner_generates_and_persists_uuid(client) -> None:
     test_client, database_path = client
 
-    response = test_client.post("/api/learners", json={"nickname": "Asha", "grade_band": "8-9"})
+    response = test_client.post("/api/auth/register", json={"nickname": "Asha", "pin": "1234", "grade_band": "8-9"})
 
     assert response.status_code == 201
-    learner = response.json()
+    learner = response.json()["student"]
     assert UUID(learner["id"]).version == 4
     assert learner["nickname"] == "Asha"
     assert learner["grade_band"] == "8-9"
-    assert Database(database_path).get_learner(learner["id"]) == learner
+    assert Database(database_path).get_learner(learner["id"]) == {
+        key: learner[key] for key in ("id", "nickname", "grade_band")
+    }
 
 
 @pytest.mark.parametrize("nickname", ["", "   ", "x" * 41])
 def test_create_learner_rejects_invalid_nicknames(client, nickname: str) -> None:
     test_client, _ = client
 
-    response = test_client.post("/api/learners", json={"nickname": nickname})
+    response = test_client.post("/api/auth/register", json={"nickname": nickname, "pin": "1234"})
 
     assert response.status_code == 422
 

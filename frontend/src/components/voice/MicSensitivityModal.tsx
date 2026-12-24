@@ -18,10 +18,12 @@ import {
   Zap,
 } from 'lucide-react'
 import {
+  currentLearnerId,
   DEFAULT_SPEECH_RMS_THRESHOLD,
   getStoredMicThreshold,
   setStoredMicThreshold,
 } from '../../useVoice'
+import { loadPace, savePace, type PaceProfile } from '../../voice/endpoint'
 
 interface MicSensitivityModalProps {
   isOpen: boolean
@@ -46,6 +48,7 @@ export function MicSensitivityModal({ isOpen, onClose }: MicSensitivityModalProp
   const [isCalibrating, setIsCalibrating] = useState(false)
   const [calibProgress, setCalibProgress] = useState(0)
   const [calibSuccess, setCalibSuccess] = useState(false)
+  const [pace, setPace] = useState<PaceProfile>(() => loadPace(currentLearnerId()))
 
   const audioContextRef = useRef<AudioContext | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -153,11 +156,20 @@ export function MicSensitivityModal({ isOpen, onClose }: MicSensitivityModalProp
     setCalibSuccess(false)
   }
 
+  const updatePace = (next: PaceProfile) => {
+    setPace(next)
+    savePace(currentLearnerId(), next)
+  }
+
   const handleResetDefault = () => {
     setThreshold(DEFAULT_SPEECH_RMS_THRESHOLD)
     setStoredMicThreshold(DEFAULT_SPEECH_RMS_THRESHOLD)
     setCalibSuccess(false)
   }
+
+  useEffect(() => {
+    if (isOpen) setPace(loadPace(currentLearnerId()))
+  }, [isOpen])
 
   if (!isOpen) return null
 
@@ -338,6 +350,32 @@ export function MicSensitivityModal({ isOpen, onClose }: MicSensitivityModalProp
             </p>
           </div>
         </div>
+
+        {/* ── Speaking Pace ── */}
+        <label className="mic-pace" htmlFor="extra-time">
+          <input
+            id="extra-time"
+            type="checkbox"
+            checked={pace.extraTime}
+            onChange={(e) => updatePace({ ...loadPace(currentLearnerId()), extraTime: e.target.checked })}
+          />
+          <span>
+            <strong>Give me more time to finish speaking</strong>
+            <small>
+              The app also learns your usual pauses. It keeps only their lengths, on this device.
+            </small>
+          </span>
+        </label>
+        {pace.longestPauses.length > 0 && (
+          <button
+            id="btn-forget-pauses"
+            type="button"
+            className="button secondary small mic-pace__forget"
+            onClick={() => updatePace({ ...loadPace(currentLearnerId()), longestPauses: [] })}
+          >
+            Forget My Pauses
+          </button>
+        )}
 
         {/* ── Modal Footer ── */}
         <div className="modal-footer">

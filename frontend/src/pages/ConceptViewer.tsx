@@ -17,11 +17,13 @@
  *   "read lesson"    → READ_LESSON
  *   "next idea"      → NEXT_CONCEPT
  *   "previous idea"  → PREV_CONCEPT
+ *   "next chapter"   → NEXT_CHAPTER
+ *   "previous chapter" → PREV_CHAPTER
  *   "repeat point"   → REPEAT_POINT
  *   "stop"           → STOP_SPEAKING
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import { ArrowLeft, BookOpen, Trophy } from 'lucide-react'
@@ -29,8 +31,10 @@ import { Page, PageError } from '../components/ui'
 import { ConceptCard } from '../components/learning/ConceptCard'
 import { ChapterContents } from '../components/learning/ChapterContents'
 import { AudioNarrationBar } from '../components/learning/AudioNarrationBar'
-import { fetchConceptLesson, saveActivePosition } from '../api'
-import { stopSpeaking } from '../speech'
+import { fetchChapterDetail, fetchConceptLesson, fetchTermChapters, saveActivePosition } from '../api'
+import { announce, stopSpeaking } from '../speech'
+import { goBack } from '../voice/navigation'
+import { useLoadRetry } from '../voice/retry'
 import type { ConceptLesson, NarrationState } from '../types'
 
 // ── Loading skeleton ──────────────────────────────────────────────────────────
@@ -58,64 +62,107 @@ export function ConceptViewer() {
   const [activePointIndex, setActivePointIndex] = useState(-1)
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set())
 
+  // Raised for every lesson that opens. A reply for an earlier one is then ignored.
+  const visit = useRef(0)
+
   // Load concept from API
   const loadConcept = useCallback((id: string) => {
+    const thisVisit = ++visit.current
     setLoading(true)
     setError('')
     fetchConceptLesson(id)
       .then(data => {
+        if (thisVisit !== visit.current) return
         setConcept(data)
         setLoading(false)
-        // Mark previous concept as completed
-        setCompletedIds(prev => {
-          const next = new Set(prev)
-          if (id !== conceptId) next.add(conceptId ?? '')
-          return next
-        })
         // Persist active learning position to SQLite
         const learnerRaw = localStorage.getItem('v2l-learner')
         if (learnerRaw) {
           try {
             const l = JSON.parse(learnerRaw)
             if (l?.id) {
-              void saveActivePosition(l.id, data.subject_id, data.chapter_id, data.id)
+              // The lesson stays usable if this fails. An ended session shows the sign-in page.
+              saveActivePosition(l.id, data.subject_id, data.chapter_id, data.id).catch(() =>
+                console.warn('Unable to save the learner position.')
+              )
             }
-          } catch {}
+          } catch (error) {
+            console.warn('Unable to restore the learner position.', error)
+          }
         }
       })
       .catch(err => {
+        if (thisVisit !== visit.current) return
         setError(err instanceof Error ? err.message : 'Concept not found.')
         setLoading(false)
       })
-  }, [conceptId])
+  }, [])
 
   useEffect(() => {
     if (conceptId) loadConcept(conceptId)
-  }, [conceptId])
+    return () => {
+      visit.current += 1
+    }
+  }, [conceptId, loadConcept])
 
   // Navigate to another concept by ID (update URL)
-  function navigateToConcept(id: string) {
+  const navigateToConcept = useCallback((id: string) => {
     stopSpeaking()
     setNarrationState('idle')
     setActivePointIndex(-1)
-    navigate(`/concept/${encodeURIComponent(id)}`, { replace: false })
-    loadConcept(id)
-  }
+    // Mark the lesson being left as completed. The new address loads the next one.
+    if (conceptId && id !== conceptId) setCompletedIds(prev => new Set(prev).add(conceptId))
+    navigate(`/concept/${encodeURIComponent(id)}`)
+  }, [conceptId, navigate])
+
+  // The nearest chapter that has a lesson. Some chapters have none yet.
+  const openChapter = useCallback(async (from: ConceptLesson, step: 1 | -1) => {
+    const thisVisit = visit.current
+    const direction = step === 1 ? 'next' : 'previous'
+    let reply = `There is no ${direction} chapter with a lesson in ${from.subject_name}.`
+    try {
+      const chapters = await fetchTermChapters(from.subject_id, from.term)
+      const [nearest] = chapters
+        .filter(chapter => chapter.concept_count > 0 && (chapter.chapter_number - from.chapter_number) * step > 0)
+        .sort((a, b) => (a.chapter_number - b.chapter_number) * step)
+      const first = nearest && (await fetchChapterDetail(nearest.id)).concepts[0]
+      if (thisVisit !== visit.current) return
+      if (first) {
+        navigateToConcept(first.id)
+        return
+      }
+    } catch {
+      if (thisVisit !== visit.current) return
+      reply = `I could not open the ${direction} chapter. Say ${direction} chapter to ask again.`
+    }
+    announce(reply)
+  }, [navigateToConcept])
 
   // Voice command router for this screen
   useEffect(() => {
-    if (!concept) return
+    // After a failed load, `concept` is still the lesson before it.
+    if (!concept || error) return
     const handler = (e: Event) => {
       const action = (e as CustomEvent<{ action: string }>).detail?.action
-      if (action === 'NEXT_CONCEPT' && concept.next_concept) {
-        navigateToConcept(concept.next_concept.id)
-      } else if (action === 'PREV_CONCEPT' && concept.prev_concept) {
-        navigateToConcept(concept.prev_concept.id)
+      const step = /^NEXT_(?:CONCEPT|SECTION|CHAPTER)$/.test(action) ? 1 : /^PREV_(?:CONCEPT|CHAPTER)$/.test(action) ? -1 : null
+      if (step === null) return
+      e.preventDefault()
+      // While a lesson loads, "next" would still be counted from the one before it.
+      if (loading) {
+        announce('The lesson is still opening. Please say that again in a moment.')
+        return
       }
+      if (action.endsWith('CHAPTER')) {
+        void openChapter(concept, step)
+        return
+      }
+      const target = step === 1 ? concept.next_concept : concept.prev_concept
+      if (target) navigateToConcept(target.id)
+      else announce(`This is the ${step === 1 ? 'last' : 'first'} idea in this chapter. Say ${step === 1 ? 'next' : 'previous'} chapter to go on.`)
     }
     window.addEventListener('voice-command', handler)
     return () => window.removeEventListener('voice-command', handler)
-  }, [concept])
+  }, [concept, error, loading, navigateToConcept, openChapter])
 
   // Register voice intents supported on this screen
   useEffect(() => {
@@ -128,9 +175,17 @@ export function ConceptViewer() {
         },
       })
     )
-  }, [concept?.id])
+  }, [concept?.id, concept?.title])
 
-  if (error) return <PageError message={error} />
+  const retry = useLoadRetry(
+    () => {
+      if (conceptId) loadConcept(conceptId)
+    },
+    Boolean(concept) && !loading && !error,
+    Boolean(error)
+  )
+
+  if (error) return <PageError message={error} onRetry={retry} />
 
   return (
     <Page id="concept-viewer-page">
@@ -139,7 +194,7 @@ export function ConceptViewer() {
         <button
           type="button"
           className="concept-viewer__back"
-          onClick={() => navigate(-1)}
+          onClick={() => goBack(navigate)}
           id="btn-concept-back"
           aria-label="Back to chapter"
         >
@@ -199,6 +254,7 @@ export function ConceptViewer() {
                 <li><kbd>read lesson</kbd> — narrate this concept</li>
                 <li><kbd>next idea</kbd> — go to next concept</li>
                 <li><kbd>previous idea</kbd> — go back</li>
+                <li><kbd>next chapter</kbd> — open the next chapter</li>
                 <li><kbd>repeat point</kbd> — replay current key point</li>
                 <li><kbd>stop</kbd> — pause narration</li>
               </ul>

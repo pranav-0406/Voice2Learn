@@ -75,6 +75,10 @@ export interface VoiceContext {
   lesson_topic?: string | null
   question?: string | null
   recent_turns?: string[]
+  /** The choices on screen. Used in the browser to tell whether an answer is finished. */
+  choices?: string[]
+  /** Changes with every question, selection and step, so a late transcript can be recognised. */
+  revision?: string
 }
 
 export interface CurriculumSourceMetadata {
@@ -87,11 +91,11 @@ export interface CurriculumSourceMetadata {
 }
 
 export interface Interpretation {
-  intent: 'command' | 'quiz_answer' | 'question' | 'unknown'
+  intent: 'command' | 'quiz_answer' | 'question' | 'unknown' | 'noise'
   confidence: number
   command: string | null
   answer: string | null
-  category?: 'application' | 'learning' | 'follow_up' | 'clarification' | 'unsupported' | null
+  category?: 'application' | 'learning' | 'follow_up' | 'clarification' | 'unsupported' | 'noise' | null
   response?: string | null
   clarification?: string | null
   source?: CurriculumSourceMetadata | null
@@ -124,6 +128,7 @@ export interface CurriculumResolveResponse {
   concept_count: number
   first_concept_id?: string | null
   first_concept_title?: string | null
+  concept_id?: string | null
   lesson_id?: string | null
   target_url?: string | null
   error?: string | null
@@ -201,7 +206,7 @@ export interface CurriculumConcept {
   display_order: number
 }
 
-export interface CurriculumChapterDetail extends CurriculumChapter {
+export interface CurriculumChapterDetail extends Omit<CurriculumChapter, 'concept_count'> {
   concepts: CurriculumConcept[]
 }
 

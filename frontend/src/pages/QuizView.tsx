@@ -9,7 +9,7 @@
  *  - Complete voice command integration
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
@@ -21,10 +21,14 @@ import {
   Trophy,
 } from 'lucide-react'
 import { Page, PageError } from '../components/ui'
+import { showable } from '../voice/privacy'
+import { useLoadRetry } from '../voice/retry'
 import { QuestionCard } from '../components/quiz/QuestionCard'
 import { QuizFeedback } from '../components/quiz/QuizFeedback'
 import { getNextQuestion, submitAnswer } from '../api'
-import { speakText, speechSupported, stopSpeaking } from '../speech'
+import { showNote, speakText, speechSupported, stopSpeaking } from '../speech'
+import { matchQuizChoice, questionSpeech, whyUnclear, yesOrNo, type UnclearAnswer } from '../voice/quizAnswer'
+import { isUnfinished } from '../voice/endpoint'
 import type { AnswerResult, Learner, Question } from '../types'
 
 interface QuizViewProps {
@@ -43,6 +47,14 @@ const SUBJECTS: SubjectMeta[] = [
   { id: 'english', name: 'English', accent: '#7C3AED' },
   { id: 'social_science', name: 'Social Science', accent: '#D97706' },
 ]
+
+/** What to say when speech did not choose an option. */
+const NOT_CHOSEN: Record<UnclearAnswer, string> = {
+  question: 'That sounded like a question, so I did not choose anything. Say read question to hear the options, or say an option letter to choose.',
+  refusal: 'I did not choose anything. Say the option you do want.',
+  several: 'I heard more than one option, so I did not choose. Say just one.',
+  unknown: 'I could not match that to an option, so nothing was changed or submitted.',
+}
 
 export function QuizView({ learner }: QuizViewProps) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -63,17 +75,37 @@ export function QuizView({ learner }: QuizViewProps) {
   const [sessionAnswered, setSessionAnswered] = useState(0)
   const [sessionPoints, setSessionPoints] = useState(0)
   const [submitting, setSubmitting] = useState(false)
+  const [voiceNote, setVoiceNote] = useState('')
+  const [errorTitle, setErrorTitle] = useState<string>()
+  // A spoken submit waits here for "yes". There is no time limit, so nobody has to hurry.
+  const [confirming, setConfirming] = useState(false)
+  // Raised for every new question. A reply for an earlier one is then ignored.
+  const round = useRef(0)
+  // Changes at once, unlike state, so a tap and a spoken "yes" cannot both submit.
+  const submittingNow = useRef(false)
 
   const activeSubject =
     SUBJECTS.find((s) => s.id === activeSubjectId) || SUBJECTS[0]
 
+  // The same words go in the card and in the voice bar, which is always on screen.
+  const note = useCallback((text: string) => {
+    setVoiceNote(text)
+    showNote(text)
+  }, [])
+
   // Load next question
   const loadNext = useCallback(async () => {
+    const thisRound = ++round.current
+    submittingNow.current = false
+    setSubmitting(false)
     setPhase('loading')
     setSelectedChoice(null)
     setHintOpen(false)
     setFeedback(null)
+    note('')
+    setConfirming(false)
     setError('')
+    setErrorTitle(undefined)
     try {
       const response = await getNextQuestion(
         learner.id,
@@ -81,9 +113,11 @@ export function QuizView({ learner }: QuizViewProps) {
         conceptIdParam,
         chapterIdParam
       )
+      if (thisRound !== round.current) return
       setQuestion(response.question)
       setPhase(response.question ? 'question' : 'finished')
     } catch (cause) {
+      if (thisRound !== round.current) return
       setError(
         cause instanceof Error
           ? cause.message
@@ -91,41 +125,60 @@ export function QuizView({ learner }: QuizViewProps) {
       )
       setPhase('error')
     }
-  }, [learner.id, activeSubjectId, conceptIdParam, chapterIdParam])
+  }, [learner.id, activeSubjectId, conceptIdParam, chapterIdParam, note])
 
   useEffect(() => {
     void loadNext()
+    return () => {
+      round.current += 1
+    }
   }, [loadNext])
 
   // Submit selected choice
   const handleSubmitAnswer = useCallback(async () => {
-    if (!question || !selectedChoice || submitting) return
+    if (!question || !selectedChoice || submittingNow.current) return
+    const thisRound = round.current
+    submittingNow.current = true
     setSubmitting(true)
+    setConfirming(false)
+    note('')
     try {
       const result = await submitAnswer(
         learner.id,
         question.id,
         selectedChoice
       )
+      if (thisRound !== round.current) return
       setFeedback(result)
       setSessionAnswered((prev) => prev + 1)
       setSessionPoints((prev) => prev + result.points_awarded)
       setPhase('feedback')
     } catch (cause) {
+      if (thisRound !== round.current) return
+      // The answer may have arrived before the connection failed, so it is never sent again.
+      setErrorTitle('We couldn’t check whether your answer was saved.')
       setError(
-        cause instanceof Error
-          ? cause.message
-          : 'Could not evaluate your answer.'
+        `${cause instanceof Error ? cause.message : 'Could not evaluate your answer.'} Try again opens a question. It does not send your answer again.`
       )
       setPhase('error')
     } finally {
-      setSubmitting(false)
+      if (thisRound === round.current) {
+        submittingNow.current = false
+        setSubmitting(false)
+      }
     }
-  }, [learner.id, question, selectedChoice, submitting])
+  }, [learner.id, note, question, selectedChoice])
+
+  const retry = useLoadRetry(
+    () => void loadNext(),
+    phase === 'question' || phase === 'finished',
+    phase === 'error',
+    phase === 'finished' ? undefined : 'The question is ready. Say read question to hear it.'
+  )
 
   // Register voice context & listen for voice actions
   useEffect(() => {
-    if (question && phase === 'question') {
+    if (question) {
       window.dispatchEvent(
         new CustomEvent('voice-context', {
           detail: {
@@ -133,6 +186,8 @@ export function QuizView({ learner }: QuizViewProps) {
             active_quiz: true,
             subject: activeSubject.name,
             question: question.prompt,
+            choices: question.choices,
+            revision: [question.id, phase, selectedChoice, confirming].join('|'),
             supported_commands: [
               'option A',
               'option B',
@@ -147,20 +202,75 @@ export function QuizView({ learner }: QuizViewProps) {
       )
     }
 
+    // Shown and spoken together, so the learner can check what was understood.
+    const tell = (text: string) => {
+      note(text)
+      speakText(text)
+    }
+
+    const selectByVoice = (index: number) => {
+      if (!question) return
+      const choice = question.choices[index]
+      if (!choice) {
+        const last = String.fromCharCode(64 + question.choices.length)
+        tell(`This question has options A to ${last}. Please choose one of those.`)
+        return
+      }
+      setSelectedChoice(choice)
+      setConfirming(false)
+      const letter = String.fromCharCode(65 + index)
+      tell(`Option ${letter} selected: ${choice.replace(/[.\s]+$/, '')}. Say submit answer, or choose again.`)
+    }
+
+    const askToConfirm = () => {
+      if (!question || !selectedChoice) {
+        tell('Choose an option first. Nothing was submitted.')
+        return
+      }
+      const letter = String.fromCharCode(65 + question.choices.indexOf(selectedChoice))
+      setConfirming(true)
+      tell(`You chose option ${letter}: ${selectedChoice.replace(/[.\s]+$/, '')}. Say yes to submit it, or no to change it.`)
+    }
+
+    const keepChoosing = () => {
+      setConfirming(false)
+      tell('Not submitted. Choose an option when you are ready.')
+    }
+
     const handler = (event: Event) => {
-      const action = (event as CustomEvent<{ action: string }>).detail?.action
+      const detail = (
+        event as CustomEvent<{ action: string; text?: string; isRequest?: boolean }>
+      ).detail
+      const action = detail?.action
       if (!action) return
+
+      // Anything said that is not a known command
+      if (action === 'ANSWER_TEXT' && phase === 'question' && question) {
+        const spoken = detail.text ?? ''
+        // A choice may itself be "No", so the reply is read as yes or no only while asking.
+        const reply = confirming ? yesOrNo(spoken) : null
+        const index = reply === null ? matchQuizChoice(spoken, question.choices) : null
+        if (reply === null && index === null && detail.isRequest) return
+        event.preventDefault()
+        if (reply === true) void handleSubmitAnswer()
+        else if (reply === false) keepChoosing()
+        else if (index !== null) selectByVoice(index)
+        else if (confirming) tell(`I heard: ${showable(spoken)}. Nothing was submitted. Say yes to submit, or no to change your answer.`)
+        else if (isUnfinished(spoken)) tell(`I heard: ${showable(spoken)}. Which option? Say a letter, or the words of the option.`)
+        else tell(`I heard: ${showable(spoken)}. ${NOT_CHOSEN[whyUnclear(spoken, question.choices)]}`)
+        return
+      }
 
       // Option selection by letter
       const match = action.match(/^SELECT_OPTION_([A-D])$/)
       if (match && question && phase === 'question') {
-        const index = match[1].charCodeAt(0) - 65
-        const choice = question.choices[index]
-        if (choice) setSelectedChoice(choice)
+        event.preventDefault()
+        selectByVoice(match[1].charCodeAt(0) - 65)
       }
 
       // Voice Hint
-      if (action === 'HINT' || action === 'GIVE_HINT') {
+      if ((action === 'HINT' || action === 'GIVE_HINT') && phase === 'question') {
+        event.preventDefault()
         setHintOpen(true)
         if (speechSupported() && question?.hint) {
           speakText(question.hint)
@@ -168,20 +278,44 @@ export function QuizView({ learner }: QuizViewProps) {
       }
 
       // Voice repeat question prompt
-      if (action === 'READ_QUESTION' || action === 'REPEAT') {
-        if (question?.prompt) speakText(question.prompt)
+      // While the next question loads, the last one is no longer on screen.
+      const onScreen = phase === 'question' || phase === 'feedback'
+      if (question && onScreen && (action === 'READ_QUESTION' || action === 'REPEAT')) {
+        event.preventDefault()
+        if (action === 'REPEAT' && confirming) askToConfirm()
+        else speakText(questionSpeech(question.prompt, question.choices))
       }
 
-      // Voice Submit
-      if (action === 'SUBMIT_ANSWER' || action === 'CONFIRM') {
-        if (selectedChoice && phase === 'question') {
-          void handleSubmitAnswer()
-        }
+      // Voice Submit: "submit" asks, and only a clear yes sends the answer.
+      if (action === 'CONFIRM' && phase === 'question' && confirming) {
+        event.preventDefault()
+        void handleSubmitAnswer()
+      } else if ((action === 'SUBMIT_ANSWER' || action === 'CONFIRM') && phase === 'question') {
+        event.preventDefault()
+        askToConfirm()
+      }
+
+      // After "Say yes to submit", "go back" means change the answer, not leave the quiz.
+      if (action === 'GO_BACK' && confirming) {
+        event.preventDefault()
+        keepChoosing()
+      }
+
+      // VoiceStatusBar says "Cancelled", so nothing more is spoken here.
+      if (action === 'CANCEL' && confirming) {
+        setConfirming(false)
+        note('Not submitted. Choose an option when you are ready.')
       }
 
       // Voice Next Question
-      if (action === 'NEXT_QUESTION' && phase === 'feedback') {
-        void loadNext()
+      if (action === 'NEXT_QUESTION') {
+        if (phase === 'question') {
+          event.preventDefault()
+          tell('Answer this question first. Nothing was submitted.')
+        } else if (phase !== 'loading') {
+          event.preventDefault()
+          void loadNext()
+        }
       }
 
       // Voice Stop
@@ -194,8 +328,10 @@ export function QuizView({ learner }: QuizViewProps) {
     return () => window.removeEventListener('voice-command', handler)
   }, [
     activeSubject.name,
+    confirming,
     handleSubmitAnswer,
     loadNext,
+    note,
     phase,
     question,
     selectedChoice,
@@ -274,7 +410,7 @@ export function QuizView({ learner }: QuizViewProps) {
 
         {/* Error State */}
         {phase === 'error' && (
-          <PageError message={error} onRetry={loadNext} />
+          <PageError title={errorTitle} message={error} onRetry={retry} />
         )}
 
         {/* Question Phase */}
@@ -282,11 +418,21 @@ export function QuizView({ learner }: QuizViewProps) {
           <QuestionCard
             question={question}
             selectedChoice={selectedChoice}
-            onSelectChoice={setSelectedChoice}
+            onSelectChoice={(choice) => {
+              note('')
+              setConfirming(false)
+              setSelectedChoice(choice)
+            }}
             onSubmit={handleSubmitAnswer}
             disabled={submitting}
             hintOpen={hintOpen}
             onToggleHint={() => setHintOpen((prev) => !prev)}
+            voiceNote={voiceNote}
+            confirming={confirming}
+            onChangeAnswer={() => {
+              setConfirming(false)
+              note('')
+            }}
           />
         )}
 

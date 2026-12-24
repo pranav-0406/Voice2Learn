@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.api.dependencies import get_database
+from app.api.dependencies import get_current_student, get_database, require_own_record
 from app.api.schemas import QuizAnswerRequest, QuizAnswerResponse, QuizNextResponse
 from app.db.database import Database
 
@@ -20,10 +20,11 @@ def get_next_question(
     subject: str = Query(min_length=1),
     concept_id: str | None = Query(None),
     chapter_id: str | None = Query(None),
+    student: dict = Depends(get_current_student),
     database: Database = Depends(get_database),
 ) -> QuizNextResponse:
     """Return an unanswered question near the learner's current target difficulty."""
-    learner_id_value = str(learner_id)
+    learner_id_value = require_own_record(learner_id, student)
     if database.get_learner(learner_id_value) is None:
         raise HTTPException(status_code=404, detail="Learner not found")
     subject_id = subject.casefold().strip()
@@ -42,10 +43,12 @@ def get_next_question(
 
 @router.post("/quiz/answer", response_model=QuizAnswerResponse)
 def answer_question(
-    payload: QuizAnswerRequest, database: Database = Depends(get_database)
+    payload: QuizAnswerRequest,
+    student: dict = Depends(get_current_student),
+    database: Database = Depends(get_database),
 ) -> QuizAnswerResponse:
     """Evaluate and persist one answer without ever returning accepted answers."""
-    learner_id = str(payload.learner_id)
+    learner_id = require_own_record(payload.learner_id, student)
     if database.get_learner(learner_id) is None:
         raise HTTPException(status_code=404, detail="Learner not found")
     if not database.question_exists(payload.question_id):

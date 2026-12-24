@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
+from app.db.database import Database
 from app.main import app
 
 
@@ -16,6 +17,21 @@ def client(tmp_path, monkeypatch):
         yield test_client
     get_settings.cache_clear()
 
+
+@pytest.fixture
+def science_chapter_with_two_concepts(client):
+    """Add a second concept to one Science chapter, in the temporary database only."""
+    chapters = client.get("/api/curriculum/subjects/science/terms/1").json()["chapters"]
+    chapter_id = next(ch["id"] for ch in chapters if ch["concept_count"] == 1)
+    with Database(get_settings().database_path).connection() as connection:
+        connection.execute(
+            """
+            INSERT INTO curriculum_concepts
+                (id, chapter_id, title, summary, key_points_json, display_order)
+            VALUES ('fixture-second-concept', ?, 'Fixture concept', 'Fixture summary.', '[]', 99)
+            """,
+            (chapter_id,),
+        )
 
 def test_concept_lesson_success(client: TestClient) -> None:
     """GET /api/curriculum/concepts/{id}/lesson returns ConceptLessonResponse."""
@@ -84,7 +100,9 @@ def test_concept_lesson_first_has_no_prev(client: TestClient) -> None:
     assert data["index"] == 0
 
 
-def test_concept_lesson_last_has_no_next(client: TestClient) -> None:
+def test_concept_lesson_last_has_no_next(
+    client: TestClient, science_chapter_with_two_concepts: None
+) -> None:
     """The last concept in a chapter should have next_concept = null."""
     chapters_resp = client.get("/api/curriculum/subjects/science/terms/1")
     chapters = chapters_resp.json()["chapters"]

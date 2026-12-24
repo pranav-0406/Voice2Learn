@@ -16,11 +16,13 @@ import {
 import { getLesson } from '../api'
 import { speakText, speechSupported } from '../speech'
 import type { Lesson } from '../types'
+import { useLoadRetry } from '../voice/retry'
 
 export function LessonView() {
   const { id = 'science-measurements' } = useParams<{ id: string }>()
   const [lesson, setLesson] = useState<Lesson | null>(null)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -31,6 +33,8 @@ export function LessonView() {
 
   useEffect(() => {
     let alive = true
+    setLesson(null)
+    setError('')
     getLesson(id)
       .then(item => {
         if (alive) setLesson(item)
@@ -41,7 +45,13 @@ export function LessonView() {
     return () => {
       alive = false
     }
-  }, [id])
+  }, [attempt, id])
+
+  const retry = useLoadRetry(
+    () => setAttempt(count => count + 1),
+    Boolean(lesson),
+    Boolean(error)
+  )
 
   useEffect(() => {
     if (!lesson) return
@@ -61,6 +71,7 @@ export function LessonView() {
     const handler = (event: Event) => {
       const action = (event as CustomEvent<{ action: string }>).detail.action
       if (action === 'READ_LESSON' || action === 'REPEAT') {
+        event.preventDefault()
         speakText(narration)
       }
     }
@@ -69,7 +80,7 @@ export function LessonView() {
     return () => window.removeEventListener('voice-command', handler)
   }, [lesson])
 
-  if (error) return <PageError message={error} />
+  if (error) return <PageError message={error} onRetry={retry} />
   if (!lesson) {
     return (
       <Page id="lesson-loading">

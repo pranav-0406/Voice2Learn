@@ -19,6 +19,8 @@ from app.main import app
 from app.qa.groq import GroqLLMProvider
 from app.voice.interpreter import interpret_text
 
+pytestmark = pytest.mark.usefixtures("signed_in")
+
 
 @pytest.fixture
 def agent_test_client(tmp_path, monkeypatch):
@@ -179,7 +181,8 @@ def test_agent_rejects_invalid_unit_with_clarification(agent_test_client) -> Non
 def test_agent_resumes_saved_active_position(agent_test_client) -> None:
     client, db, _, _ = agent_test_client
     # Save student active position at Unit 2 Concept 1
-    db.save_active_position("student-42", "science", "sci-term1-ch02", "sci-ch02-c01")
+    # The signed_in fixture is "test-learner"; the id sent by the browser is ignored.
+    db.save_active_position("test-learner", "science", "sci-term1-ch02", "sci-ch02-c01")
 
     resp = client.post(
         "/api/agent/run",

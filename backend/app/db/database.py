@@ -338,6 +338,40 @@ class Database:
             ).fetchone()
         return dict(row) if row else None
 
+    def find_learners(self, nickname_or_id: str) -> list[dict[str, object]]:
+        """Find learner profiles, including older ones that have no PIN."""
+        with self.connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, nickname, created_at FROM learners
+                WHERE id = ? OR LOWER(nickname) = LOWER(?) ORDER BY created_at
+                """,
+                (nickname_or_id.strip(), nickname_or_id.strip()),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def set_learner_pin(self, learner_id: str, pin_hash: str) -> bool:
+        """Set or replace a learner's PIN. Returns False if the nickname belongs to someone else."""
+        with self.connection() as connection:
+            taken = connection.execute(
+                """
+                SELECT 1 FROM students s JOIN learners l ON LOWER(l.nickname) = LOWER(s.nickname)
+                WHERE l.id = ? AND s.id <> l.id
+                """,
+                (learner_id,),
+            ).fetchone()
+            if taken:
+                return False
+            changed = connection.execute(
+                """
+                INSERT INTO students (id, nickname, pin_hash, grade_band, created_at)
+                SELECT id, nickname, ?, grade_band, created_at FROM learners WHERE id = ?
+                ON CONFLICT (id) DO UPDATE SET pin_hash = excluded.pin_hash
+                """,
+                (pin_hash, learner_id),
+            ).rowcount
+        return changed == 1
+
     def list_subjects(self) -> list[dict[str, str]]:
         with self.connection() as connection:
             rows = connection.execute(

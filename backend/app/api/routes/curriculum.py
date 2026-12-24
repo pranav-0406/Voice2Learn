@@ -2,7 +2,12 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Path, status
 
-from app.api.dependencies import get_curriculum_assistant, get_curriculum_resolver, get_database
+from app.api.dependencies import (
+    get_curriculum_assistant,
+    get_curriculum_resolver,
+    get_current_student,
+    get_database,
+)
 from app.api.schemas import (
     ConceptLessonResponse,
     CurriculumAskRequest,
@@ -132,7 +137,9 @@ def get_concept_lesson(
     return ConceptLessonResponse(**lesson)
 
 
-@router.post("/ask", response_model=CurriculumAskResponse)
+@router.post(
+    "/ask", response_model=CurriculumAskResponse, dependencies=[Depends(get_current_student)]
+)
 def ask_curriculum_question(
     payload: CurriculumAskRequest,
     assistant: CurriculumAssistant = Depends(get_curriculum_assistant),

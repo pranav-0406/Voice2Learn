@@ -40,10 +40,10 @@ function scoreVoice(voice: SpeechSynthesisVoice): number {
   const idx = PREFERRED_LOCALES.findIndex((loc) => lang.startsWith(loc.toLowerCase()))
   if (idx === -1) return -1 // non-English voice — skip
   let score = (PREFERRED_LOCALES.length - idx) * 10
-  // Prefer non-default remote (Google/Natural) voices for clarity
-  if (name.includes('google')) score += 5
   if (name.includes('natural') || name.includes('enhanced')) score += 3
-  if (voice.localService) score -= 2 // slight penalty for OS voices (can be robotic)
+  // Other voices send every spoken sentence to an internet service, including "I heard..."
+  // with the learner's words, and are silent offline. Use one only if there is no choice.
+  if (voice.localService) score += 100
   return score
 }
 
@@ -161,11 +161,29 @@ export function normalizeEducationalText(text: string): string {
   return out
 }
 
+// ─── Visible notes ───────────────────────────────────────────────────────────
+
+/**
+ * Shows a note in the voice bar, so it can be read when speech is off or fails.
+ * An empty note clears the bar. `speakIfListening` also says it while the microphone is in use.
+ */
+export function showNote(text: string, speakIfListening = false) {
+  window.dispatchEvent(new CustomEvent('voice-note', { detail: { text, speakIfListening } }))
+}
+
+/** Shows and says the same words. */
+export function announce(text: string) {
+  showNote(text)
+  speakText(text)
+}
+
 // ─── Core TTS API ─────────────────────────────────────────────────────────────
 
 let activeUtterance: SpeechSynthesisUtterance | null = null
 let isActivelySpeaking = false
 let currentUtteranceId = 0
+/** A browser can accept speech and never start it. The microphone would then wait for ever. */
+const START_LIMIT_MS = 5000
 
 function notifySpeakingChange(speaking: boolean) {
   if (typeof window !== 'undefined') {
@@ -240,7 +258,14 @@ export function speakText(text: string, onEnd?: () => void): boolean {
     onEnd?.()
   }
 
+  const startLimit = window.setTimeout(() => {
+    if (finished || utteranceId !== currentUtteranceId) return
+    window.speechSynthesis.cancel()
+    finish()
+  }, START_LIMIT_MS)
+
   utterance.onstart = () => {
+    window.clearTimeout(startLimit)
     if (utteranceId !== currentUtteranceId || activeUtterance !== utterance) return
     isActivelySpeaking = true
     notifySpeakingChange(true)

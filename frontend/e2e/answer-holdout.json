@@ -1,0 +1,53 @@
+{
+  "about": "Holdout phrases, written before the Sprint 2.5 matcher changes and run once after them. Do not tune the matcher on this file. {L} is a letter, {T} a choice, {O} its position in words; {L2} and {T2} belong to a different choice. target, other or none is the expected result.",
+  "target": [
+    "My answer would be {L}.",
+    "Let's pick option {L}.",
+    "I reckon it's {T}.",
+    "Could you mark {L} for me please?",
+    "Put me down for option {L}.",
+    "{L} please.",
+    "I want the {O} option.",
+    "It has to be {T}.",
+    "Um, so, I guess I'd say {T}.",
+    "Change it to {L}.",
+    "Actually make that {L}.",
+    "I'm going for {L}.",
+    "I'm pretty sure it's {T}.",
+    "Option, option {L}.",
+    "The answer should be {T}.",
+    "Select the {O} one."
+  ],
+  "other": [
+    "It's {L}. No wait, it's {L2}.",
+    "{T}, no, {T2}.",
+    "Option {L}, I mean {L2}.",
+    "Not {T}, it's {T2}.",
+    "I'll say {L}, oh sorry, {L2}.",
+    "I said {L} but I want {L2}."
+  ],
+  "none": [
+    "It can't be {T}.",
+    "{L} is wrong.",
+    "I wouldn't pick {L}.",
+    "Never mind {L}.",
+    "Why is {T} wrong?",
+    "Could it be {L}?",
+    "Either {L} or {L2}.",
+    "{T} or {T2}, I can't decide.",
+    "I was thinking {L} but now I'm not sure.",
+    "Tell me about {T}.",
+    "Rule out {L}.",
+    "All of them except {L}.",
+    "My friend said {L}.",
+    "What if I choose {L}?",
+    "Don't go with {L} yet.",
+    "Both {L} and {L2}.",
+    "Is it {T}",
+    "{L} can't be right.",
+    "I almost picked {L}.",
+    "Neither {L} nor {L2}.",
+    "Oops no option {L}.",
+    "Actually no {T}."
+  ]
+}

@@ -6,12 +6,13 @@
  *  - High-contrast touch and voice choice cards (A, B, C, D)
  *  - Audio narration for the question prompt
  *  - Interactive "Need a hint?" drawer with voice read support
- *  - Submit confirmation
+ *  - Submit button, with a yes or no step after a spoken submit
  */
 
 import { motion } from 'framer-motion'
 import { Check, HelpCircle, Lightbulb, Volume2 } from 'lucide-react'
 import { speakText, speechSupported } from '../../speech'
+import { questionSpeech } from '../../voice/quizAnswer'
 import type { Difficulty, Question } from '../../types'
 
 interface QuestionCardProps {
@@ -22,6 +23,10 @@ interface QuestionCardProps {
   disabled?: boolean
   hintOpen: boolean
   onToggleHint: () => void
+  voiceNote?: string
+  /** A spoken submit is waiting for a yes. */
+  confirming?: boolean
+  onChangeAnswer?: () => void
 }
 
 const OPTION_THEMES = [
@@ -45,6 +50,9 @@ export function QuestionCard({
   disabled = false,
   hintOpen,
   onToggleHint,
+  voiceNote = '',
+  confirming = false,
+  onChangeAnswer,
 }: QuestionCardProps) {
   const diffInfo = DIFFICULTY_LABELS[question.difficulty] || {
     label: question.difficulty,
@@ -67,7 +75,7 @@ export function QuestionCard({
           <button
             type="button"
             className="quiz-card__audio-btn"
-            onClick={() => speakText(question.prompt)}
+            onClick={() => speakText(questionSpeech(question.prompt, question.choices))}
             aria-label="Read question aloud"
             title="Read question aloud"
             disabled={!speechSupported() || disabled}
@@ -177,6 +185,11 @@ export function QuestionCard({
         })}
       </div>
 
+      {/* The voice bar shows and announces the same note, so this copy is not a live region. */}
+      <p className="quiz-card__voice-note">
+        {voiceNote}
+      </p>
+
       {/* ── Submit Action ── */}
       <div className="quiz-card__footer">
         <button
@@ -186,8 +199,19 @@ export function QuestionCard({
           disabled={!selectedChoice || disabled}
           onClick={onSubmit}
         >
-          {selectedChoice ? 'Submit Answer' : 'Select an Option Above'}
+          {confirming ? 'Yes, Submit Answer' : selectedChoice ? 'Submit Answer' : 'Select an Option Above'}
         </button>
+        {confirming && (
+          <button
+            type="button"
+            className="button secondary full-width"
+            id="btn-quiz-change-answer"
+            disabled={disabled}
+            onClick={onChangeAnswer}
+          >
+            Change Answer
+          </button>
+        )}
       </div>
     </article>
   )

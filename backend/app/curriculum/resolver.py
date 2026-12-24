@@ -28,6 +28,7 @@ SUBJECT_ALIASES: dict[str, str] = {
     "eng": "english",
     "social": "social_science",
     "social science": "social_science",
+    "social_science": "social_science",
     "social studies": "social_science",
     "history": "social_science",
     "geography": "social_science",
@@ -45,6 +46,9 @@ WORD_TO_NUMBER: dict[str, int] = {
     "7": 7, "seven": 7, "seventh": 7, "7th": 7,
     "8": 8, "eight": 8, "eighth": 8, "8th": 8,
     "9": 9, "nine": 9, "ninth": 9, "9th": 9,
+    # Beyond the last chapter. Without these, "chapter ten" would open chapter 1.
+    "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
 }
 
 # Regex to detect unit/chapter mentions (e.g. "unit 2", "chapter two", "lesson 1", "unit #3")
@@ -52,6 +56,19 @@ UNIT_PATTERN = re.compile(
     r"\b(?:unit|chapter|lesson)\s*(?:#|no\.?|number)?\s*([a-z0-9]+)\b",
     re.IGNORECASE,
 )
+# "the second chapter"
+ORDINAL_PATTERN = re.compile(
+    r"\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|\d+(?:st|nd|rd|th)) (?:unit|chapter|lesson)\b"
+)
+# Social Science chapters are named "Geography Unit 1", and numbered 1 to 8 as a whole.
+STRAND_PATTERN = re.compile(r"\b(history|geography|civics)\b")
+TITLE_FILLERS = {"the", "a", "of", "and", "to", "in", "is", "what", "an", "introduction", "world", "around", "us"}
+
+
+def topic_of(title: str) -> str:
+    """The topic in a chapter title: "Unit 2: Force and Motion" gives "force and motion"."""
+    topic = title.split(":", 1)[-1].casefold().replace("&", " and ")
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", topic).split())
 
 
 @dataclass(frozen=True)
@@ -93,7 +110,7 @@ class CurriculumResolver:
 
         # If natural query is provided, extract subject and unit number
         if query:
-            extracted_sub, extracted_unit = self._extract_entities_from_query(query)
+            extracted_sub, extracted_unit = self.extract_entities(query)
             if not target_subject:
                 target_subject = extracted_sub
             if target_unit is None:
@@ -118,6 +135,22 @@ class CurriculumResolver:
             chapters = self.database.get_chapters_by_term(target_subject, term)
             total_units = len(chapters)
 
+            strand = STRAND_PATTERN.search(query.lower()) if query else None
+            if strand and target_subject == "social_science":
+                prefix = f"{strand[1]} unit "
+                units = [c for c in chapters if c["title"].casefold().startswith(prefix)]
+                wanted = f"{prefix}{target_unit or 1}:"
+                match = next((c for c in units if c["title"].casefold().startswith(wanted)), None)
+                if not match:
+                    return ResolvedCurriculum(
+                        found=False,
+                        subject_id=target_subject,
+                        subject_name=subj_meta["name"],
+                        available_units=len(units),
+                        error=f"{strand[1].title()} has {len(units)} units. Unit {target_unit} does not exist.",
+                    )
+                return self._build_resolved_chapter(subj_meta, self.database.get_chapter(match["id"]))
+
             # If unit number is specified:
             if target_unit is not None:
                 chapter = self.database.get_chapter_by_unit(target_subject, target_unit, term)
@@ -136,7 +169,9 @@ class CurriculumResolver:
 
             # If no unit number specified, check if query matches a chapter title/topic
             if query:
-                matched_chap = self.database.find_chapter_by_title(query, target_subject)
+                matched_chap = self.database.find_chapter_by_title(
+                    query, target_subject
+                ) or self._chapter_by_topic(query, chapters, any_word=True)
                 if matched_chap:
                     return self._build_resolved_chapter(subj_meta, matched_chap)
 
@@ -155,7 +190,14 @@ class CurriculumResolver:
 
         # Case 3: Query without explicit subject - try title match across all subjects
         if query:
-            matched_chap = self.database.find_chapter_by_title(query)
+            matched_chap = self.database.find_chapter_by_title(query) or self._chapter_by_topic(
+                query,
+                [
+                    chapter
+                    for subject_id in ("science", "mathematics", "english", "social_science")
+                    for chapter in self.database.get_chapters_by_term(subject_id, term)
+                ],
+            )
             if matched_chap:
                 subj_meta = self.database.get_curriculum_subject(matched_chap["subject_id"])
                 if subj_meta:
@@ -165,6 +207,19 @@ class CurriculumResolver:
             found=False,
             error="Could not identify the requested subject or unit in our Class 6 curriculum.",
         )
+
+    def _chapter_by_topic(
+        self, query: str, chapters: list[dict[str, Any]], any_word: bool = False
+    ) -> dict[str, Any] | None:
+        """The one chapter whose whole topic is in the request, or with any_word, part of it."""
+        spoken = topic_of(query)
+        found = [c for c in chapters if f" {topic_of(c['title'])} " in f" {spoken} "]
+        if not found and any_word:
+            words = set(spoken.split()) - TITLE_FILLERS
+            hits = [(len(words & set(topic_of(c["title"]).split())), c) for c in chapters]
+            most = max((count for count, _ in hits), default=0)
+            found = [c for count, c in hits if count == most] if most else []
+        return self.database.get_chapter(found[0]["id"]) if len(found) == 1 else None
 
     def _build_resolved_chapter(
         self, subj_meta: dict[str, Any], chapter: dict[str, Any]
@@ -206,7 +261,7 @@ class CurriculumResolver:
         cleaned = subject.strip().lower()
         return SUBJECT_ALIASES.get(cleaned)
 
-    def _extract_entities_from_query(self, query: str) -> tuple[str | None, int | None]:
+    def extract_entities(self, query: str) -> tuple[str | None, int | None]:
         """Extract subject and unit/chapter number from natural language input."""
         q_lower = query.lower()
 
@@ -227,5 +282,9 @@ class CurriculumResolver:
                 unit_number = WORD_TO_NUMBER[num_token]
             elif num_token.isdigit():
                 unit_number = int(num_token)
+        ordinal = ORDINAL_PATTERN.search(q_lower)
+        if unit_number is None and ordinal:
+            token = ordinal[1]
+            unit_number = WORD_TO_NUMBER.get(token) or int(re.sub(r"\D", "", token))
 
         return subject, unit_number

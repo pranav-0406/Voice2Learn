@@ -26,7 +26,6 @@ export type {
 
 import type {
   GradeBand,
-  Learner,
   Subject,
   Lesson,
   Question,
@@ -46,20 +45,35 @@ export const getAuthToken = (): string | null => localStorage.getItem(TOKEN_KEY)
 export const setAuthToken = (token: string): void => localStorage.setItem(TOKEN_KEY, token)
 export const clearAuthToken = (): void => localStorage.removeItem(TOKEN_KEY)
 
+/** Sent when the server no longer accepts this session. App.tsx then asks for the PIN again. */
+export const SESSION_ENDED_EVENT = 'v2l-session-ended'
+
+function authHeader(token = getAuthToken()): Record<string, string> {
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+/** A 401 while signing in means a wrong PIN, not an ended session. */
+function noticeEndedSession(path: string, response: Response, token: string | null) {
+  if (response.status !== 401 || path === '/api/auth/login') return
+  // A slow reply to an earlier session must not end the one that replaced it.
+  if (token !== getAuthToken()) return
+  clearAuthToken()
+  window.dispatchEvent(new Event(SESSION_ENDED_EVENT))
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAuthToken()
-  const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
   const response = await fetch(`${baseUrl}${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...authHeaders, ...init?.headers },
+    headers: { 'Content-Type': 'application/json', ...authHeader(token), ...init?.headers },
   })
+  noticeEndedSession(path, response, token)
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     throw new Error(body?.detail || `Request failed (${response.status})`)
   }
   return response.json() as Promise<T>
 }
-export const createLearner = (nickname: string, grade_band: GradeBand) => request<Learner>('/api/learners', { method: 'POST', body: JSON.stringify({ nickname, grade_band }) })
 export const getSubjects = () => request<{ subjects: Subject[] }>('/api/subjects')
 export const getLesson = (id: string) => request<Lesson>(`/api/lessons/${encodeURIComponent(id)}`)
 export const getProgress = (learnerId: string) => request<Progress>(`/api/progress/${encodeURIComponent(learnerId)}`)
@@ -78,9 +92,9 @@ export const getNextQuestion = (
   return request<{ question: Question | null; message: string }>(`/api/quiz/next?${params.toString()}`)
 }
 export const submitAnswer = (learner_id: string, question_id: string, answer: string) => request<AnswerResult>('/api/quiz/answer', { method: 'POST', body: JSON.stringify({ learner_id, question_id, answer }) })
-export async function interpretVoice(text: string, active_quiz = false, context: VoiceContext = {}) {
+export async function interpretVoice(text: string, active_quiz = false, context: VoiceContext = {}, signal?: AbortSignal) {
   const startedAt = voiceDiagnostic('intent-classification-start')
-  const result = await request<Interpretation>('/api/voice/interpret', { method: 'POST', body: JSON.stringify({ text, context: { ...context, active_quiz } }) })
+  const result = await request<Interpretation>('/api/voice/interpret', { method: 'POST', body: JSON.stringify({ text, context: { ...context, active_quiz } }), signal })
   voiceDiagnostic('intent-classification-complete', startedAt)
   return result
 }
@@ -130,12 +144,15 @@ export async function getActivePosition(learner_id: string, subject_id?: string)
   const query = subject_id ? `?subject_id=${encodeURIComponent(subject_id)}` : ''
   return request<LearnerPositionResponse | null>(`/api/progress/${encodeURIComponent(learner_id)}/position${query}`)
 }
-export async function transcribeAudio(audio: Blob) {
+export async function transcribeAudio(audio: Blob, signal?: AbortSignal) {
   const form = new FormData()
   const mime = audio.type === 'audio/wav' ? 'audio/wav' : 'audio/webm'
   form.append('audio', new File([audio], mime === 'audio/wav' ? 'voice-note.wav' : 'voice-note.webm', { type: mime }))
   const uploadStartedAt = voiceDiagnostic('audio-upload-start')
-  const response = await fetch(`${baseUrl}/api/voice/transcribe`, { method: 'POST', body: form })
+  const path = '/api/voice/transcribe'
+  const token = getAuthToken()
+  const response = await fetch(`${baseUrl}${path}`, { method: 'POST', body: form, headers: authHeader(token), signal })
+  noticeEndedSession(path, response, token)
   if (!response.ok) { const body = await response.json().catch(() => null); throw new Error(body?.detail || 'Could not transcribe audio.') }
   const result = await response.json() as { text: string }
   voiceDiagnostic('transcription-complete', uploadStartedAt)

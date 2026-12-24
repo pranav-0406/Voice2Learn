@@ -10,6 +10,7 @@ import {
 } from '../components/ui'
 import { getProgress } from '../api'
 import type { Difficulty, Learner, Progress } from '../types'
+import { useLoadRetry } from '../voice/retry'
 
 const difficultyLabels: Record<Difficulty, string> = {
   easy: 'Foundation',
@@ -20,6 +21,7 @@ const difficultyLabels: Record<Difficulty, string> = {
 export function ProgressView({ learner }: { learner: Learner }) {
   const [progress, setProgress] = useState<Progress | null>(null)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let alive = true
@@ -37,9 +39,18 @@ export function ProgressView({ learner }: { learner: Learner }) {
     return () => {
       alive = false
     }
-  }, [learner.id])
+  }, [attempt, learner.id])
 
-  if (error) return <PageError message={error} />
+  const retry = useLoadRetry(
+    () => {
+      setError('')
+      setAttempt(count => count + 1)
+    },
+    Boolean(progress),
+    Boolean(error)
+  )
+
+  if (error) return <PageError message={error} onRetry={retry} />
   if (!progress) {
     return (
       <Page id="progress-loading">

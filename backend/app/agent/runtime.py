@@ -7,6 +7,7 @@ import logging
 import re
 import uuid
 from typing import Any
+from urllib.parse import parse_qs
 
 from app.agent.schemas import (
     ActionType,
@@ -19,13 +20,15 @@ from app.agent.schemas import (
 )
 from app.agent.tools import AGENT_TOOLS, parse_tool_call
 from app.core.config import Settings, get_settings
-from app.curriculum.resolver import CurriculumResolver
+from app.curriculum.resolver import CurriculumResolver, ResolvedCurriculum, topic_of
 from app.db.database import Database
+from app.voice.navigation import unclear_navigation
 
 logger = logging.getLogger(__name__)
 
 ALLOWED_EXACT_ROUTES = {"/dashboard", "/quiz", "/progress", "/login", "/register"}
 ALLOWED_ROUTE_PREFIXES = ("/concept/",)
+SUBJECT_IDS = {"science", "mathematics", "english", "social_science"}
 
 
 def is_valid_route(url: str | None) -> bool:
@@ -90,7 +93,7 @@ class AgentRuntime:
                 timeout=float(self.settings.groq_timeout_seconds),
             )
         except Exception as exc:
-            logger.warning("Failed to initialize Groq client for agent: %s", exc)
+            logger.warning("Failed to initialize Groq client for agent: %s", type(exc).__name__)
             return None
 
     def execute_curriculum_resolution(self, args: dict[str, Any]) -> dict[str, Any]:
@@ -113,13 +116,95 @@ class AgentRuntime:
             "chapter_number": resolved.chapter_number,
             "concept_id": resolved.concept_id,
             "target_url": resolved.target_url,
-            "error": resolved.error,
+            "error": resolved.error or self._missing_lesson(resolved),
             "available_units": resolved.available_units,
         }
+
+    @staticmethod
+    def _missing_lesson(resolved: ResolvedCurriculum) -> str | None:
+        """Half of the chapters have no lesson yet. They must not be announced as opened."""
+        if not resolved.found or resolved.concept_id:
+            return None
+        return (
+            f"{resolved.subject_name} {resolved.chapter_title} has no lesson yet. "
+            "Here are the chapters."
+        )
+
+    def _subject_on_screen(self, url: str) -> str | None:
+        """The subject of the open lesson, quiz or chapter list."""
+        path, _, query = url.partition("?")
+        if path.startswith("/concept/"):
+            lesson = self.database.get_concept_lesson(path.removeprefix("/concept/"))
+            return str(lesson["subject_id"]) if lesson else None
+        subject = parse_qs(query).get("subject", [None])[0]
+        if subject is None and path == "/quiz":
+            # The quiz opens on Science when no subject is named.
+            return "science"
+        return subject if subject in SUBJECT_IDS else None
+
+    def _reply(self, run_id: str, message: str, target_url: str | None = None) -> AgentRunResponse:
+        """One finished step: go somewhere, or ask."""
+        action = AgentAction(
+            action_type=ActionType.NAVIGATE if target_url else ActionType.ASK_CLARIFICATION,
+            thought="Handled without a language model",
+            target_url=target_url,
+            message=message,
+            success=target_url is not None,
+        )
+        return AgentRunResponse(
+            run_id=run_id,
+            status="completed" if target_url else "needs_clarification",
+            steps=[AgentStep(step_number=1, thought=action.thought, action=action)],
+            final_message=message,
+            target_url=target_url,
+            total_steps=1,
+        )
+
+    def _local_reply(self, run_id: str, request: AgentRunRequest) -> AgentRunResponse | None:
+        """Requests with one right reply. A language model is not asked about these."""
+        question = unclear_navigation(request.prompt)
+        if question:
+            return self._reply(run_id, question)
+
+        named, number = self.resolver.extract_entities(request.prompt)
+        subject = named or self._subject_on_screen(request.context.current_url)
+        if number is not None and not named:
+            if not subject:
+                return self._reply(run_id, "Which subject? Say, for example, Science chapter 2.")
+            return self._open_chapter(run_id, self.resolver.resolve(subject=subject, unit_number=number))
+
+        if number is None and re.search(r"\b(?:chapters|units|lessons)\b", request.prompt.lower()):
+            if not subject:
+                return self._reply(run_id, "Which subject? Say, for example, show Science chapters.")
+            details = self.database.get_curriculum_subject(subject)
+            ready = [c for c in self.database.get_chapters_by_term(subject, 1) if c["concept_count"]]
+            listed = ". ".join(f"{c['chapter_number']}, {topic_of(c['title'])}" for c in ready)
+            return self._reply(
+                run_id,
+                f"{details['name']} has lessons in these chapters. {listed}. Say, for example, "
+                f"chapter {ready[-1]['chapter_number']}.",
+                f"/dashboard?subject={subject}",
+            )
+        return None
+
+    def _open_chapter(self, run_id: str, resolved: ResolvedCurriculum) -> AgentRunResponse:
+        missing = self._missing_lesson(resolved)
+        if missing:
+            return self._reply(run_id, missing, f"/dashboard?subject={resolved.subject_id}")
+        if not resolved.found:
+            return self._reply(run_id, resolved.error or "I could not find that chapter.")
+        return self._reply(
+            run_id,
+            f"I have opened {resolved.subject_name} {resolved.chapter_title} for you. Ready to learn!",
+            f"/concept/{resolved.concept_id}",
+        )
 
     def run(self, request: AgentRunRequest) -> AgentRunResponse:
         """Run the multi-step reasoning and action loop."""
         run_id = f"run_{uuid.uuid4().hex[:8]}"
+        local = self._local_reply(run_id, request)
+        if local:
+            return local
         client = self._get_groq_client()
         model = self.settings.groq_agent_model
 
@@ -162,7 +247,7 @@ class AgentRuntime:
                     temperature=0.1,
                 )
             except Exception as exc:
-                logger.error("Groq agent call failed: %s", exc)
+                logger.error("Groq agent call failed: %s", type(exc).__name__)
                 return self._fallback_rule_execution(run_id, request)
 
             msg = response.choices[0].message
@@ -469,6 +554,8 @@ class AgentRuntime:
 
         # Curriculum resolution
         resolved = self.resolver.resolve(query=request.prompt)
+        if self._missing_lesson(resolved):
+            return self._open_chapter(run_id, resolved)
         if resolved.found:
             concept_url = resolved.target_url or f"/concept/{resolved.concept_id}"
 
