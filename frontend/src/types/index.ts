@@ -153,7 +153,9 @@ export interface AnswerResult {
   points_awarded: number
   ability: number
   target_difficulty: Difficulty
+  /** This question already had an answer. `correct` then describes `recorded_answer`. */
   duplicate_submission: boolean
+  recorded_answer?: string | null
   message: string
   explanation?: string | null
   correct_answer?: string | null

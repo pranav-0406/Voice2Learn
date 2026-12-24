@@ -771,37 +771,36 @@ class Database:
     def submit_answer(
         self, learner_id: str, question_id: str, submitted_answer: str, attempt_id: str, created_at: str
     ) -> dict[str, object] | None:
-        """Store one answer atomically and return feedback without exposing answer keys."""
+        """Store one answer atomically and return feedback without exposing answer keys.
+
+        A question counts once per learner. Sending the same attempt again returns its result.
+        Any other answer is a duplicate: it changes nothing, and `recorded_answer` says what counted.
+        """
         with self.connection() as connection:
+            # Two tabs may answer at once. The second waits here, then finds the first answer.
+            connection.execute("BEGIN IMMEDIATE")
             learner = connection.execute("SELECT * FROM learners WHERE id = ?", (learner_id,)).fetchone()
             question = connection.execute("SELECT * FROM questions WHERE id = ?", (question_id,)).fetchone()
             if not learner or not question:
                 return None
 
-            accepted_answers_raw = json.loads(question["accepted_answers_json"])
-            accepted_answers = {_normalise_answer(answer) for answer in accepted_answers_raw}
-            is_correct = _normalise_answer(submitted_answer) in accepted_answers
-            primary_answer = accepted_answers_raw[0] if accepted_answers_raw else ""
-            explanation = (
-                question["explanation"]
-                if ("explanation" in question.keys() and question["explanation"])
-                else f"The correct answer is '{primary_answer}'. Review {question['topic']} to reinforce this concept!"
-            )
-
             existing_attempt = connection.execute(
-                "SELECT is_correct, points_awarded FROM attempts WHERE learner_id = ? AND question_id = ?",
+                "SELECT * FROM attempts WHERE learner_id = ? AND question_id = ?",
                 (learner_id, question_id),
             ).fetchone()
             if existing_attempt:
-                return {
-                    "correct": bool(existing_attempt["is_correct"]),
+                result = _recorded_result(existing_attempt, learner, question)
+                same = (attempt_id, submitted_answer) == (existing_attempt["id"], existing_attempt["submitted_answer"])
+                if same:
+                    return result
+                return result | {
                     "points_awarded": 0,
-                    "ability": round(learner["ability"], 2),
-                    "target_difficulty": learner["target_difficulty"],
                     "duplicate_submission": True,
-                    "explanation": explanation,
-                    "correct_answer": primary_answer,
+                    "recorded_answer": existing_attempt["submitted_answer"],
                 }
+
+            accepted_answers = {_normalise_answer(answer) for answer in json.loads(question["accepted_answers_json"])}
+            is_correct = _normalise_answer(submitted_answer) in accepted_answers
 
             expected_score = 1 / (1 + math.pow(10, (question["rating"] - learner["ability"]) / 400))
             new_ability = learner["ability"] + 32 * ((1 if is_correct else 0) - expected_score)
@@ -832,15 +831,12 @@ class Database:
             )
             _update_progress(connection, "learner_topic_progress", learner_id, question["topic"], is_correct)
             _update_progress(connection, "learner_lesson_progress", learner_id, question["lesson_id"], is_correct)
-        return {
-            "correct": is_correct,
-            "points_awarded": points_awarded,
-            "ability": round(new_ability, 2),
-            "target_difficulty": target_difficulty,
-            "duplicate_submission": False,
-            "explanation": explanation,
-            "correct_answer": primary_answer,
-        }
+            return _read_attempt(connection, learner_id, attempt_id)
+
+    def get_attempt_result(self, learner_id: str, attempt_id: str) -> dict[str, object] | None:
+        """Return the stored result of one of this learner's attempts, or None. Only reads."""
+        with self.connection() as connection:
+            return _read_attempt(connection, learner_id, attempt_id)
 
     def get_progress(self, learner_id: str) -> dict[str, object] | None:
         with self.connection() as connection:
@@ -953,6 +949,33 @@ def _raise_difficulty(difficulty: str) -> str:
 
 def _lower_difficulty(difficulty: str) -> str:
     return {"easy": "easy", "medium": "easy", "hard": "medium"}[difficulty]
+
+
+def _recorded_result(attempt: sqlite3.Row, learner: sqlite3.Row, question: sqlite3.Row) -> dict[str, object]:
+    """Describe a stored attempt. Ability and difficulty are the learner's current values."""
+    accepted_answers = json.loads(question["accepted_answers_json"])
+    primary_answer = accepted_answers[0] if accepted_answers else ""
+    return {
+        "correct": bool(attempt["is_correct"]),
+        "points_awarded": attempt["points_awarded"],
+        "ability": round(learner["ability"], 2),
+        "target_difficulty": learner["target_difficulty"],
+        "duplicate_submission": False,
+        "explanation": question["explanation"]
+        or f"The correct answer is '{primary_answer}'. Review {question['topic']} to reinforce this concept!",
+        "correct_answer": primary_answer,
+    }
+
+
+def _read_attempt(connection: sqlite3.Connection, learner_id: str, attempt_id: str) -> dict[str, object] | None:
+    attempt = connection.execute(
+        "SELECT * FROM attempts WHERE id = ? AND learner_id = ?", (attempt_id, learner_id)
+    ).fetchone()
+    if not attempt:
+        return None
+    learner = connection.execute("SELECT * FROM learners WHERE id = ?", (learner_id,)).fetchone()
+    question = connection.execute("SELECT * FROM questions WHERE id = ?", (attempt["question_id"],)).fetchone()
+    return _recorded_result(attempt, learner, question)
 
 
 def _update_progress(

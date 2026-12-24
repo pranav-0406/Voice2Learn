@@ -46,6 +46,8 @@ class QuizAnswerRequest(BaseModel):
     learner_id: UUID
     question_id: str = Field(min_length=1, max_length=100)
     answer: str = Field(min_length=1, max_length=200)
+    # Chosen by the browser, so it can look the result up if the reply is lost.
+    attempt_id: UUID | None = None
 
 
 class QuizAnswerResponse(BaseModel):
@@ -57,6 +59,12 @@ class QuizAnswerResponse(BaseModel):
     message: str
     explanation: str | None = None
     correct_answer: str | None = None
+    # Set only for a duplicate: the earlier answer that counted. `correct` is about that answer.
+    recorded_answer: str | None = None
+
+
+class QuizAttemptResponse(BaseModel):
+    result: QuizAnswerResponse | None
 
 
 class TopicProgressResponse(BaseModel):

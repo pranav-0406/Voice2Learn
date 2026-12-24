@@ -91,7 +91,35 @@ export const getNextQuestion = (
   if (chapterId) params.append('chapter_id', chapterId)
   return request<{ question: Question | null; message: string }>(`/api/quiz/next?${params.toString()}`)
 }
-export const submitAnswer = (learner_id: string, question_id: string, answer: string) => request<AnswerResult>('/api/quiz/answer', { method: 'POST', body: JSON.stringify({ learner_id, question_id, answer }) })
+
+/** A quiz reply that takes longer than this is treated as lost. */
+const QUIZ_REPLY_LIMIT_MS = 10_000
+
+/** Works on plain http too, where crypto.randomUUID does not exist. */
+export function newAttemptId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-')
+}
+
+export const submitAnswer = (learner_id: string, question_id: string, answer: string, attempt_id: string) =>
+  request<AnswerResult>('/api/quiz/answer', {
+    method: 'POST',
+    body: JSON.stringify({ learner_id, question_id, answer, attempt_id }),
+    signal: AbortSignal.timeout(QUIZ_REPLY_LIMIT_MS),
+  })
+
+/** Looks up an answer whose reply was lost. Null means the server has not saved it. */
+export const findSavedAnswer = async (learnerId: string, attemptId: string) => {
+  const params = new URLSearchParams({ learner_id: learnerId })
+  const { result } = await request<{ result: AnswerResult | null }>(
+    `/api/quiz/attempts/${encodeURIComponent(attemptId)}?${params}`,
+    { signal: AbortSignal.timeout(QUIZ_REPLY_LIMIT_MS) }
+  )
+  return result
+}
 export async function interpretVoice(text: string, active_quiz = false, context: VoiceContext = {}, signal?: AbortSignal) {
   const startedAt = voiceDiagnostic('intent-classification-start')
   const result = await request<Interpretation>('/api/voice/interpret', { method: 'POST', body: JSON.stringify({ text, context: { ...context, active_quiz } }), signal })

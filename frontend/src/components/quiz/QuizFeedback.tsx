@@ -13,6 +13,7 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  Info,
   Sparkles,
   Trophy,
   Volume2,
@@ -26,14 +27,19 @@ interface QuizFeedbackProps {
 }
 
 export function QuizFeedback({ feedback, onNext }: QuizFeedbackProps) {
-  const isCorrect = feedback.correct
+  // Answered earlier, perhaps in another tab. This says nothing about the answer just given.
+  const already = feedback.duplicate_submission
+  const isCorrect = feedback.correct && !already
+  const recorded = `Your first answer, “${feedback.recorded_answer}”, ${feedback.correct ? 'was right' : 'was not right'}. The answer you just gave was not counted, and your points did not change.`
   const explanation = feedback.explanation || feedback.message
 
   // Auto-narrate feedback outcome & explanation once when mounted
   useEffect(() => {
     if (!speechSupported()) return
 
-    if (isCorrect) {
+    if (already) {
+      speakText(`You already answered this question. ${recorded}`)
+    } else if (isCorrect) {
       speakText(`Correct! You earned ${feedback.points_awarded} points.`)
     } else {
       const speech = explanation
@@ -41,7 +47,7 @@ export function QuizFeedback({ feedback, onNext }: QuizFeedbackProps) {
         : 'Not quite. Review the lesson and keep practicing!'
       speakText(speech)
     }
-  }, [isCorrect, explanation, feedback.points_awarded])
+  }, [already, recorded, isCorrect, explanation, feedback.points_awarded])
 
   return (
     <motion.div
@@ -49,14 +55,16 @@ export function QuizFeedback({ feedback, onNext }: QuizFeedbackProps) {
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      className={`quiz-feedback-card ${isCorrect ? 'correct' : 'incorrect'}`}
+      className={`quiz-feedback-card ${already ? '' : isCorrect ? 'correct' : 'incorrect'}`}
       role="status"
       aria-live="polite"
     >
       {/* ── Status Banner ── */}
       <div className="quiz-feedback-card__banner">
         <div className="quiz-feedback-card__icon-wrapper" aria-hidden="true">
-          {isCorrect ? (
+          {already ? (
+            <Info size={32} className="feedback-icon" />
+          ) : isCorrect ? (
             <CheckCircle2 size={32} className="feedback-icon correct" />
           ) : (
             <AlertCircle size={32} className="feedback-icon incorrect" />
@@ -64,12 +72,19 @@ export function QuizFeedback({ feedback, onNext }: QuizFeedbackProps) {
         </div>
 
         <div className="quiz-feedback-card__titles">
-          <p className="quiz-feedback-card__eyebrow">
-            {isCorrect ? 'SUPERB JOB!' : 'KEEP GOING!'}
-          </p>
+          {!already && (
+            <p className="quiz-feedback-card__eyebrow">
+              {isCorrect ? 'SUPERB JOB!' : 'KEEP GOING!'}
+            </p>
+          )}
           <h2 className="quiz-feedback-card__headline">
-            {isCorrect ? 'You got it right!' : 'Good try — here is the concept:'}
+            {already
+              ? 'You already answered this question'
+              : isCorrect
+                ? 'You got it right!'
+                : 'Good try — here is the concept:'}
           </h2>
+          {already && <p>{recorded}</p>}
         </div>
 
         {isCorrect && feedback.points_awarded > 0 && (
@@ -84,7 +99,7 @@ export function QuizFeedback({ feedback, onNext }: QuizFeedbackProps) {
       <div className="quiz-feedback-card__explanation-box">
         <div className="explanation-header">
           <span className="explanation-label">
-            {isCorrect ? 'Key Takeaway' : 'Why this is the answer:'}
+            {feedback.correct ? 'Key Takeaway' : 'Why this is the answer:'}
           </span>
           {speechSupported() && explanation && (
             <button
@@ -100,7 +115,7 @@ export function QuizFeedback({ feedback, onNext }: QuizFeedbackProps) {
           )}
         </div>
         <p className="explanation-text">{explanation}</p>
-        {!isCorrect && feedback.correct_answer && (
+        {!feedback.correct && feedback.correct_answer && (
           <div className="correct-answer-pill">
             <strong>Correct answer:</strong> {feedback.correct_answer}
           </div>

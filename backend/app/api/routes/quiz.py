@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.dependencies import get_current_student, get_database, require_own_record
-from app.api.schemas import QuizAnswerRequest, QuizAnswerResponse, QuizNextResponse
+from app.api.schemas import QuizAnswerRequest, QuizAnswerResponse, QuizAttemptResponse, QuizNextResponse
 from app.db.database import Database
 
 router = APIRouter(tags=["quiz"])
@@ -61,13 +61,32 @@ def answer_question(
             learner_id=learner_id,
             question_id=payload.question_id,
             submitted_answer=submitted_answer,
-            attempt_id=str(uuid4()),
+            attempt_id=str(payload.attempt_id or uuid4()),
             created_at=datetime.now(UTC).isoformat(),
         )
     except sqlite3.Error as error:
         raise HTTPException(status_code=500, detail="Unable to record answer") from error
     if result is None:
         raise HTTPException(status_code=404, detail="Learner or question not found")
+    return _with_message(result)
+
+
+@router.get("/quiz/attempts/{attempt_id}", response_model=QuizAttemptResponse)
+def get_attempt(
+    attempt_id: UUID,
+    learner_id: UUID = Query(),
+    student: dict = Depends(get_current_student),
+    database: Database = Depends(get_database),
+) -> QuizAttemptResponse:
+    """Return the result of an answer whose reply was lost. Nothing is graded or saved.
+
+    `result` is null when this learner has no such attempt.
+    """
+    result = database.get_attempt_result(require_own_record(learner_id, student), str(attempt_id))
+    return QuizAttemptResponse(result=_with_message(result) if result else None)
+
+
+def _with_message(result: dict) -> QuizAnswerResponse:
     if result["duplicate_submission"]:
         message = "This question was already recorded. Your score was not changed."
     elif result["correct"]:

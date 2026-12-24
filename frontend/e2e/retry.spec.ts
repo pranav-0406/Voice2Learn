@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
 import { VoiceLearner } from './voiceHarness'
 
 /** "Try again" by voice, typing and button. Failures are made by the test, on temporary data. */
@@ -144,16 +144,22 @@ test('"try again" on a working page does nothing, and leaves an answer waiting',
 test('a failed answer is never sent again by "try again"', async ({ page }) => {
   const learner = new VoiceLearner(page)
   await learner.start('/quiz')
-  await page.route('**/api/quiz/answer', route => route.fulfill({ status: 503, json: { detail: 'down' } }))
+  // The server is down for the answer and for the check that follows it.
+  const down = (route: Route) => route.fulfill({ status: 503, json: { detail: 'down' } })
+  await page.route('**/api/quiz/answer', down)
+  await page.route('**/api/quiz/attempts/**', down)
   await learner.say('option B')
   await learner.say('submit answer')
   await learner.say('yes')
   await expect(page.getByRole('heading', { name: /whether your answer was saved/ })).toBeVisible()
   await page.unroute('**/api/quiz/answer')
+  await page.unroute('**/api/quiz/attempts/**')
   await learner.say('try again')
-  await expect(learner.option('A')).toBeVisible()
-  await expect(learner.option('B')).toHaveAttribute('aria-pressed', 'false')
+  await expect(message(page)).toContainText('Your answer was not saved')
+  await expect(learner.option('B')).toHaveAttribute('aria-pressed', 'true')
+  // The question is no longer being asked, so "yes" sends nothing.
   await learner.say('yes')
+  await expect(message(page)).toContainText('nothing was changed or submitted')
   expect(learner.answerPosts).toHaveLength(1)
   expect(await learner.attempts()).toBe(0)
 })

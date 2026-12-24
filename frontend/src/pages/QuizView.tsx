@@ -25,7 +25,7 @@ import { showable } from '../voice/privacy'
 import { useLoadRetry } from '../voice/retry'
 import { QuestionCard } from '../components/quiz/QuestionCard'
 import { QuizFeedback } from '../components/quiz/QuizFeedback'
-import { getNextQuestion, submitAnswer } from '../api'
+import { findSavedAnswer, getAuthToken, getNextQuestion, newAttemptId, submitAnswer } from '../api'
 import { showNote, speakText, speechSupported, stopSpeaking } from '../speech'
 import { matchQuizChoice, questionSpeech, whyUnclear, yesOrNo, type UnclearAnswer } from '../voice/quizAnswer'
 import { isUnfinished } from '../voice/endpoint'
@@ -66,7 +66,7 @@ export function QuizView({ learner }: QuizViewProps) {
 
   const [question, setQuestion] = useState<Question | null>(null)
   const [phase, setPhase] = useState<
-    'loading' | 'question' | 'feedback' | 'finished' | 'error'
+    'loading' | 'question' | 'checking' | 'feedback' | 'finished' | 'error'
   >('loading')
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null)
   const [hintOpen, setHintOpen] = useState(false)
@@ -83,6 +83,10 @@ export function QuizView({ learner }: QuizViewProps) {
   const round = useRef(0)
   // Changes at once, unlike state, so a tap and a spoken "yes" cannot both submit.
   const submittingNow = useRef(false)
+  // The last answer sent. Its id stays the same if the learner sends the same choice again.
+  const sent = useRef<{ questionId: string; choice: string; id: string } | null>(null)
+  // True while nobody knows whether that answer was saved.
+  const unsure = useRef(false)
 
   const activeSubject =
     SUBJECTS.find((s) => s.id === activeSubjectId) || SUBJECTS[0]
@@ -97,6 +101,7 @@ export function QuizView({ learner }: QuizViewProps) {
   const loadNext = useCallback(async () => {
     const thisRound = ++round.current
     submittingNow.current = false
+    unsure.current = false
     setSubmitting(false)
     setPhase('loading')
     setSelectedChoice(null)
@@ -134,6 +139,49 @@ export function QuizView({ learner }: QuizViewProps) {
     }
   }, [loadNext])
 
+  const showResult = useCallback((result: AnswerResult) => {
+    setFeedback(result)
+    if (!result.duplicate_submission) {
+      setSessionAnswered((prev) => prev + 1)
+      setSessionPoints((prev) => prev + result.points_awarded)
+    }
+    setPhase('feedback')
+  }, [])
+
+  // The answer may have been saved although its reply was lost. This only reads.
+  const checkSentAnswer = useCallback(async () => {
+    const answer = sent.current
+    if (!answer) return
+    const thisRound = round.current
+    unsure.current = true
+    // The question card is about to disappear, and keyboard focus with it.
+    if (document.activeElement === document.body || document.activeElement?.closest('.quiz-card')) {
+      document.getElementById('main-content')?.focus({ preventScroll: true })
+    }
+    setPhase('checking')
+    note('Checking whether your answer was saved.')
+    try {
+      const result = await findSavedAnswer(learner.id, answer.id)
+      if (thisRound !== round.current) return
+      unsure.current = false
+      if (result) {
+        note('')
+        showResult(result)
+        return
+      }
+      const text = 'Your answer was not saved. It is still chosen. Say submit answer to send it, or choose again.'
+      setSelectedChoice(answer.choice)
+      setPhase('question')
+      setVoiceNote(text)
+      showNote(text, true)
+    } catch {
+      if (thisRound !== round.current) return
+      setErrorTitle('We couldn’t check whether your answer was saved.')
+      setError('Try again looks for your answer. It does not send it again.')
+      setPhase('error')
+    }
+  }, [learner.id, note, showResult])
+
   // Submit selected choice
   const handleSubmitAnswer = useCallback(async () => {
     if (!question || !selectedChoice || submittingNow.current) return
@@ -142,39 +190,32 @@ export function QuizView({ learner }: QuizViewProps) {
     setSubmitting(true)
     setConfirming(false)
     note('')
+    if (sent.current?.questionId !== question.id || sent.current.choice !== selectedChoice) {
+      sent.current = { questionId: question.id, choice: selectedChoice, id: newAttemptId() }
+    }
     try {
-      const result = await submitAnswer(
-        learner.id,
-        question.id,
-        selectedChoice
-      )
+      const result = await submitAnswer(learner.id, question.id, selectedChoice, sent.current.id)
       if (thisRound !== round.current) return
-      setFeedback(result)
-      setSessionAnswered((prev) => prev + 1)
-      setSessionPoints((prev) => prev + result.points_awarded)
-      setPhase('feedback')
-    } catch (cause) {
-      if (thisRound !== round.current) return
-      // The answer may have arrived before the connection failed, so it is never sent again.
-      setErrorTitle('We couldn’t check whether your answer was saved.')
-      setError(
-        `${cause instanceof Error ? cause.message : 'Could not evaluate your answer.'} Try again opens a question. It does not send your answer again.`
-      )
-      setPhase('error')
+      showResult(result)
+    } catch {
+      // Without a token the session has ended, and the sign-in page is opening.
+      if (thisRound !== round.current || !getAuthToken()) return
+      await checkSentAnswer()
     } finally {
       if (thisRound === round.current) {
         submittingNow.current = false
         setSubmitting(false)
       }
     }
-  }, [learner.id, note, question, selectedChoice])
+  }, [checkSentAnswer, learner.id, note, question, selectedChoice, showResult])
 
-  const retry = useLoadRetry(
+  const reload = useLoadRetry(
     () => void loadNext(),
     phase === 'question' || phase === 'finished',
     phase === 'error',
     phase === 'finished' ? undefined : 'The question is ready. Say read question to hear it.'
   )
+  const retry = () => (unsure.current ? void checkSentAnswer() : reload())
 
   // Register voice context & listen for voice actions
   useEffect(() => {
@@ -312,7 +353,7 @@ export function QuizView({ learner }: QuizViewProps) {
         if (phase === 'question') {
           event.preventDefault()
           tell('Answer this question first. Nothing was submitted.')
-        } else if (phase !== 'loading') {
+        } else if (phase !== 'loading' && phase !== 'checking') {
           event.preventDefault()
           void loadNext()
         }
@@ -397,8 +438,12 @@ export function QuizView({ learner }: QuizViewProps) {
       {/* ── Main Quiz States ── */}
       <div className="quiz-view__main">
         {/* Loading Skeleton */}
-        {phase === 'loading' && (
-          <div className="quiz-skeleton" aria-busy="true" aria-label="Loading question">
+        {(phase === 'loading' || phase === 'checking') && (
+          <div
+            className="quiz-skeleton"
+            aria-busy="true"
+            aria-label={phase === 'checking' ? 'Checking your answer' : 'Loading question'}
+          >
             <div className="skeleton quiz-skeleton__header" />
             <div className="skeleton quiz-skeleton__prompt" />
             <div className="skeleton quiz-skeleton__choice" />

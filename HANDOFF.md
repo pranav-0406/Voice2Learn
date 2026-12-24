@@ -1,10 +1,11 @@
 # Handoff
 
-Updated 25 December 2026, end of Sprint 3B. The work is on the local branch `feature/voice2learn-hands-free`, which is not pushed. Application work continues one scoped sprint at a time. Research, recordings and testing with people are paused, and the application work does not wait for them.
+Updated 25 December 2026, end of Sprint 3C. The work is on the local branch `feature/voice2learn-hands-free`, which is not pushed. Application work continues one scoped sprint at a time. Research, recordings and testing with people are paused, and the application work does not wait for them.
 
 | Read this | For |
 |---|---|
-| `docs/SPRINT_3B.md` | Voice messages on phones, "try again", latest test results and gaps |
+| `docs/SPRINT_3C.md` | Lost quiz results and two tabs, latest test results and limits |
+| `docs/SPRINT_3B.md` | Voice messages on phones, "try again" and gaps |
 | `docs/SPRINT_3A.md` | Voice navigation and route checks |
 | `docs/SPRINT_2_5_REVIEW.md` | What Sprint 2.5 fixed, measurements, limits, questions for Codex |
 | `docs/PRIVACY_AUDIT.md`, `docs/OFFLINE_READINESS.md` | What is stored or sent, and what needs internet |
@@ -15,8 +16,8 @@ Updated 25 December 2026, end of Sprint 3B. The work is on the local branch `fea
 
 | Check | Result |
 |---|---|
-| Backend tests, temporary database | 340 passed (Sprint 3B) |
-| Browser tests, scripted transcripts | 299 passed (Sprint 3B) |
+| Backend tests, temporary database | 350 passed (Sprint 3C) |
+| Browser tests, scripted transcripts | 310 passed (Sprint 3C) |
 | Browser tests, local Whisper and synthetic voices | 4 passed |
 | Lint, type check, production build | passed |
 | Sprint 2.5 benchmark, 88 spoken steps | Sprint 2: 74 correct, 4 wrong actions. Sprint 2.5: 82 correct, 0 wrong actions |

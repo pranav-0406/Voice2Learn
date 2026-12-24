@@ -289,9 +289,12 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
 {
   "learner_id": "c1f7a28b-9e4a-4d2b-a01b-8e390c5031b2",
   "question_id": "sci-q01",
-  "answer": "Solid"
+  "answer": "Solid",
+  "attempt_id": "5b0c1b1e-6f0e-4a55-9a51-6c1f0a1c2d3e"
 }
 ```
+* `attempt_id` is optional. The browser chooses it, so it can look the result up if the reply is lost. The same attempt sent again returns its first result and counts once.
+* A question counts once per learner. Any other answer to it returns `duplicate_submission: true`, `points_awarded: 0` and `recorded_answer`, the earlier answer that counted. `correct` then describes that earlier answer.
 * **Response (200 OK):**
 ```json
 {
@@ -304,6 +307,12 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
   "correct_answer": "Solid"
 }
 ```
+
+#### `GET /api/quiz/attempts/{attempt_id}?learner_id=...`
+* **Purpose:** Read the result of an answer whose reply was lost. Nothing is graded or saved.
+* **Calling Frontend:** `frontend/src/pages/QuizView.tsx` (`findSavedAnswer`)
+* **Response (200 OK):** `{"result": ...}` with the fields above, or `{"result": null}` when this learner has no such attempt.
+* **Errors:** 401 without a session, 403 for another learner's id.
 
 ---
 
