@@ -3,7 +3,7 @@
 **Base URL:** `http://localhost:8000/api`  
 **Protocol:** HTTP/1.1 REST  
 **Data Format:** JSON (UTF-8) / Multipart Form Data (Audio)  
-**Authentication Scheme:** Optional Anonymous / Bearer Token (`Authorization: Bearer <JWT>`)  
+**Authentication Scheme:** Bearer Token (`Authorization: Bearer <JWT>`), see section 2.3  
 **Verified Against:** OpenAPI Specification (`http://localhost:8000/openapi.json`) and route handlers in `backend/app/api/routes/`
 
 ---
@@ -59,7 +59,7 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
   "grade_band": "6-7"
 }
 ```
-* **Validation Rules:** `nickname` (min 2, max 30 chars), `pin` (exactly 4 digits `^\d{4}$`), `grade_band` must be `"6-7"` or `"8-9"`.
+* **Validation Rules:** `nickname` (1 to 40 characters after trimming), `pin` (4 to 12 digits; the sign-in form accepts up to 6), `grade_band` must be `"6-7"` or `"8-9"`.
 * **Database Operations:** `INSERT INTO students`, `INSERT OR IGNORE INTO learners`.
 * **Error Responses:** `409 Conflict` (nickname taken), `422 Unprocessable Entity` (invalid PIN format).
 * **Response (201 Created):**
@@ -89,7 +89,7 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
 }
 ```
 * **Database Operations:** `SELECT FROM students WHERE LOWER(nickname) = ?`, constant-time PIN verification.
-* **Error Responses:** `401 Unauthorized` (incorrect nickname or PIN).
+* **Error Responses:** `401 Unauthorized` (incorrect nickname or PIN), `429 Too Many Requests` with `Retry-After` (after 5 wrong PINs for a nickname; the wait doubles from 30 seconds to 15 minutes).
 * **Response (200 OK):** Identical to register `AuthResponse`.
 
 #### `GET /api/auth/me`
@@ -101,26 +101,15 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
 
 ---
 
-### 2.3 Legacy Learner Management
+### 2.3 Who Can Call What
 
-#### `POST /api/learners`
-* **Purpose:** Create an anonymous learner profile without PIN authentication.
-* **Calling Frontend:** `frontend/src/pages/Welcome.tsx` (`createLearner`)
-* **Request Body:**
-```json
-{
-  "nickname": "Kavitha",
-  "grade_band": "6-7"
-}
-```
-* **Response (201 Created):**
-```json
-{
-  "id": "e2a3b4c5-6789-41bc-9abc-1234567890ab",
-  "nickname": "Kavitha",
-  "grade_band": "6-7"
-}
-```
+Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/curriculum/resolve`, `GET /api/subjects`, `GET /api/lessons/{lesson_id}` and the read-only `GET /api/curriculum/...` endpoints. `backend/tests/test_authorization.py` fails if a new route is open and not on that list.
+
+* **`401`**: no token, an expired or altered token, or a token issued before the PIN was changed.
+* **`403`**: the `learner_id` in the request is not the signed-in learner. The answer is the same whether or not that learner exists.
+* `POST /api/agent/run` ignores `context.learner_id` and uses the signed-in learner.
+* Tokens last 30 days. They are signed with `VOICE2LEARN_SECRET_KEY`, or with a random key created next to the database (`.voice2learn-secret-key`, ignored by git).
+* `POST /api/learners`, which created profiles without a PIN, was removed on 23 December 2026. An adult can add a PIN to an old profile, or replace a forgotten one, with `python -m app.tools.set_learner_pin <nickname>`.
 
 ---
 
@@ -408,4 +397,5 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
 #### `POST /api/agent/run`
 * **Purpose:** Execute multi-step AI browser agent reasoning loop (`openai/gpt-oss-120b`).
 * **Request Body:** `AgentRunRequest` (prompt, context, max_steps).
+* **Subject on screen:** `context.current_url` may hold a query, such as `/quiz?subject=english`. It decides what "chapter 2" means. See `docs/SPRINT_3A.md`.
 * **Response (200 OK):** `AgentRunResponse` (run_id, status, steps, final_message, target_url).

@@ -171,7 +171,7 @@ sequenceDiagram
 ```
 
 ### Detailed Elo Rating Mathematics:
-The ability update implemented in `backend/app/db/database.py:772` is:
+The ability update implemented in `submit_answer()` in `backend/app/db/database.py` is:
 $$E = \frac{1}{1 + 10^{\frac{R_{\text{question}} - R_{\text{learner}}}{400}}}$$
 $$R_{\text{new}} = R_{\text{learner}} + K \times (S - E)$$
 Where:

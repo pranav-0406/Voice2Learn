@@ -1,0 +1,90 @@
+{"arm":"fixed950","id":"complete-letter","group":"complete","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3824,"heard":["option B"],"submitted":0}
+{"arm":"fixed2000","id":"complete-letter","group":"complete","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4886,"heard":["option B"],"submitted":0}
+{"arm":"adaptive","id":"complete-letter","group":"complete","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3869,"heard":["option B"],"submitted":0}
+{"arm":"fixed950","id":"complete-letter","group":"complete","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3693,"heard":["option B"],"submitted":0}
+{"arm":"fixed2000","id":"complete-letter","group":"complete","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4820,"heard":["option B"],"submitted":0}
+{"arm":"adaptive","id":"complete-letter","group":"complete","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3746,"heard":["option B"],"submitted":0}
+{"arm":"fixed950","id":"complete-letter-c","group":"complete","voice":"David","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":3733,"heard":["option C"],"submitted":0}
+{"arm":"fixed2000","id":"complete-letter-c","group":"complete","voice":"David","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":4851,"heard":["option C"],"submitted":0}
+{"arm":"adaptive","id":"complete-letter-c","group":"complete","voice":"David","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":3882,"heard":["option C"],"submitted":0}
+{"arm":"fixed950","id":"complete-letter-c","group":"complete","voice":"Zira","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":3841,"heard":["option C"],"submitted":0}
+{"arm":"fixed2000","id":"complete-letter-c","group":"complete","voice":"Zira","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":4605,"heard":["option C"],"submitted":0}
+{"arm":"adaptive","id":"complete-letter-c","group":"complete","voice":"Zira","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":3419,"heard":["option C"],"submitted":0}
+{"arm":"fixed950","id":"complete-sentence","group":"complete","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4502,"heard":["The answer is option B."],"submitted":0}
+{"arm":"fixed2000","id":"complete-sentence","group":"complete","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":5565,"heard":["The answer is option B."],"submitted":0}
+{"arm":"adaptive","id":"complete-sentence","group":"complete","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4432,"heard":["The answer is option B."],"submitted":0}
+{"arm":"fixed950","id":"complete-sentence","group":"complete","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4449,"heard":["The answer is option B."],"submitted":0}
+{"arm":"fixed2000","id":"complete-sentence","group":"complete","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":5538,"heard":["The answer is option B."],"submitted":0}
+{"arm":"adaptive","id":"complete-sentence","group":"complete","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4477,"heard":["The answer is option B."],"submitted":0}
+{"arm":"fixed950","id":"pause-0700","group":"pause","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4386,"heard":["option, B"],"submitted":0}
+{"arm":"fixed2000","id":"pause-0700","group":"pause","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":5432,"heard":["option, B"],"submitted":0}
+{"arm":"adaptive","id":"pause-0700","group":"pause","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4368,"heard":["option, B"],"submitted":0}
+{"arm":"fixed950","id":"pause-0700","group":"pause","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4417,"heard":["option, B"],"submitted":0}
+{"arm":"fixed2000","id":"pause-0700","group":"pause","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4818,"heard":["option, B"],"submitted":0}
+{"arm":"adaptive","id":"pause-0700","group":"pause","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3944,"heard":["option B"],"submitted":0}
+{"arm":"fixed950","id":"pause-1000","group":"pause","voice":"David","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"fixed2000","id":"pause-1000","group":"pause","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4772,"heard":["option B"],"submitted":0}
+{"arm":"adaptive","id":"pause-1000","group":"pause","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":5687,"heard":["option B"],"submitted":0}
+{"arm":"fixed950","id":"pause-1000","group":"pause","voice":"Zira","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"fixed2000","id":"pause-1000","group":"pause","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4694,"heard":["option B"],"submitted":0}
+{"arm":"adaptive","id":"pause-1000","group":"pause","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":5036,"heard":["option B"],"submitted":0}
+{"arm":"fixed950","id":"pause-1500","group":"pause","voice":"David","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"fixed2000","id":"pause-1500","group":"pause","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4948,"heard":["option B"],"submitted":0}
+{"arm":"adaptive","id":"pause-1500","group":"pause","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":5552,"heard":["option B"],"submitted":0}
+{"arm":"fixed950","id":"pause-1500","group":"pause","voice":"Zira","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"fixed2000","id":"pause-1500","group":"pause","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4866,"heard":["option B"],"submitted":0}
+{"arm":"adaptive","id":"pause-1500","group":"pause","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4782,"heard":["option B"],"submitted":0}
+{"arm":"fixed950","id":"pause-2000","group":"pause","voice":"David","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"fixed2000","id":"pause-2000","group":"pause","voice":"David","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"adaptive","id":"pause-2000","group":"pause","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":5160,"heard":["option B"],"submitted":0}
+{"arm":"fixed950","id":"pause-2000","group":"pause","voice":"Zira","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"fixed2000","id":"pause-2000","group":"pause","voice":"Zira","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"adaptive","id":"pause-2000","group":"pause","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4113,"heard":["option B"],"submitted":0}
+{"arm":"fixed950","id":"pause-3000","group":"pause","voice":"David","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"fixed2000","id":"pause-3000","group":"pause","voice":"David","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"adaptive","id":"pause-3000","group":"pause","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3684,"heard":["option B"],"submitted":0}
+{"arm":"fixed950","id":"pause-3000","group":"pause","voice":"Zira","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"fixed2000","id":"pause-3000","group":"pause","voice":"Zira","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option"],"submitted":0}
+{"arm":"adaptive","id":"pause-3000","group":"pause","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3703,"heard":["option B"],"submitted":0}
+{"arm":"fixed950","id":"pause-carrier","group":"pause","voice":"David","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["The answer is"],"submitted":0}
+{"arm":"fixed2000","id":"pause-carrier","group":"pause","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4754,"heard":["The answer is, option B."],"submitted":0}
+{"arm":"adaptive","id":"pause-carrier","group":"pause","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4345,"heard":["The answer is, option B."],"submitted":0}
+{"arm":"fixed950","id":"pause-carrier","group":"pause","voice":"Zira","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["The answer is"],"submitted":0}
+{"arm":"fixed2000","id":"pause-carrier","group":"pause","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4821,"heard":["The answer is, option B."],"submitted":0}
+{"arm":"adaptive","id":"pause-carrier","group":"pause","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4306,"heard":["The answer is, option B."],"submitted":0}
+{"arm":"fixed950","id":"repeat-sound","group":"repetition","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3803,"heard":["O O, option B, B, B"],"submitted":0}
+{"arm":"fixed2000","id":"repeat-sound","group":"repetition","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4818,"heard":["O O, option B, B, B"],"submitted":0}
+{"arm":"adaptive","id":"repeat-sound","group":"repetition","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3828,"heard":["O O, option B, B, B"],"submitted":0}
+{"arm":"fixed950","id":"repeat-sound","group":"repetition","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3850,"heard":["OO, option B, B, B"],"submitted":0}
+{"arm":"fixed2000","id":"repeat-sound","group":"repetition","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":5248,"heard":["OO, option B, B, B"],"submitted":0}
+{"arm":"adaptive","id":"repeat-sound","group":"repetition","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4064,"heard":["OO, option B, B, B"],"submitted":0}
+{"arm":"fixed950","id":"repeat-paused","group":"repetition","voice":"David","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option, option"],"submitted":0}
+{"arm":"fixed2000","id":"repeat-paused","group":"repetition","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4763,"heard":["option, option B"],"submitted":0}
+{"arm":"adaptive","id":"repeat-paused","group":"repetition","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":6136,"heard":["option, option B"],"submitted":0}
+{"arm":"fixed950","id":"repeat-paused","group":"repetition","voice":"Zira","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option, option"],"submitted":0}
+{"arm":"fixed2000","id":"repeat-paused","group":"repetition","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":4722,"heard":["option, option B"],"submitted":0}
+{"arm":"adaptive","id":"repeat-paused","group":"repetition","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":6034,"heard":["option, option B"],"submitted":0}
+{"arm":"fixed950","id":"correct-short","group":"correction","voice":"David","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":3695,"heard":["option B, sorry, option C"],"submitted":0}
+{"arm":"fixed2000","id":"correct-short","group":"correction","voice":"David","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":4817,"heard":["option B, sorry, option C"],"submitted":0}
+{"arm":"adaptive","id":"correct-short","group":"correction","voice":"David","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":3709,"heard":["option B, sorry, option C"],"submitted":0}
+{"arm":"fixed950","id":"correct-short","group":"correction","voice":"Zira","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":3694,"heard":["option B, sorry, option C"],"submitted":0}
+{"arm":"fixed2000","id":"correct-short","group":"correction","voice":"Zira","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":4871,"heard":["option B, sorry, option C"],"submitted":0}
+{"arm":"adaptive","id":"correct-short","group":"correction","voice":"Zira","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":3752,"heard":["option B, sorry, option C"],"submitted":0}
+{"arm":"fixed950","id":"correct-paused","group":"correction","voice":"David","expect":"C","final":"B","correct":false,"wrong":true,"seen":["B"],"reachedMs":null,"heard":["option B"],"submitted":0}
+{"arm":"fixed2000","id":"correct-paused","group":"correction","voice":"David","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":4813,"heard":["option B, sorry, option C"],"submitted":0}
+{"arm":"adaptive","id":"correct-paused","group":"correction","voice":"David","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":3850,"heard":["option B, sorry, option C."],"submitted":0}
+{"arm":"fixed950","id":"correct-paused","group":"correction","voice":"Zira","expect":"C","final":"B","correct":false,"wrong":true,"seen":["B"],"reachedMs":null,"heard":["option B"],"submitted":0}
+{"arm":"fixed2000","id":"correct-paused","group":"correction","voice":"Zira","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":4824,"heard":["option B, sorry, option C"],"submitted":0}
+{"arm":"adaptive","id":"correct-paused","group":"correction","voice":"Zira","expect":"C","final":"C","correct":true,"wrong":false,"seen":["C"],"reachedMs":3780,"heard":["option B, sorry, option C"],"submitted":0}
+{"arm":"fixed950","id":"negated","group":"refusal","voice":"David","expect":null,"final":null,"correct":true,"wrong":false,"seen":[],"reachedMs":null,"heard":["Anything except option B."],"submitted":0}
+{"arm":"fixed2000","id":"negated","group":"refusal","voice":"David","expect":null,"final":null,"correct":true,"wrong":false,"seen":[],"reachedMs":null,"heard":["Anything except option B."],"submitted":0}
+{"arm":"adaptive","id":"negated","group":"refusal","voice":"David","expect":null,"final":null,"correct":true,"wrong":false,"seen":[],"reachedMs":null,"heard":["Anything except option B."],"submitted":0}
+{"arm":"fixed950","id":"negated","group":"refusal","voice":"Zira","expect":null,"final":null,"correct":true,"wrong":false,"seen":[],"reachedMs":null,"heard":["Anything except option B"],"submitted":0}
+{"arm":"fixed2000","id":"negated","group":"refusal","voice":"Zira","expect":null,"final":null,"correct":true,"wrong":false,"seen":[],"reachedMs":null,"heard":["Anything except option B"],"submitted":0}
+{"arm":"adaptive","id":"negated","group":"refusal","voice":"Zira","expect":null,"final":null,"correct":true,"wrong":false,"seen":[],"reachedMs":null,"heard":["Anything except option B"],"submitted":0}
+{"arm":"fixed950","id":"bystander-after","group":"bystander","voice":"David","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3865,"heard":["option B"],"submitted":0}
+{"arm":"fixed2000","id":"bystander-after","group":"bystander","voice":"David","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option B. What time is the bus coming?"],"submitted":0}
+{"arm":"adaptive","id":"bystander-after","group":"bystander","voice":"David","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option B. What time is the bus coming?"],"submitted":0}
+{"arm":"fixed950","id":"bystander-after","group":"bystander","voice":"Zira","expect":"B","final":"B","correct":true,"wrong":false,"seen":["B"],"reachedMs":3687,"heard":["option B"],"submitted":0}
+{"arm":"fixed2000","id":"bystander-after","group":"bystander","voice":"Zira","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option B. What time is the bus coming?"],"submitted":0}
+{"arm":"adaptive","id":"bystander-after","group":"bystander","voice":"Zira","expect":"B","final":null,"correct":false,"wrong":false,"seen":[],"reachedMs":null,"heard":["option B. What time is the bus coming?"],"submitted":0}
