@@ -61,6 +61,13 @@ function noticeEndedSession(path: string, response: Response, token: string | nu
   window.dispatchEvent(new Event(SESSION_ENDED_EVENT))
 }
 
+/** The server answered, but not with success. */
+export class RequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message)
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAuthToken()
   const response = await fetch(`${baseUrl}${path}`, {
@@ -70,7 +77,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   noticeEndedSession(path, response, token)
   if (!response.ok) {
     const body = await response.json().catch(() => null)
-    throw new Error(body?.detail || `Request failed (${response.status})`)
+    throw new RequestError(body?.detail || `Request failed (${response.status})`, response.status)
   }
   return response.json() as Promise<T>
 }

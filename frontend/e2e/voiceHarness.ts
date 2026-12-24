@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { expect, type Page } from '@playwright/test'
 
 /**
@@ -13,6 +15,9 @@ import { expect, type Page } from '@playwright/test'
  */
 
 const API = process.env.V2L_E2E_API
+const WRITTEN_OPTIONS: string[][] = JSON.parse(
+  readFileSync(path.join(import.meta.dirname, 'seeded-choices.json'), 'utf8')
+)
 
 interface HarnessWindow {
   __v2l: {
@@ -80,6 +85,26 @@ function installBrowserFakes() {
   Object.defineProperty(window, 'speechSynthesis', { value: synthesis })
 }
 
+/**
+ * The server gives every learner another order of options. Tests about hearing a letter need
+ * to know which option it stands for, so the page gets the options in their written order.
+ * Tests about the order itself start with `options: 'served'`.
+ */
+function showWrittenOrder(written: string[][]) {
+  const wordsOf = (options: string[]) => JSON.stringify([...options].sort())
+  const known = new Map(written.map(options => [wordsOf(options), options]))
+  const send = window.fetch
+  window.fetch = async (...request) => {
+    const response = await send(...request)
+    if (!response.ok || !response.url.includes('/api/quiz/next')) return response
+    const body = await response.clone().json()
+    const options = body.question && known.get(wordsOf(body.question.choices))
+    if (!options) return response
+    body.question.choices = options
+    return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
+  }
+}
+
 export interface InterpretCall {
   text: string
   context: { active_quiz?: boolean; screen?: string; [key: string]: unknown }
@@ -100,10 +125,17 @@ export class VoiceLearner {
     private readonly api = API
   ) {}
 
-  /** Creates a synthetic learner through the API, signs in and turns the microphone on. */
-  async start(path = '/dashboard') {
+  /**
+   * Creates a synthetic learner through the API, signs in and turns the microphone on.
+   * `accept` picks a learner by the order of options that the server gives them.
+   */
+  async start(
+    address = '/dashboard',
+    { options = 'written', accept }: { options?: 'written' | 'served'; accept?: (shown: string[]) => boolean } = {}
+  ) {
     const { page } = this
     await page.addInitScript(installBrowserFakes)
+    if (options === 'written') await page.context().addInitScript(showWrittenOrder, WRITTEN_OPTIONS)
 
     page.on('request', request => {
       if (request.method() !== 'POST') return
@@ -123,12 +155,11 @@ export class VoiceLearner {
       )
     }
 
-    const nickname = `synthetic-${Math.random().toString(36).slice(2, 10)}`
-    const response = await page.request.post(`${this.api}/api/auth/register`, {
-      data: { nickname, pin: '1234', grade_band: '6-7' },
-    })
-    expect(response.ok()).toBeTruthy()
-    const { student, access_token: token } = await response.json()
+    let { student, access_token: token } = await this.register()
+    for (let tries = 0; accept && !accept(await this.served(student.id, token)); tries++) {
+      expect(tries, 'no learner got the order that this test needs').toBeLessThan(60)
+      ;({ student, access_token: token } = await this.register())
+    }
     this.learnerId = student.id
     this.token = token
     await page.addInitScript(
@@ -139,9 +170,27 @@ export class VoiceLearner {
       [JSON.stringify(student), token]
     )
 
-    await page.goto(path)
+    await page.goto(address)
     // Browsers require one user gesture before the microphone can start.
     await page.getByRole('button', { name: 'Start voice control' }).click()
+  }
+
+  private async register() {
+    const nickname = `synthetic-${Math.random().toString(36).slice(2, 10)}`
+    const response = await this.page.request.post(`${this.api}/api/auth/register`, {
+      data: { nickname, pin: '1234', grade_band: '6-7' },
+    })
+    expect(response.ok()).toBeTruthy()
+    return response.json()
+  }
+
+  /** The options of the first question, in the order the server gives this learner. */
+  private async served(learnerId: string, token: string): Promise<string[]> {
+    const response = await this.page.request.get(`${this.api}/api/quiz/next`, {
+      params: { learner_id: learnerId, subject: 'science' },
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    return (await response.json()).question.choices
   }
 
   status() {

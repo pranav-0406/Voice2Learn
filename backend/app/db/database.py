@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import sqlite3
 from contextlib import contextmanager
@@ -11,6 +12,14 @@ from typing import Iterator
 
 from app.db.curriculum_seed import CURRICULUM_CHAPTERS, CURRICULUM_CONCEPTS, CURRICULUM_SUBJECTS
 from app.db.seed import ALL_LESSONS, ALL_QUESTIONS
+from app.quiz.grading import accepted_by, options_of, right_option, same_answer
+from app.quiz.option_order import presented_order
+
+logger = logging.getLogger(__name__)
+
+
+class AnswerRefused(ValueError):
+    """The answer was not marked or saved. The message can be shown to the learner."""
 
 
 class Database:
@@ -693,7 +702,7 @@ class Database:
             if concept_id:
                 rows = connection.execute(
                     """
-                    SELECT q.id, q.lesson_id, q.topic, q.difficulty, q.rating, q.prompt, q.choices_json, q.hint
+                    SELECT q.id, q.lesson_id, q.topic, q.difficulty, q.rating, q.prompt, q.choices_json, q.accepted_answers_json, q.hint
                     FROM questions q
                     WHERE (q.concept_id = ? OR q.lesson_id = ?)
                       AND NOT EXISTS (
@@ -708,7 +717,7 @@ class Database:
             if not rows and chapter_id:
                 rows = connection.execute(
                     """
-                    SELECT q.id, q.lesson_id, q.topic, q.difficulty, q.rating, q.prompt, q.choices_json, q.hint
+                    SELECT q.id, q.lesson_id, q.topic, q.difficulty, q.rating, q.prompt, q.choices_json, q.accepted_answers_json, q.hint
                     FROM questions q
                     WHERE (q.lesson_id LIKE ? OR q.topic LIKE ?)
                       AND NOT EXISTS (
@@ -723,7 +732,7 @@ class Database:
             if not rows:
                 rows = connection.execute(
                     """
-                    SELECT q.id, q.lesson_id, q.topic, q.difficulty, q.rating, q.prompt, q.choices_json, q.hint
+                    SELECT q.id, q.lesson_id, q.topic, q.difficulty, q.rating, q.prompt, q.choices_json, q.accepted_answers_json, q.hint
                     FROM questions q
                     WHERE q.subject_id = ?
                       AND NOT EXISTS (
@@ -737,17 +746,29 @@ class Database:
         if not rows:
             return None
 
-        target_rows = [row for row in rows if row["difficulty"] == learner["target_difficulty"]]
-        candidates = target_rows or rows
-        question = min(candidates, key=lambda row: abs(row["rating"] - learner["ability"]))
+        # The target difficulty first, then the rating closest to the learner's ability.
+        rows = sorted(
+            rows,
+            key=lambda row: (
+                row["difficulty"] != learner["target_difficulty"],
+                abs(row["rating"] - learner["ability"]),
+            ),
+        )
+        # A damaged question is passed over, so that it cannot end the quiz.
+        for question in rows:
+            if options := options_of(question):
+                break
+            logger.warning("quiz_question_unreadable id=%s", question["id"])
+        else:
+            return None
         return {
             "id": question["id"],
             "lesson_id": question["lesson_id"],
             "topic": question["topic"],
             "difficulty": question["difficulty"],
             "prompt": question["prompt"],
-            "choices": json.loads(question["choices_json"]),
-            "hint": question["hint"] if "hint" in question.keys() else None,
+            "choices": presented_order(learner_id, question["id"], question["prompt"], options),
+            "hint": question["hint"],
         }
 
     def subject_has_questions(self, subject_id: str) -> bool:
@@ -775,6 +796,8 @@ class Database:
 
         A question counts once per learner. Sending the same attempt again returns its result.
         Any other answer is a duplicate: it changes nothing, and `recorded_answer` says what counted.
+        Raises AnswerRefused for words that are not on the question. They may come from a page that
+        is out of date, and must not use up the learner's one answer.
         """
         with self.connection() as connection:
             # Two tabs may answer at once. The second waits here, then finds the first answer.
@@ -799,8 +822,12 @@ class Database:
                     "recorded_answer": existing_attempt["submitted_answer"],
                 }
 
-            accepted_answers = {_normalise_answer(answer) for answer in json.loads(question["accepted_answers_json"])}
-            is_correct = _normalise_answer(submitted_answer) in accepted_answers
+            answer = same_answer(submitted_answer)
+            if answer not in map(same_answer, options_of(question)):
+                raise AnswerRefused("That answer is not on this question, so it was not counted.")
+            if connection.execute("SELECT 1 FROM attempts WHERE id = ?", (attempt_id,)).fetchone():
+                raise AnswerRefused("This attempt belongs to another question, so it was not counted.")
+            is_correct = answer in accepted_by(question)
 
             expected_score = 1 / (1 + math.pow(10, (question["rating"] - learner["ability"]) / 400))
             new_ability = learner["ability"] + 32 * ((1 if is_correct else 0) - expected_score)
@@ -939,10 +966,6 @@ class Database:
         return dict(row)
 
 
-def _normalise_answer(answer: str) -> str:
-    return " ".join(answer.casefold().split())
-
-
 def _raise_difficulty(difficulty: str) -> str:
     return {"easy": "medium", "medium": "hard", "hard": "hard"}[difficulty]
 
@@ -953,8 +976,7 @@ def _lower_difficulty(difficulty: str) -> str:
 
 def _recorded_result(attempt: sqlite3.Row, learner: sqlite3.Row, question: sqlite3.Row) -> dict[str, object]:
     """Describe a stored attempt. Ability and difficulty are the learner's current values."""
-    accepted_answers = json.loads(question["accepted_answers_json"])
-    primary_answer = accepted_answers[0] if accepted_answers else ""
+    primary_answer = right_option(question)
     return {
         "correct": bool(attempt["is_correct"]),
         "points_awarded": attempt["points_awarded"],

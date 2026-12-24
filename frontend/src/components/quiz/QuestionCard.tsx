@@ -12,7 +12,7 @@
 import { motion } from 'framer-motion'
 import { Check, HelpCircle, Lightbulb, Volume2 } from 'lucide-react'
 import { speakText, speechSupported } from '../../speech'
-import { questionSpeech } from '../../voice/quizAnswer'
+import { optionLetter, questionSpeech } from '../../voice/quizAnswer'
 import type { Difficulty, Question } from '../../types'
 
 interface QuestionCardProps {
@@ -30,10 +30,10 @@ interface QuestionCardProps {
 }
 
 const OPTION_THEMES = [
-  { letter: 'A', bg: 'rgba(79, 70, 229, 0.1)', text: '#4338CA', border: '#4F46E5' },
-  { letter: 'B', bg: 'rgba(5, 150, 105, 0.1)', text: '#047857', border: '#059669' },
-  { letter: 'C', bg: 'rgba(217, 119, 6, 0.1)', text: '#B45309', border: '#D97706' },
-  { letter: 'D', bg: 'rgba(225, 29, 72, 0.1)', text: '#BE123C', border: '#E11D48' },
+  { bg: 'rgba(79, 70, 229, 0.1)', text: '#4338CA', border: '#4F46E5' },
+  { bg: 'rgba(5, 150, 105, 0.1)', text: '#047857', border: '#059669' },
+  { bg: 'rgba(217, 119, 6, 0.1)', text: '#B45309', border: '#D97706' },
+  { bg: 'rgba(225, 29, 72, 0.1)', text: '#BE123C', border: '#E11D48' },
 ]
 
 const DIFFICULTY_LABELS: Record<Difficulty, { label: string; cls: string }> = {
@@ -129,11 +129,11 @@ export function QuestionCard({
         )}
       </div>
 
-      {/* ── 4 High-Contrast Choice Cards ── */}
+      {/* ── High-Contrast Choice Cards ── */}
       <div
         className="quiz-card__choices"
         role="group"
-        aria-label="Multiple choice options. Say 'Option A', 'B', 'C', or 'D'"
+        aria-label={`Options A to ${optionLetter(question.choices.length - 1)}`}
       >
         {question.choices.map((choice, index) => {
           const theme = OPTION_THEMES[index % OPTION_THEMES.length]
@@ -141,9 +141,9 @@ export function QuestionCard({
 
           return (
             <motion.button
-              key={choice}
+              key={`${index}-${choice}`}
               type="button"
-              id={`quiz-option-${theme.letter}`}
+              id={`quiz-option-${optionLetter(index)}`}
               className={`quiz-choice-btn ${isSelected ? 'selected' : ''}`}
               disabled={disabled}
               onClick={() => onSelectChoice(choice)}
@@ -168,7 +168,7 @@ export function QuestionCard({
                 }}
                 aria-hidden="true"
               >
-                {theme.letter}
+                {optionLetter(index)}
               </span>
               <span className="quiz-choice-text">{choice}</span>
               {isSelected && (

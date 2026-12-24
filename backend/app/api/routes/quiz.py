@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.dependencies import get_current_student, get_database, require_own_record
 from app.api.schemas import QuizAnswerRequest, QuizAnswerResponse, QuizAttemptResponse, QuizNextResponse
-from app.db.database import Database
+from app.db.database import AnswerRefused, Database
 
 router = APIRouter(tags=["quiz"])
 
@@ -23,7 +23,10 @@ def get_next_question(
     student: dict = Depends(get_current_student),
     database: Database = Depends(get_database),
 ) -> QuizNextResponse:
-    """Return an unanswered question near the learner's current target difficulty."""
+    """Return an unanswered question near the learner's current target difficulty.
+
+    `choices` are in this learner's own order, which stays the same until the question is answered.
+    """
     learner_id_value = require_own_record(learner_id, student)
     if database.get_learner(learner_id_value) is None:
         raise HTTPException(status_code=404, detail="Learner not found")
@@ -64,6 +67,8 @@ def answer_question(
             attempt_id=str(payload.attempt_id or uuid4()),
             created_at=datetime.now(UTC).isoformat(),
         )
+    except AnswerRefused as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     except sqlite3.Error as error:
         raise HTTPException(status_code=500, detail="Unable to record answer") from error
     if result is None:

@@ -25,9 +25,9 @@ import { showable } from '../voice/privacy'
 import { useLoadRetry } from '../voice/retry'
 import { QuestionCard } from '../components/quiz/QuestionCard'
 import { QuizFeedback } from '../components/quiz/QuizFeedback'
-import { findSavedAnswer, getAuthToken, getNextQuestion, newAttemptId, submitAnswer } from '../api'
+import { findSavedAnswer, getAuthToken, getNextQuestion, newAttemptId, RequestError, submitAnswer } from '../api'
 import { showNote, speakText, speechSupported, stopSpeaking } from '../speech'
-import { matchQuizChoice, questionSpeech, whyUnclear, yesOrNo, type UnclearAnswer } from '../voice/quizAnswer'
+import { matchQuizChoice, optionLetter, questionSpeech, whyUnclear, yesOrNo, type UnclearAnswer } from '../voice/quizAnswer'
 import { isUnfinished } from '../voice/endpoint'
 import type { AnswerResult, Learner, Question } from '../types'
 
@@ -118,17 +118,19 @@ export function QuizView({ learner }: QuizViewProps) {
         conceptIdParam,
         chapterIdParam
       )
-      if (thisRound !== round.current) return
+      if (thisRound !== round.current) return false
       setQuestion(response.question)
       setPhase(response.question ? 'question' : 'finished')
+      return response.question !== null
     } catch (cause) {
-      if (thisRound !== round.current) return
+      if (thisRound !== round.current) return false
       setError(
         cause instanceof Error
           ? cause.message
           : 'Could not load a quiz question.'
       )
       setPhase('error')
+      return false
     }
   }, [learner.id, activeSubjectId, conceptIdParam, chapterIdParam, note])
 
@@ -197,9 +199,18 @@ export function QuizView({ learner }: QuizViewProps) {
       const result = await submitAnswer(learner.id, question.id, selectedChoice, sent.current.id)
       if (thisRound !== round.current) return
       showResult(result)
-    } catch {
+    } catch (cause) {
       // Without a token the session has ended, and the sign-in page is opening.
       if (thisRound !== round.current || !getAuthToken()) return
+      if (cause instanceof RequestError && cause.status === 409) {
+        // The question was changed after it was shown. The server graded and saved nothing.
+        if (await loadNext()) {
+          const text = 'This question has changed, so your answer was not counted. Please choose again.'
+          setVoiceNote(text)
+          showNote(text, true)
+        }
+        return
+      }
       await checkSentAnswer()
     } finally {
       if (thisRound === round.current) {
@@ -207,7 +218,7 @@ export function QuizView({ learner }: QuizViewProps) {
         setSubmitting(false)
       }
     }
-  }, [checkSentAnswer, learner.id, note, question, selectedChoice, showResult])
+  }, [checkSentAnswer, learner.id, loadNext, note, question, selectedChoice, showResult])
 
   const reload = useLoadRetry(
     () => void loadNext(),
@@ -253,13 +264,13 @@ export function QuizView({ learner }: QuizViewProps) {
       if (!question) return
       const choice = question.choices[index]
       if (!choice) {
-        const last = String.fromCharCode(64 + question.choices.length)
+        const last = optionLetter(question.choices.length - 1)
         tell(`This question has options A to ${last}. Please choose one of those.`)
         return
       }
       setSelectedChoice(choice)
       setConfirming(false)
-      const letter = String.fromCharCode(65 + index)
+      const letter = optionLetter(index)
       tell(`Option ${letter} selected: ${choice.replace(/[.\s]+$/, '')}. Say submit answer, or choose again.`)
     }
 
@@ -268,7 +279,7 @@ export function QuizView({ learner }: QuizViewProps) {
         tell('Choose an option first. Nothing was submitted.')
         return
       }
-      const letter = String.fromCharCode(65 + question.choices.indexOf(selectedChoice))
+      const letter = optionLetter(question.choices.indexOf(selectedChoice))
       setConfirming(true)
       tell(`You chose option ${letter}: ${selectedChoice.replace(/[.\s]+$/, '')}. Say yes to submit it, or no to change it.`)
     }
@@ -298,7 +309,18 @@ export function QuizView({ learner }: QuizViewProps) {
         else if (index !== null) selectByVoice(index)
         else if (confirming) tell(`I heard: ${showable(spoken)}. Nothing was submitted. Say yes to submit, or no to change your answer.`)
         else if (isUnfinished(spoken)) tell(`I heard: ${showable(spoken)}. Which option? Say a letter, or the words of the option.`)
-        else tell(`I heard: ${showable(spoken)}. ${NOT_CHOSEN[whyUnclear(spoken, question.choices)]}`)
+        else {
+          const why = whyUnclear(spoken, question.choices)
+          // "Not that one" does not say which one instead, so the earlier choice is named.
+          const kept = why === 'refusal' && selectedChoice !== null
+          tell(
+            `I heard: ${showable(spoken)}. ${
+              kept
+                ? `Option ${optionLetter(question.choices.indexOf(selectedChoice))} is still chosen, and nothing was submitted. Say the option you do want.`
+                : NOT_CHOSEN[why]
+            }`
+          )
+        }
         return
       }
 

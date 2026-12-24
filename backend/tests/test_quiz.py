@@ -81,7 +81,7 @@ def test_two_correct_answers_raise_target_difficulty(client) -> None:
     test_client, _ = client
     learner_id = create_learner(test_client)
 
-    assert answer(test_client, learner_id, "matter-gas-space", "particles spread out").json()["correct"] is True
+    assert answer(test_client, learner_id, "matter-gas-space", "Its particles spread out").json()["correct"] is True
     response = answer(test_client, learner_id, "matter-water-states", "heating")
 
     assert response.json()["target_difficulty"] == "hard"
@@ -93,7 +93,7 @@ def test_two_incorrect_answers_lower_target_difficulty(client) -> None:
     test_client, _ = client
     learner_id = create_learner(test_client)
 
-    assert answer(test_client, learner_id, "matter-gas-space", "heating").json()["correct"] is False
+    assert answer(test_client, learner_id, "matter-gas-space", "It has no mass").json()["correct"] is False
     response = answer(test_client, learner_id, "matter-water-states", "freezing")
 
     assert response.json()["target_difficulty"] == "easy"
@@ -152,7 +152,7 @@ def test_quiz_answer_returns_explanation_and_correct_answer(client) -> None:
     learner_id = create_learner(test_client)
 
     # Submit an incorrect answer
-    resp = answer(test_client, learner_id, "matter-gas-space", "Wrong Choice")
+    resp = answer(test_client, learner_id, "matter-gas-space", "It has no mass")
     assert resp.status_code == 200
     data = resp.json()
     assert data["correct"] is False
@@ -163,7 +163,7 @@ def test_quiz_answer_returns_explanation_and_correct_answer(client) -> None:
     assert data["correct_answer"] is not None
 
     # Submit a duplicate answer — still returns explanation and correct_answer
-    dup_resp = answer(test_client, learner_id, "matter-gas-space", "Wrong Choice")
+    dup_resp = answer(test_client, learner_id, "matter-gas-space", "It has no mass")
     assert dup_resp.status_code == 200
     dup_data = dup_resp.json()
     assert dup_data["duplicate_submission"] is True

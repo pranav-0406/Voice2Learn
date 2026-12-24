@@ -5,6 +5,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.quiz.grading import MAX_ANSWER_LENGTH
+
 
 Nickname = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 
@@ -45,7 +47,7 @@ class QuizNextResponse(BaseModel):
 class QuizAnswerRequest(BaseModel):
     learner_id: UUID
     question_id: str = Field(min_length=1, max_length=100)
-    answer: str = Field(min_length=1, max_length=200)
+    answer: str = Field(min_length=1, max_length=MAX_ANSWER_LENGTH)
     # Chosen by the browser, so it can look the result up if the reply is lost.
     attempt_id: UUID | None = None
 

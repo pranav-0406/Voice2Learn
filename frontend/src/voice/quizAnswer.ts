@@ -24,8 +24,11 @@ const SIGN_WORDS: Record<string, string> = {
   '₹': '', '°': '',
 }
 
-const LETTERS = ['a', 'b', 'c', 'd']
-const POSITIONS = ['first', 'second', 'third', 'fourth']
+const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+const POSITIONS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth']
+
+/** The letter beside an option. The card, the voice and the matcher all count the same way. */
+export const optionLetter = (index: number) => String.fromCharCode(65 + index)
 
 // Spellings a recogniser produces for a letter. Trusted only right after "option".
 const LETTER_SOUNDS: Record<string, string> = {
@@ -167,10 +170,10 @@ function namedLetter(text: string): number | null {
 
 /** "the second one", "third option", "the last answer" */
 function namedPosition(text: string, count: number): number | null {
-  const match = text.match(/^(?:the )?(first|second|third|fourth|last) (?:1|option|choice|answer)$/)
+  const match = text.match(/^(?:the )?(\w+) (?:1|option|choice|answer)$/)
   if (!match) return null
   const index = match[1] === 'last' ? count - 1 : POSITIONS.indexOf(match[1])
-  return index < count ? index : null
+  return index >= 0 && index < count ? index : null
 }
 
 const withoutArticle = (text: string) => text.replace(/^(?:the|an?) (?=.)/, '')
@@ -309,7 +312,7 @@ export function isNavigationRequest(spoken: string): boolean {
 
 export function questionSpeech(prompt: string, choices: string[]): string {
   const options = choices.map(
-    (choice, index) => `Option ${LETTERS[index].toUpperCase()}: ${choice.replace(/[.\s]+$/, '')}.`
+    (choice, index) => `Option ${optionLetter(index)}: ${choice.replace(/[.\s]+$/, '')}.`
   )
   return [prompt, ...options].join(' ')
 }
