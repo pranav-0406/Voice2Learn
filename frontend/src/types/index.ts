@@ -95,6 +95,8 @@ export interface Interpretation {
   confidence: number
   command: string | null
   answer: string | null
+  /** The words the command came from, without what the learner took back. */
+  request?: string | null
   category?: 'application' | 'learning' | 'follow_up' | 'clarification' | 'unsupported' | 'noise' | null
   response?: string | null
   clarification?: string | null

@@ -499,8 +499,8 @@ def test_interpret_m07_english_natural_language_commands(
 @pytest.mark.parametrize(
     ("spoken", "expected_command"),
     [
-        ("explain this again", "REPEAT"),
-        ("can you explain that again", "REPEAT"),
+        ("explain this again", "EXPLAIN_AGAIN"),
+        ("can you explain that again", "EXPLAIN_AGAIN"),
         ("say it again", "REPEAT"),
         ("once more", "REPEAT"),
         ("could you give me a clue", "HINT"),
@@ -508,10 +508,10 @@ def test_interpret_m07_english_natural_language_commands(
         ("can i get a hint", "HINT"),
         ("hint please", "HINT"),
         ("clue please", "HINT"),
-        ("what does option a say", "READ_QUESTION"),
-        ("what does option c say", "READ_QUESTION"),
-        ("read the choices", "READ_QUESTION"),
-        ("read the options", "READ_QUESTION"),
+        ("what does option a say", "READ_OPTION_A"),
+        ("what does option c say", "READ_OPTION_C"),
+        ("read the choices", "READ_OPTIONS"),
+        ("read the options", "READ_OPTIONS"),
     ],
 )
 def test_interpret_m07_new_conversational_variants(

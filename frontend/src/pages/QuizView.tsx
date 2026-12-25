@@ -348,6 +348,27 @@ export function QuizView({ learner }: QuizViewProps) {
         if (action === 'REPEAT' && confirming) askToConfirm()
         else speakText(questionSpeech(question.prompt, question.choices))
       }
+      if (question && onScreen && action === 'READ_PROMPT') {
+        event.preventDefault()
+        speakText(question.prompt)
+      }
+      if (question && onScreen && action === 'READ_OPTIONS') {
+        event.preventDefault()
+        speakText(questionSpeech('', question.choices).trim())
+      }
+      // Reading one option never chooses it.
+      const optionToRead = action.match(/^READ_OPTION_([A-D]|LAST)$/)
+      if (question && onScreen && optionToRead) {
+        event.preventDefault()
+        const at = optionToRead[1] === 'LAST' ? question.choices.length - 1 : optionToRead[1].charCodeAt(0) - 65
+        const words = question.choices[at]
+        if (words === undefined) tell(`There is no option ${optionLetter(at)} in this question.`)
+        else speakText(`Option ${optionLetter(at)}. ${words}`)
+      }
+      if (action === 'EXPLAIN_AGAIN' && phase === 'feedback' && feedback) {
+        event.preventDefault()
+        tell(feedback.explanation || feedback.message)
+      }
 
       // Voice Submit: "submit" asks, and only a clear yes sends the answer.
       if (action === 'CONFIRM' && phase === 'question' && confirming) {
@@ -390,6 +411,7 @@ export function QuizView({ learner }: QuizViewProps) {
     window.addEventListener('voice-command', handler)
     return () => window.removeEventListener('voice-command', handler)
   }, [
+    feedback,
     activeSubject.name,
     confirming,
     handleSubmitAnswer,

@@ -66,7 +66,7 @@ const SUBJECT =
 const STATING = `(?:${SUBJECT}(?:'s| is| must be| should be| will be| would be| has to be) ${HOW}|its )`
 const BEFORE = new RegExp(`^${OPENING}${HOW}(?:${SURE} (?:that )?${HOW})?(?:${CHOOSING}|${STATING})?`)
 const AFTER =
-  /(?: (?:is (?:definitely |probably )?(?:the|my) (?:final |correct |right )*(?:answer|choice|one)|is (?:correct|right)|for me|i think|i guess|please|thank you|thanks))+$/
+  /(?: (?:is (?:definitely |probably )?(?:the|my) (?:final |correct |right )*(?:answer|choice|one)|is (?:correct|right)|for me|(?:only )?i want|i think|i guess|please|thank you|thanks))+$/
 
 // Words after which the learner replaces what was said before.
 const CORRECTION =
@@ -125,6 +125,9 @@ export function normalise(text: string): string {
   return numbersToDigits(words)
     .join(' ')
     .replace(/\bmultiplied by\b/g, 'times')
+    // A recogniser often writes "vapor" and "meter". Both sides change, so nothing else does.
+    .replace(/\b(vap|col|fav|flav|harb|lab|neighb)our/g, '$1or')
+    .replace(/(met|lit|cent|theat|fib)re(s?)\b/g, '$1er$2')
     .replace(/(\d) is to (?=\d)/g, '$1 to ')
     .replace(/\b(\d{1,3}) thousand\b/g, '$1000')
     // Units that a choice shows as a symbol, and may be left out.
@@ -168,11 +171,11 @@ function namedLetter(text: string): number | null {
   return index === -1 ? null : index
 }
 
-/** "the second one", "third option", "the last answer" */
+/** "the second one", "third option", "the last answer", "the second last one" */
 function namedPosition(text: string, count: number): number | null {
-  const match = text.match(/^(?:the )?(\w+) (?:1|option|choice|answer)$/)
+  const match = text.match(/^(?:the )?(second last|\w+) (?:1|option|choice|answer)$/)
   if (!match) return null
-  const index = match[1] === 'last' ? count - 1 : POSITIONS.indexOf(match[1])
+  const index = match[1].endsWith('last') ? count - (match[1] === 'last' ? 1 : 2) : POSITIONS.indexOf(match[1])
   return index >= 0 && index < count ? index : null
 }
 
@@ -217,7 +220,7 @@ function namedChoice(statement: string, options: string[], bare = false): number
 
 /** The choice in "not B", "it's not B" or "no, not B". */
 function refusedChoice(clause: string, options: string[]): number | null {
-  const match = normalise(clause).match(/^(?:no )?(?:(?:it is|it's|that's|that is) )?not (.+)$/)
+  const match = normalise(clause).match(/^(?:no )?(?:(?:it is|it's|that's|that is) )?(?:definitely )?not (.+)$/)
   return match ? namedChoice(match[1], options) : null
 }
 

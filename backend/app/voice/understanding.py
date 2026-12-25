@@ -10,30 +10,15 @@ from typing import Any, Protocol
 from app.core.config import Settings, get_settings
 from app.qa.ollama import OllamaProvider, OllamaUnavailableError
 from app.qa.groq import GroqLLMProvider, LanguageModelUnavailableError
+from app.voice.intents import COMMANDS
 from app.voice.interpreter import Interpretation
 
 logger = logging.getLogger(__name__)
 
-ALLOWED_COMMANDS = {
-    "OPEN_DASHBOARD", "OPEN_LESSON", "OPEN_QUIZ", "SHOW_PROGRESS", "GO_BACK",
-    "START_LESSON", "SELECT_SUBJECT", "REPEAT", "READ_LESSON",
-    "NEXT_SECTION",
-    "READ_QUESTION", "SELECT_OPTION_A", "SELECT_OPTION_B", "SELECT_OPTION_C",
-    "SELECT_OPTION_D", "NEXT_QUESTION", "SUBMIT_ANSWER", "STOP_SPEAKING",
-    "STOP_LISTENING", "STOP", "CANCEL", "HELP",
-    "HINT", "GIVE_HINT", "NEXT_CONCEPT", "PREV_CONCEPT",
-    "NEXT_CHAPTER", "PREV_CHAPTER", "REPEAT_POINT", "OPEN_VOICE_ASSISTANT",
-    # CONFIRM and LOG_OUT are left out. A model's guess must not submit an answer or sign out.
-}
-
-QUIZ_ONLY_COMMANDS = {
-    "SELECT_OPTION_A", "SELECT_OPTION_B", "SELECT_OPTION_C", "SELECT_OPTION_D",
-    "SUBMIT_ANSWER", "NEXT_QUESTION", "HINT", "GIVE_HINT", "READ_QUESTION",
-}
-
-LESSON_ONLY_COMMANDS = {
-    "NEXT_CONCEPT", "PREV_CONCEPT", "READ_LESSON", "NEXT_CHAPTER", "PREV_CHAPTER", "REPEAT_POINT",
-}
+# A model's guess must not submit an answer, confirm one or sign out. The registry says which.
+ALLOWED_COMMANDS = {command.id for command in COMMANDS if command.model_may_choose}
+QUIZ_ONLY_COMMANDS = {command.id for command in COMMANDS if command.screen == "quiz"} & ALLOWED_COMMANDS
+LESSON_ONLY_COMMANDS = {command.id for command in COMMANDS if command.screen == "lesson"} & ALLOWED_COMMANDS
 
 
 class LanguageModelProvider(Protocol):

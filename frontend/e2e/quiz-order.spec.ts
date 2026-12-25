@@ -86,20 +86,15 @@ test('an answer whose reply is lost keeps its meaning after a reload', async ({ 
 
 test('an option that is no longer on the question is refused, and the question is shown again', async ({ page }) => {
   const learner = new VoiceLearner(page)
-  let changed = false
+  // Until an answer is sent, every load has an option that the server does not know. React loads
+  // twice in development, so changing only the first load would be a race.
   await page.route('**/api/quiz/next**', async route => {
     const response = await route.fetch()
     const body = await response.json()
-    if (!changed) body.question.choices[1] = 'Its particles are painted blue'
-    changed = true
+    if (!learner.answerPosts.length) body.question.choices[1] = 'Its particles are painted blue'
     await route.fulfill({ response, json: body })
   })
   await learner.start(QUIZ, { options: 'served' })
-  // React runs effects twice in development, so the second load may already be on screen.
-  if (!(await shownOptions(page)).includes('Its particles are painted blue')) {
-    changed = false
-    await page.reload()
-  }
   await page.getByText('Its particles are painted blue').click()
   await page.locator('#btn-quiz-submit-choice').click()
   await expect(message(page)).toContainText('This question has changed, so your answer was not counted.')

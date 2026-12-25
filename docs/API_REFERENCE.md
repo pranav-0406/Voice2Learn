@@ -295,6 +295,8 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
 ```
 * `attempt_id` is optional. The browser chooses it, so it can look the result up if the reply is lost. The same attempt sent again returns its first result and counts once.
 * A question counts once per learner. Any other answer to it returns `duplicate_submission: true`, `points_awarded: 0` and `recorded_answer`, the earlier answer that counted. `correct` then describes that earlier answer.
+* `answer` is the text of an option, not its letter. Options are shown in an order of their own for each learner and question.
+* **Response (409):** the text is not an option of this question, or the `attempt_id` belongs to another question. Nothing is recorded, and the browser loads the question again.
 * **Response (200 OK):**
 ```json
 {
@@ -381,7 +383,7 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
 * **Request Body:**
 ```json
 {
-  "text": "take me to science unit two",
+  "text": "Please open science.",
   "context": {
     "active_quiz": false,
     "screen": "/dashboard",
@@ -396,12 +398,16 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
   "confidence": 0.94,
   "command": "OPEN_LESSON",
   "answer": null,
-  "category": "application",
+  "request": "please open science",
+  "category": null,
   "response": null,
   "clarification": null,
   "source": null
 }
 ```
+* `request` has the words the command came from, without what the learner took back. "Go to science, no, maths" gives only the maths request.
+* `category: "clarification"` with a `response` and no `command` means that nothing should happen and `response` is spoken. Refusals, two requests at once, "what does submit mean?" and commands that are not built yet are answered this way.
+* The commands, their wording and their help are in `backend/app/voice/intents.py`.
 
 #### `POST /api/agent/run`
 * **Purpose:** Execute multi-step AI browser agent reasoning loop (`openai/gpt-oss-120b`).

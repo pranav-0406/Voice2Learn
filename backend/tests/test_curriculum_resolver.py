@@ -7,7 +7,7 @@ from app.core.config import get_settings
 from app.curriculum.resolver import CurriculumResolver
 from app.db.database import Database
 from app.main import app
-from app.voice.interpreter import interpret_text, _paraphrase_command
+from app.voice.interpreter import interpret_text
 
 
 @pytest.fixture
@@ -242,5 +242,4 @@ def test_interpreter_does_not_strip_unit_to_generic_open_lesson() -> None:
     assert res2.command != "OPEN_LESSON"
 
     # Direct paraphrase check
-    cmd_para = _paraphrase_command("science unit 2")
-    assert cmd_para is None
+    assert interpret_text("science unit 2", active_quiz=False).command is None

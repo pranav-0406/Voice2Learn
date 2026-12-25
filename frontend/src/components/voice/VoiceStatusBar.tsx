@@ -195,6 +195,8 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
     noted.current = false
     const { text: transcript, startedAt } = result
     const { command, response, clarification, intent, category } = result.interpretation
+    // "Go to science, no, maths" is a request for maths only.
+    const requested = result.interpretation.request ?? transcript
     const requestId = speechRequestId.current
     const learnerId = currentLearnerId()
     const pageAddress = window.location.pathname + window.location.search
@@ -242,6 +244,8 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
       }
 
       const isLessonQuestion = intent === 'question' && Boolean(response)
+      // The rules understood enough to answer, for example "I did nothing" after "don't submit".
+      const isReply = category === 'clarification' && Boolean(response)
 
       // 1. In a quiz, unrecognised speech is an answer first. The quiz cancels the
       // event once it has dealt with it. A choice can look like a lesson question,
@@ -253,15 +257,15 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
             detail: {
               action: 'ANSWER_TEXT',
               text: transcript,
-              isRequest: isLessonQuestion || isNavigationRequest(transcript),
+              isRequest: isLessonQuestion || isReply || isNavigationRequest(transcript),
             },
           })
         )
         if (!unhandled) return
       }
 
-      // 2. If it's a curriculum educational question with a grounded answer, speak it
-      if (isLessonQuestion && response) {
+      // 2. A lesson answer or a reply about the request itself is spoken, and nothing else happens.
+      if ((isLessonQuestion || isReply) && response) {
         tell(response)
         return
       }
@@ -318,7 +322,7 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
     }
 
     const openLesson = async () => {
-      const subject = subjectIn(transcript)
+      const subject = subjectIn(requested)
       let position = null
       try {
         position = await getActivePosition(learnerId, subject?.id)
@@ -339,17 +343,23 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
     }
 
     const openQuiz = () => {
-      const subject = subjectIn(transcript)
+      const subject = subjectIn(requested)
       goTo(subject ? `/quiz?subject=${subject.id}` : '/quiz')
     }
 
     // An action returns false when nothing was done, so it is not reported as completed.
+    const repeat = () => {
+      if (dispatch('REPEAT')) return
+      tell(lastSaid.current || 'There is nothing to repeat yet.')
+      return false
+    }
+
     const actions: Record<string, () => boolean | void> = {
       OPEN_DASHBOARD: () => goTo('/dashboard'),
       OPEN_LESSON: () => void openLesson(),
       START_LESSON: () => void openLesson(),
       SELECT_SUBJECT: () => {
-        if (subjectIn(transcript)) void openLesson()
+        if (subjectIn(requested)) void openLesson()
         else goTo('/dashboard', SUBJECT_GUIDANCE)
       },
       OPEN_QUIZ: openQuiz,
@@ -377,11 +387,10 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
         tell(HELP_GUIDANCE)
         return false
       },
-      REPEAT: () => {
-        if (dispatch('REPEAT')) return
-        tell(lastSaid.current || 'There is nothing to repeat yet.')
-        return false
-      },
+      REPEAT: repeat,
+      // Only checked lesson text is read again. Nothing new is written.
+      EXPLAIN_AGAIN: () => (dispatch('EXPLAIN_AGAIN') ? undefined : repeat()),
+      READ_FROM_START: () => dispatch('READ_LESSON'),
       TRY_AGAIN: () => {
         if (!dispatch('TRY_AGAIN')) {
           tell('Nothing on this page needs to be loaded again, so I did nothing.')
@@ -392,7 +401,7 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
       NEXT_QUESTION: () =>
         dispatch('NEXT_QUESTION') ||
         // On a lesson, a bare "next" means the next idea.
-        (/^\W*(?:next|move on)\W*$/i.test(transcript) && dispatch('NEXT_CONCEPT')),
+        (/^\W*(?:next|move on)\W*$/i.test(requested) && dispatch('NEXT_CONCEPT')),
     }
 
     const run = actions[command]
@@ -400,7 +409,7 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
     voiceDiagnostic('command-dispatched', startedAt)
     if (done && !noted.current) {
       setMessage(`Command completed: ${command.replace(/_/g, ' ').toLowerCase()}.`)
-    } else if (!done && (!run || command === 'NEXT_QUESTION' || command === 'GIVE_HINT')) {
+    } else if (!done && (!run || ['NEXT_QUESTION', 'GIVE_HINT', 'READ_FROM_START'].includes(command))) {
       tell('That does not work on this screen. Say help to hear what you can say.')
     }
   }

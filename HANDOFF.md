@@ -1,6 +1,6 @@
 # Handoff
 
-Updated 25 December 2026, end of Sprint 3C. The work is on the local branch `feature/voice2learn-hands-free`, which is not pushed. Application work continues one scoped sprint at a time. Research, recordings and testing with people are paused, and the application work does not wait for them.
+Updated 25 December 2026, part-way through Sprint 3D. The work is on the local branch `feat/voice-interaction-and-quiz-engine`, started from the Sprint 3C commit `faf76da`. It is not pushed. Application work continues one scoped sprint at a time. Research, recordings and testing with people are paused, and the application work does not wait for them.
 
 | Read this | For |
 |---|---|
@@ -12,7 +12,26 @@ Updated 25 December 2026, end of Sprint 3C. The work is on the local branch `fea
 | `docs/SPEECH_EVALUATION.md` | How speech timing works, and Sprint 2 measurements |
 | `docs/VOICE2LEARN_REVIEW.md` | Sprint 1 findings |
 
-## State
+## Sprint 3D: done and not done
+
+| Part | State |
+|---|---|
+| Quiz option order (`app/quiz/option_order.py`, `grading.py`) | Done, commit `4a7136a`. Always answering B was right for 35 of 77 questions (45.5%). Over 77,000 synthetic presentations each fixed letter is now right 22.7% to 26.4% of the time (`python -m app.tools.option_order_report`) |
+| Command rules (`app/voice/intents.py`, `interpreter.py`) | Done. See the scores below |
+| Voice scrolling | Not built. The wording is understood, and the app says it cannot do it yet |
+| Pause, resume, speed, sentence and paragraph controls | Not built. Same reply |
+| Barge-in, screen-width and accessibility checks, broken-copy tests of the command rules, `docs/SPRINT_3D.md` | Not started |
+
+**Command scores, wording only, no speech recognition.** An independent tester wrote 200 cases without seeing the code (`backend/tests/spoken_command_cases.json`). The Sprint 3C rules got 93 (46.5%) with 2 harmful actions. The first version of the new rules got 122 (61%) with 1 harmful action. After tuning, a second unseen set of 150 cases (`spoken_command_cases_2.json`) gave 114 (76%) with 1 harmful action, where the Sprint 3C rules got 63 (42%). That 76% is the fair estimate for new wording. Short requests did well (45 of 50) and long, indirect ones did not (10 of 30). After tuning on both sets the rules get 189 of 200 and 142 of 150 with no harmful action, which only shows that they have not gone backwards.
+
+To continue:
+
+1. **Scrolling.** Add `frontend/src/voice/scroll.ts`: use the open dialog or else `main`, find the scrollable element, move by a share of the visible height, respect reduced motion, and never click or move focus. Then remove those ids from `NOT_BUILT_YET` in `intents.py`.
+2. **Narration.** Add one module that owns the reading state, split into sentences. Pause remembers the sentence and resume reads it again. Today the microphone never opens between the parts of a lesson, so a learner cannot say "pause" during a reading. A short listening gap after each paragraph is the safe fix. Barge-in stays off by default.
+3. `ConceptViewer.tsx` never updates `narrationState`, so the highlight on `ConceptCard` does not work. The narration module should drive it.
+4. `VoiceProvider.tsx`, `VoiceStateMachine.ts`, `useVoiceController.ts` and `AudioCapture.ts` in `frontend/src/voice` are not used by the app.
+
+## State at the end of Sprint 3C
 
 | Check | Result |
 |---|---|

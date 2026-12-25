@@ -133,6 +133,8 @@ class VoiceInterpretResponse(BaseModel):
     confidence: float
     command: str | None = None
     answer: str | None = None
+    # The words the command came from, without what the learner took back.
+    request: str | None = None
     category: Literal["application", "learning", "follow_up", "clarification", "unsupported"] | None = None
     response: str | None = None
     clarification: str | None = None
