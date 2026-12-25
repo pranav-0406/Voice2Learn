@@ -86,7 +86,7 @@ export function QuestionCard({
       </div>
 
       {/* ── Prompt ── */}
-      <h2 className="quiz-card__prompt">{question.prompt}</h2>
+      <h2 className="quiz-card__prompt" data-voice-target="question">{question.prompt}</h2>
 
       {/* ── Hint Drawer ── */}
       <div className="quiz-card__hint-wrapper">
@@ -132,6 +132,7 @@ export function QuestionCard({
       {/* ── High-Contrast Choice Cards ── */}
       <div
         className="quiz-card__choices"
+        data-voice-target="options"
         role="group"
         aria-label={`Options A to ${optionLetter(question.choices.length - 1)}`}
       >
@@ -150,6 +151,9 @@ export function QuestionCard({
               whileHover={{ scale: disabled ? 1 : 1.015 }}
               whileTap={{ scale: disabled ? 1 : 0.985 }}
               aria-pressed={isSelected}
+              data-voice-label={`Option ${optionLetter(index)}`}
+              data-voice-target={isSelected ? 'answer' : undefined}
+              data-voice-says={isSelected ? `You chose option ${optionLetter(index)}: ${choice}` : undefined}
               style={
                 isSelected
                   ? {
@@ -196,6 +200,7 @@ export function QuestionCard({
           type="button"
           className="button primary full-width quiz-submit-btn"
           id="btn-quiz-submit-choice"
+          data-voice-target="submit"
           disabled={!selectedChoice || disabled}
           onClick={onSubmit}
         >

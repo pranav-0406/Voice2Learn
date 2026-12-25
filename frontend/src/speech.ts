@@ -1,4 +1,5 @@
 import { voiceDiagnostic } from './voiceDiagnostics'
+import type { SpeechOutcome } from './voice/narration'
 
 let cachedVoice: SpeechSynthesisVoice | null | undefined = undefined // undefined = not yet resolved
 
@@ -11,8 +12,10 @@ export const speechSupported = () =>
 
 const SPEECH_RATE_KEY = 'v2l-speech-rate'
 const SPEECH_RATE_DEFAULT = 0.95
-const SPEECH_RATE_MIN = 0.8
-const SPEECH_RATE_MAX = 1.15
+/** "Speak slower" and "speak faster" move one step along this list. */
+const SPEECH_RATES = [0.65, 0.8, SPEECH_RATE_DEFAULT, 1.1, 1.25]
+const SPEECH_RATE_MIN = SPEECH_RATES[0]
+const SPEECH_RATE_MAX = SPEECH_RATES[SPEECH_RATES.length - 1]
 
 export function getStoredSpeechRate(): number {
   if (typeof window === 'undefined') return SPEECH_RATE_DEFAULT
@@ -27,6 +30,18 @@ export function setStoredSpeechRate(rate: number) {
     localStorage.setItem(SPEECH_RATE_KEY, clamped.toFixed(2))
   }
   return clamped
+}
+
+function nextRate(rate: number, change: 'slower' | 'faster' | 'normal'): number {
+  if (change === 'normal') return SPEECH_RATE_DEFAULT
+  const others = SPEECH_RATES.filter(step => (change === 'slower' ? step < rate : step > rate))
+  return (change === 'slower' ? others.at(-1) : others[0]) ?? rate
+}
+
+/** Changes the speed for this and later visits. False when it was already as asked. */
+export function changeSpeechRate(change: 'slower' | 'faster' | 'normal'): boolean {
+  const before = getStoredSpeechRate()
+  return setStoredSpeechRate(nextRate(before, change)) !== before
 }
 
 // ─── English voice selection ──────────────────────────────────────────────────
@@ -180,115 +195,119 @@ export function announce(text: string) {
 // ─── Core TTS API ─────────────────────────────────────────────────────────────
 
 let activeUtterance: SpeechSynthesisUtterance | null = null
-let isActivelySpeaking = false
-let currentUtteranceId = 0
+let interruptActive: (() => void) | null = null
+/** What the echo gate was last told. The microphone stays closed while this is true. */
+let gateClosed = false
+let lastSpoken = ''
+let repeatable = ''
 /** A browser can accept speech and never start it. The microphone would then wait for ever. */
 const START_LIMIT_MS = 5000
+/** About three times as long as slow speech needs, for a voice that starts and never reports its end. */
+const endLimitFor = (text: string, rate: number) => 5000 + (text.length * 200) / rate
 
-function notifySpeakingChange(speaking: boolean) {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('tts-speaking-change', { detail: { speaking } }))
-  }
+function setGate(closed: boolean) {
+  if (gateClosed === closed) return
+  gateClosed = closed
+  window.dispatchEvent(new CustomEvent('tts-speaking-change', { detail: { speaking: closed } }))
 }
 
-/**
- * Stop any current speech synthesis cleanly and idempotently.
- * Only emits speaking: false if speech was actively speaking.
- */
-export function stopSpeaking() {
-  if (!speechSupported()) return
-  currentUtteranceId += 1
-  const wasSpeaking = isActivelySpeaking
+/** Ends the current utterance, and tells whoever started it that something else took over. */
+function interruptSpeech() {
+  const interrupt = interruptActive
+  interruptActive = null
   activeUtterance = null
-  isActivelySpeaking = false
-
+  interrupt?.()
   try {
     window.speechSynthesis.cancel()
   } catch (err) {
     console.warn('[speech] speechSynthesis.cancel error:', err)
   }
+}
 
-  if (wasSpeaking) {
-    notifySpeakingChange(false)
-  }
+/** Stops any speech. Does nothing when it is already quiet. */
+export function stopSpeaking() {
+  if (!speechSupported()) return
+  interruptSpeech()
+  setGate(false)
 }
 
 /**
- * Speak `text` using the browser's SpeechSynthesis API.
- * Text is normalised for educational pronunciation before speaking.
- * Emits `tts-speaking-change` events for the acoustic echo gate.
+ * Speaks `text` with a voice on this computer. Other speech is cut off.
+ * `onEnd` is called once: when the words are finished, when the browser cannot say them, or
+ * when something else speaks or stops the speech. If `onEnd` speaks again, the microphone
+ * stays closed in between, so it cannot hear the start of the next sentence.
  *
- * @param text - The educational text to speak.
- * @param onEnd - Optional callback invoked when speaking finishes or errors.
- * @returns `true` if speech was initiated, `false` if unavailable.
+ * `aside` marks words about the app itself, such as "Paused". "Repeat that" does not mean those.
+ *
+ * @returns false when speech is not available. `onEnd` is then not called.
  */
-export function speakText(text: string, onEnd?: () => void): boolean {
+export function speakText(
+  text: string,
+  onEnd?: (outcome: SpeechOutcome) => void,
+  { onStart, slower = false, aside = false }: { onStart?: () => void; slower?: boolean; aside?: boolean } = {}
+): boolean {
   if (!speechSupported() || !text.trim()) return false
-  stopSpeaking()
+  interruptSpeech()
 
-  currentUtteranceId += 1
-  const utteranceId = currentUtteranceId
-
-  const normalised = normalizeEducationalText(text)
-  const utterance = new SpeechSynthesisUtterance(normalised)
+  const utterance = new SpeechSynthesisUtterance(normalizeEducationalText(text))
   const startedAt = voiceDiagnostic('tts-start')
-  activeUtterance = utterance
-
-  // Apply voice preference
   const voice = getVoice()
   if (voice) utterance.voice = voice
-
-  // Apply configurable rate
-  utterance.rate = getStoredSpeechRate()
+  utterance.rate = slower ? nextRate(getStoredSpeechRate(), 'slower') : getStoredSpeechRate()
   utterance.pitch = 1.0
 
   let finished = false
-  const finish = () => {
-    if (finished || utteranceId !== currentUtteranceId) return
+  const finish = (outcome: SpeechOutcome, takenOver = false) => {
+    if (finished) return
     finished = true
+    window.clearTimeout(limit)
     if (activeUtterance === utterance) {
       activeUtterance = null
-    }
-    const wasSpeaking = isActivelySpeaking
-    isActivelySpeaking = false
-    if (wasSpeaking) {
-      notifySpeakingChange(false)
+      interruptActive = null
     }
     voiceDiagnostic('tts-end', startedAt)
-    onEnd?.()
+    onEnd?.(outcome)
+    // Whoever took over decides about the microphone.
+    if (!takenOver && !activeUtterance) setGate(false)
   }
-
-  const startLimit = window.setTimeout(() => {
-    if (finished || utteranceId !== currentUtteranceId) return
-    window.speechSynthesis.cancel()
-    finish()
-  }, START_LIMIT_MS)
+  const giveUp = () => {
+    if (finished) return
+    finish('failed')
+    if (!activeUtterance) window.speechSynthesis.cancel()
+  }
+  let limit = window.setTimeout(giveUp, START_LIMIT_MS)
 
   utterance.onstart = () => {
-    window.clearTimeout(startLimit)
-    if (utteranceId !== currentUtteranceId || activeUtterance !== utterance) return
-    isActivelySpeaking = true
-    notifySpeakingChange(true)
+    window.clearTimeout(limit)
+    if (finished) return
+    limit = window.setTimeout(giveUp, endLimitFor(utterance.text, utterance.rate))
+    setGate(true)
+    onStart?.()
   }
+  utterance.onend = () => finish('ended')
+  utterance.onerror = event => finish(/^(?:interrupted|canceled)$/.test(event.error) ? 'interrupted' : 'failed')
 
-  utterance.onend = finish
-  utterance.onerror = finish
-
+  activeUtterance = utterance
+  interruptActive = () => finish('interrupted', true)
+  lastSpoken = text
+  if (!aside) repeatable = text
   try {
     window.speechSynthesis.speak(utterance)
     return true
   } catch (err) {
     console.error('[speech] speechSynthesis.speak error:', err)
-    finish()
-    return false
+    finish('failed')
+    return true
   }
 }
 
-/**
- * Check if the application is currently speaking an active educational utterance.
- * Guarded against browser ghost flags where window.speechSynthesis.speaking remains stuck.
- */
+/** The words of the last utterance, as they were written. */
+export const lastSpokenText = () => lastSpoken
+
+/** What "repeat that" means: the last words that were not about the app itself. */
+export const repeatableText = () => repeatable
+
+/** True while the app is speaking or about to. The browser's own flag can stay on by mistake. */
 export function isSpeaking(): boolean {
-  if (!speechSupported()) return false
-  return isActivelySpeaking || activeUtterance !== null
+  return gateClosed || activeUtterance !== null
 }

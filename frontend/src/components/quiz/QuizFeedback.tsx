@@ -71,7 +71,11 @@ export function QuizFeedback({ feedback, onNext }: QuizFeedbackProps) {
           )}
         </div>
 
-        <div className="quiz-feedback-card__titles">
+        <div
+          className="quiz-feedback-card__titles"
+          data-voice-target="answer"
+          data-voice-says={already ? recorded : isCorrect ? 'Your answer was right.' : 'Your answer was not right. The explanation is on the screen.'}
+        >
           {!already && (
             <p className="quiz-feedback-card__eyebrow">
               {isCorrect ? 'SUPERB JOB!' : 'KEEP GOING!'}
@@ -96,7 +100,7 @@ export function QuizFeedback({ feedback, onNext }: QuizFeedbackProps) {
       </div>
 
       {/* ── Explanation Box ── */}
-      <div className="quiz-feedback-card__explanation-box">
+      <div className="quiz-feedback-card__explanation-box" data-voice-target="explanation">
         <div className="explanation-header">
           <span className="explanation-label">
             {feedback.correct ? 'Key Takeaway' : 'Why this is the answer:'}

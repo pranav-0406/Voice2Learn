@@ -9,6 +9,7 @@ const SIZES = [
   { name: '390', width: 390, height: 844 },
   { name: '768', width: 768, height: 1024 },
   { name: 'desktop', width: 1366, height: 768 },
+  { name: 'wide', width: 1920, height: 1080 },
   // A page zoomed to 200% on a 1366 px laptop, and to 400% on a 1280 px one.
   { name: 'zoom-200', width: 683, height: 384 },
   { name: 'zoom-400', width: 320, height: 256 },
@@ -106,6 +107,14 @@ for (const { name, width, height } of SIZES) {
       await shot(page, `lesson-${name}`)
       expect(await covered(page)).toEqual([])
       expect(await sideways(page)).toBeLessThanOrEqual(0)
+      await learner.setSpeechDuration(60_000)
+      await page.locator('#btn-narration-play').click()
+      await expect(page.locator('#btn-narration-play')).toHaveText('Pause')
+      await shot(page, `lesson-reading-${name}`)
+      // The words stay words. Squeezed between buttons, they once became one letter on each line.
+      expect((await learner.status().boundingBox())?.width).toBeGreaterThan(80)
+      expect(await covered(page)).toEqual([])
+      expect(await sideways(page)).toBeLessThanOrEqual(0)
 
       await page.goto('/dashboard')
       await expect(page.locator('.chapter-card').first()).toBeVisible()
@@ -123,6 +132,21 @@ for (const { name, width, height } of SIZES) {
     })
   })
 }
+
+test('on a desktop with text at twice the size, the voice bar keeps its words and leaves the page free', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  const learner = new VoiceLearner(page)
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '32px' })
+  })
+  await learner.start('/concept/sci-ch03-c01')
+  await learner.setSpeechDuration(60_000)
+  await page.locator('#btn-narration-play').click()
+  await expect(learner.status()).toHaveText(/^Speaking/)
+  await shot(page, 'lesson-reading-desktop-large-text')
+  expect((await learner.status().boundingBox())?.width).toBeGreaterThan(80)
+  expect((await page.locator('.global-voice').boundingBox())?.height).toBeLessThan(768 / 3)
+})
 
 test.describe('320 with text at twice the size, and speech that fails', () => {
   test.use({ viewport: { width: 320, height: 640 } })

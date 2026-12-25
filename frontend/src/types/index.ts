@@ -91,13 +91,13 @@ export interface CurriculumSourceMetadata {
 }
 
 export interface Interpretation {
-  intent: 'command' | 'quiz_answer' | 'question' | 'unknown' | 'noise'
+  intent: 'command' | 'quiz_answer' | 'question' | 'unknown'
   confidence: number
   command: string | null
   answer: string | null
   /** The words the command came from, without what the learner took back. */
   request?: string | null
-  category?: 'application' | 'learning' | 'follow_up' | 'clarification' | 'unsupported' | 'noise' | null
+  category?: 'application' | 'learning' | 'follow_up' | 'clarification' | 'unsupported' | null
   response?: string | null
   clarification?: string | null
   source?: CurriculumSourceMetadata | null
@@ -265,5 +265,3 @@ export interface ConceptLesson {
   next_concept: ConceptNavRef | null
   all_concepts: ConceptNavRef[]
 }
-
-export type NarrationState = 'idle' | 'speaking' | 'paused'

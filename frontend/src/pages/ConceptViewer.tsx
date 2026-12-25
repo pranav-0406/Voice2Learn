@@ -32,10 +32,11 @@ import { ConceptCard } from '../components/learning/ConceptCard'
 import { ChapterContents } from '../components/learning/ChapterContents'
 import { AudioNarrationBar } from '../components/learning/AudioNarrationBar'
 import { fetchChapterDetail, fetchConceptLesson, fetchTermChapters, saveActivePosition } from '../api'
-import { announce, stopSpeaking } from '../speech'
+import { announce } from '../speech'
 import { goBack } from '../voice/navigation'
+import { narrator, useNarration } from '../voice/reading'
 import { useLoadRetry } from '../voice/retry'
-import type { ConceptLesson, NarrationState } from '../types'
+import type { ConceptLesson } from '../types'
 
 // ── Loading skeleton ──────────────────────────────────────────────────────────
 function ConceptSkeleton() {
@@ -58,8 +59,7 @@ export function ConceptViewer() {
   const [concept, setConcept] = useState<ConceptLesson | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const [narrationState, setNarrationState] = useState<NarrationState>('idle')
-  const [activePointIndex, setActivePointIndex] = useState(-1)
+  const reading = useNarration()
   const [completedIds, setCompletedIds] = useState<Set<string>>(new Set())
 
   // Raised for every lesson that opens. A reply for an earlier one is then ignored.
@@ -105,11 +105,14 @@ export function ConceptViewer() {
     }
   }, [conceptId, loadConcept])
 
+  useEffect(() => {
+    if (!concept || loading || error) return
+    return narrator.open({ title: concept.title, paragraphs: [concept.summary, ...concept.key_points] })
+  }, [concept, loading, error])
+
   // Navigate to another concept by ID (update URL)
   const navigateToConcept = useCallback((id: string) => {
-    stopSpeaking()
-    setNarrationState('idle')
-    setActivePointIndex(-1)
+    narrator.stop()
     // Mark the lesson being left as completed. The new address loads the next one.
     if (conceptId && id !== conceptId) setCompletedIds(prev => new Set(prev).add(conceptId))
     navigate(`/concept/${encodeURIComponent(id)}`)
@@ -171,7 +174,7 @@ export function ConceptViewer() {
         detail: {
           screen: 'concept-viewer',
           lesson_topic: concept?.title ?? 'concept',
-          supported_commands: ['read lesson', 'next idea', 'previous idea', 'repeat point', 'stop'],
+          supported_commands: ['read lesson', 'next idea', 'previous idea', 'repeat point', 'pause', 'continue', 'speak slower', 'stop'],
         },
       })
     )
@@ -228,8 +231,7 @@ export function ConceptViewer() {
               <ConceptCard
                 key={concept.id}
                 concept={concept}
-                narrationState={narrationState}
-                activePointIndex={activePointIndex}
+                readingPart={reading.status === 'idle' || reading.status === 'finished' ? null : reading.paragraph}
                 onNavigate={navigateToConcept}
               />
             ) : null}
@@ -248,7 +250,7 @@ export function ConceptViewer() {
             />
 
             {/* Voice hint card */}
-            <div className="concept-viewer__voice-hints">
+            <div className="concept-viewer__voice-hints" data-voice-skip>
               <p className="concept-viewer__voice-hints-title">🎙️ Voice Commands</p>
               <ul>
                 <li><kbd>read lesson</kbd> — narrate this concept</li>
@@ -256,7 +258,9 @@ export function ConceptViewer() {
                 <li><kbd>previous idea</kbd> — go back</li>
                 <li><kbd>next chapter</kbd> — open the next chapter</li>
                 <li><kbd>repeat point</kbd> — replay current key point</li>
-                <li><kbd>stop</kbd> — pause narration</li>
+                <li><kbd>pause</kbd> or <kbd>continue</kbd> — hold the reading, or carry on</li>
+                <li><kbd>speak slower</kbd> — change the reading speed</li>
+                <li><kbd>stop</kbd> — end the reading</li>
               </ul>
             </div>
           </aside>
@@ -265,12 +269,7 @@ export function ConceptViewer() {
 
       {/* ── Audio narration bar ──────────────────────────────────────────── */}
       {concept && !loading && (
-        <AudioNarrationBar
-          title={concept.title}
-          summary={concept.summary}
-          keyPoints={concept.key_points}
-          accentColor={concept.subject_accent}
-        />
+        <AudioNarrationBar accentColor={concept.subject_accent} />
       )}
     </Page>
   )

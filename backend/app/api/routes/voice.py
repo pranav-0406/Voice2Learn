@@ -30,8 +30,7 @@ from app.stt.provider import (
     SpeechToTextProvider,
     get_stt_provider,
 )
-from app.voice.intents import NOT_BUILT_YET
-from app.voice.interpreter import NOT_YET, Interpretation, interpret_text
+from app.voice.interpreter import interpret_text
 from app.voice.understanding import get_default_llm_provider, understand
 
 logger = logging.getLogger(__name__)
@@ -143,8 +142,6 @@ def interpret_voice(
 ) -> VoiceInterpretResponse:
     """Classify with fast rules first and optional structured local reasoning second."""
     interpretation = interpret_text(payload.text, payload.context.active_quiz)
-    if interpretation.command in NOT_BUILT_YET:
-        interpretation = Interpretation("unknown", interpretation.confidence, reply=NOT_YET)
     understanding = understand(
         payload.text,
         payload.context.model_dump(),

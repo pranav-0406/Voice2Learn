@@ -406,7 +406,7 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
 }
 ```
 * `request` has the words the command came from, without what the learner took back. "Go to science, no, maths" gives only the maths request.
-* `category: "clarification"` with a `response` and no `command` means that nothing should happen and `response` is spoken. Refusals, two requests at once, "what does submit mean?" and commands that are not built yet are answered this way.
+* `category: "clarification"` with a `response` and no `command` means that nothing should happen and `response` is spoken. Refusals, two requests at once and "what does submit mean?" are answered this way.
 * The commands, their wording and their help are in `backend/app/voice/intents.py`.
 
 #### `POST /api/agent/run`

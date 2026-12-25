@@ -19,8 +19,8 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Literal
 
-from app.voice.intents import BY_ID, NOT_BUILT_YET, PHRASES, key
-from app.voice.navigation import NEGATION_PATTERN, places_in, unclear_navigation
+from app.voice.intents import BY_ID, PHRASES, key
+from app.voice.navigation import places_in, unclear_navigation
 
 Intent = Literal["command", "quiz_answer", "question", "unknown"]
 
@@ -29,8 +29,12 @@ QUESTION_STARTERS = ("what", "why", "how", "when", "where", "who", "which", "can
 
 # These send an answer or end the session. They run only when the sentence is nothing else.
 NEEDS_PLAIN_WORDS = {"SUBMIT_ANSWER", "CONFIRM", "LOG_OUT"}
-# "No retry" may be a refusal, so "no" makes these doubtful as well.
-_DOUBTFUL_AFTER_NO = NEEDS_PLAIN_WORDS | {"TRY_AGAIN"}
+# "No retry" may be a refusal, and "next question, just joking" a joke. Next to a "no", or to
+# words that are not understood, these are doubtful as well.
+_DOUBTFUL_AFTER_NO = NEEDS_PLAIN_WORDS | {"TRY_AGAIN", "NEXT_QUESTION"}
+# "Maybe submit" and "can I confirm?" are thoughts and questions. Elsewhere such words are only polite.
+_THINKING_ALOUD = re.compile(r"\b(?:maybe|i think|let me|let us|(?:can|could|may) i|why|need|don't|won't|can't|couldn't)\b")
+_ONLY_POLITE = re.compile(r"(?:(?:please|kindly|now|okay|ok|so|and|then) ?)*")
 
 _FILLERS = re.compile(r"\b(?:u+m+|u+h+|e+r+m*|h+m+|a+h+)\b")
 _POLITE_START = re.compile(
@@ -169,6 +173,11 @@ def _exact(text: str) -> tuple[str, str] | None:
     while waiting:
         words = waiting.pop(0)
         if command := PHRASES.get(key(words)):
+            before = text[: text.index(words)]
+            if command in NEEDS_PLAIN_WORDS and _THINKING_ALOUD.search(before):
+                return None
+            if command == "CONFIRM" and not _ONLY_POLITE.fullmatch(before):
+                return None
             return command, words
         for polite in (_POLITE_END, _POLITE_START):
             shorter = polite.sub("", words, count=1).strip()
@@ -297,12 +306,9 @@ def _from_clauses(clauses: list[_Clause]) -> tuple[str, str] | str | None:
         return None
     if len(commands) > 1:
         return _ask_which(list({command: (command, words) for command, words in kept}.values()))
-    if careful and commands & _DOUBTFUL_AFTER_NO:
-        return f"I did nothing yet. To {kept[-1][1]}, please say only: {kept[-1][1]}."
+    if (careful or unknown) and commands & _DOUBTFUL_AFTER_NO:
+        return f"I did nothing yet. If you want that, please say only: {kept[-1][1].removeprefix('please ')}."
     return kept[-1]
-
-
-NOT_YET = "I understood that, but I cannot do it yet. Say help to hear what I can do."
 
 
 def _about_a_command(text: str) -> str | None:
@@ -312,7 +318,7 @@ def _about_a_command(text: str) -> str | None:
         match = pattern.fullmatch(text)
         found = _exact(match[1]) if match else None
         if found:
-            return NOT_YET if found[0] in NOT_BUILT_YET else f"{found[1].capitalize()}. {BY_ID[found[0]].help}"
+            return f"{found[1].capitalize()}. {BY_ID[found[0]].help}"
     return None
 
 

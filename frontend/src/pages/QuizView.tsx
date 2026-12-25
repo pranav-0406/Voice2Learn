@@ -296,13 +296,24 @@ export function QuizView({ learner }: QuizViewProps) {
       const action = detail?.action
       if (!action) return
 
+      // The choice has gone to the server, so it can no longer be changed or taken back.
+      if (submittingNow.current && /^(?:SELECT_OPTION_|SUBMIT|CONFIRM|CANCEL|NEXT_QUESTION|PAUSE_READING|ANSWER_TEXT)/.test(action) && !detail.isRequest) {
+        event.preventDefault()
+        tell('Your answer is being sent. Please wait a moment.')
+        return
+      }
+
       // Anything said that is not a known command
       if (action === 'ANSWER_TEXT' && phase === 'question' && question) {
         const spoken = detail.text ?? ''
         // A choice may itself be "No", so the reply is read as yes or no only while asking.
         const reply = confirming ? yesOrNo(spoken) : null
         const index = reply === null ? matchQuizChoice(spoken, question.choices) : null
-        if (reply === null && index === null && detail.isRequest) return
+        if (reply === null && index === null && detail.isRequest) {
+          // "No, don't submit it" is answered by the voice bar. A later "yes" must not submit either.
+          setConfirming(false)
+          return
+        }
         event.preventDefault()
         if (reply === true) void handleSubmitAnswer()
         else if (reply === false) keepChoosing()
@@ -332,7 +343,7 @@ export function QuizView({ learner }: QuizViewProps) {
       }
 
       // Voice Hint
-      if ((action === 'HINT' || action === 'GIVE_HINT') && phase === 'question') {
+      if (action === 'HINT' && phase === 'question') {
         event.preventDefault()
         setHintOpen(true)
         if (speechSupported() && question?.hint) {
@@ -380,7 +391,8 @@ export function QuizView({ learner }: QuizViewProps) {
       }
 
       // After "Say yes to submit", "go back" means change the answer, not leave the quiz.
-      if (action === 'GO_BACK' && confirming) {
+      // "Wait" is not a yes.
+      if ((action === 'GO_BACK' || action === 'PAUSE_READING') && confirming) {
         event.preventDefault()
         keepChoosing()
       }
@@ -400,11 +412,6 @@ export function QuizView({ learner }: QuizViewProps) {
           event.preventDefault()
           void loadNext()
         }
-      }
-
-      // Voice Stop
-      if (action === 'STOP_SPEAKING' || action === 'STOP') {
-        stopSpeaking()
       }
     }
 

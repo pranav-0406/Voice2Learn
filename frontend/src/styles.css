@@ -27,7 +27,7 @@
 .app-shell.high-contrast .narration-btn--play{background:#000;color:#fff;border-color:#fff}
 .app-shell.high-contrast .button.secondary,
 .app-shell.high-contrast .button.quiet,
-.app-shell.high-contrast .narration-btn--stop{background:#fff;color:#000;border-color:#000}
+.app-shell.high-contrast .narration-btn--quiet{background:#fff;color:#000;border-color:#000}
 .app-shell.high-contrast a,
 .app-shell.high-contrast .eyebrow,
 .app-shell.high-contrast .subject-row>svg,
@@ -143,7 +143,7 @@
 .vocab-term:hover{text-decoration-style:solid}
 
 /* ─── Vocabulary Modal ────────────────────────────────────────────────────── */
-.vocab-modal-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(16,16,48,.35);backdrop-filter:blur(6px)}
+.vocab-modal-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:safe center;overflow-y:auto;padding:16px;background:rgba(16,16,48,.35);backdrop-filter:blur(6px)}
 .vocab-modal{background:#fff;border-radius:20px;padding:28px;max-width:420px;width:100%;box-shadow:0 24px 60px #24204b2a;border:1px solid #e8e4f5;position:relative}
 .vocab-modal__header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .vocab-modal__tag{font-size:.68rem;font-weight:800;letter-spacing:.1em;color:var(--vocab-accent,#8B5CF6);padding:4px 10px;border-radius:99px;background:rgba(139,92,246,.12)}
@@ -164,13 +164,15 @@
 .narration-bar__pip{width:8px;height:8px;border-radius:50%;background:#ddd9ea;transition:all .3s}
 .narration-bar__pip--active{width:20px;border-radius:5px;background:var(--narration-accent,#8B5CF6)}
 .narration-bar__pip--done{background:rgba(139,92,246,.4)}
-.narration-bar__controls{display:flex;align-items:center;gap:12px;flex:none}
-.narration-bar__hint{display:flex;align-items:center;gap:5px;font-size:.72rem;color:#9590aa;font-weight:700;white-space:nowrap}
+.narration-bar__controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.narration-btn{min-height:44px;min-width:44px;justify-content:center}
+.narration-bar__hint{display:flex;align-items:center;gap:5px;font-size:.72rem;color:#645f7d;font-weight:700}
 .narration-btn{border:0;border-radius:10px;display:flex;align-items:center;gap:7px;font-weight:700;font-size:.84rem;cursor:pointer;transition:all .18s}
-.narration-btn--play{background:var(--narration-accent,#8B5CF6);color:#fff;padding:9px 16px;box-shadow:0 4px 12px rgba(139,92,246,.35)}
+.narration-btn--play{background:color-mix(in srgb,var(--narration-accent,#8B5CF6) 50%,#1c1933);color:#fff;padding:9px 16px;box-shadow:0 4px 12px rgba(139,92,246,.35)}
 .narration-btn--play:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(139,92,246,.45)}
-.narration-btn--stop{background:#f5f3fb;color:#6a6196;padding:9px 12px}
-.narration-btn--stop:hover{background:#eee9fb}
+.narration-btn--quiet{background:#f5f3fb;color:#544b80;padding:9px 12px}
+.narration-btn--quiet:hover:not([aria-disabled=true]){background:#eee9fb}
+.narration-btn[aria-disabled=true]{opacity:.45;cursor:default}
 
 /* ─── Chapter Contents sidebar ───────────────────────────────────────────── */
 .chapter-contents{background:#fff;border:1px solid #e8e5f2;border-radius:16px;overflow:hidden}
@@ -792,21 +794,6 @@
   background: rgba(255, 255, 255, 0.25);
 }
 
-.echo-gate-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  background: rgba(245, 158, 11, 0.25);
-  border: 1px solid rgba(245, 158, 11, 0.5);
-  color: #fef3c7;
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .curriculum-source-badge {
   display: inline-flex;
   align-items: center;
@@ -815,7 +802,7 @@
   border-radius: 9999px;
   background: rgba(99, 102, 241, 0.25);
   border: 1px solid rgba(165, 180, 252, 0.4);
-  color: #e0e7ff;
+  color: #312e81;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -1230,15 +1217,59 @@
 
 /* ─── Voice bar text, and room for it at the bottom of every page ─────────── */
 html {
-  scroll-padding-bottom: calc(var(--dock-height, 0px) + 40px);
+  /* The strip at the bottom of the window that the bars cover. */
+  --covered: calc(var(--dock-height, 0px) + 40px + var(--narration-height, 0px));
+  scroll-padding-top: 16px;
+  scroll-padding-bottom: var(--covered);
+}
+/* The controls of a bar lie inside that strip. Focus on them must not move the page. */
+.global-voice :is(button, p),
+.mobile-nav :is(a, button),
+.narration-bar button {
+  scroll-margin-bottom: calc(-1 * var(--covered));
+}
+
+/* Shows what a spoken request such as "show the question" was about. */
+[data-voice-shown] {
+  outline: 3px solid transparent;
+  outline-offset: 6px;
+  border-radius: 8px;
+  animation: voice-shown 1.6s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The outline appears and goes away without fading. */
+  [data-voice-shown] {
+    animation-duration: 1.6s !important;
+    animation-timing-function: step-end !important;
+  }
+}
+@media (max-width: 800px) {
+  .narration-bar {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding-inline: 16px;
+  }
+  .narration-bar__info {
+    flex: 1 0 100%;
+  }
+  .narration-bar__label {
+    white-space: normal;
+  }
+}
+@keyframes voice-shown {
+  0%,
+  60% {
+    outline-color: #6d28d9;
+  }
 }
 .main-content:focus {
   outline: none;
 }
-/* The message has the first row to itself. The state and the buttons share the second. */
+/* The message has the first row to itself. The state and the buttons share the second, and
+   with large text the buttons move below, so that the words keep enough room. */
 .global-voice {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px 10px;
   border-radius: 24px;
   background: #fff;
@@ -1247,18 +1278,17 @@ html {
   display: contents;
 }
 .voice-status-text {
-  overflow-wrap: anywhere;
+  flex: 1 1 0;
+  min-width: min(9ch, 30%);
 }
-.voice-indicator,
-.voice-status-text,
-.echo-gate-badge,
-.curriculum-source-badge,
-.voice-actions-group {
-  grid-row: 2;
+/* The lesson an answer came from. Beside the state it would leave no room for the words. */
+.curriculum-source-badge {
+  order: 1;
+  max-width: 100%;
 }
 .voice-message {
-  grid-column: 1 / -1;
-  grid-row: 1;
+  order: -1;
+  flex: 0 0 100%;
   max-height: min(9rem, 30vh);
   margin: 0;
   overflow-y: auto;
@@ -1329,7 +1359,6 @@ html {
     position: sticky;
     right: auto;
     bottom: var(--nav-height, 0px);
-    grid-template-columns: auto minmax(0, 1fr) auto;
     max-width: none;
     padding: 8px 12px;
     border-width: 1px 0 0;
@@ -1365,7 +1394,7 @@ html {
     bottom: var(--dock-height, 0px);
   }
   html:has(.narration-bar) {
-    scroll-padding-bottom: calc(var(--dock-height, 0px) + 100px);
+    --covered: calc(var(--dock-height, 0px) + var(--narration-height, 0px) + 16px);
   }
 }
 
@@ -1374,14 +1403,24 @@ html {
   .narration-bar {
     position: static;
   }
+  .narration-bar button {
+    scroll-margin-bottom: 0;
+  }
   html:has(.narration-bar) {
-    scroll-padding-bottom: calc(var(--dock-height, 0px) + 16px);
+    --covered: calc(var(--dock-height, 0px) + 16px);
   }
 }
 @media (max-width: 800px) {
   [data-crowded] .mobile-nav,
   [data-crowded] .narration-bar {
     position: static;
+  }
+  [data-crowded] .mobile-nav :is(a, button),
+  [data-crowded] .narration-bar button {
+    scroll-margin-bottom: 0;
+  }
+  html[data-crowded]:has(.narration-bar) {
+    --covered: calc(var(--dock-height, 0px) + 16px);
   }
 }
 @media (max-width: 800px) and (max-height: 480px) {

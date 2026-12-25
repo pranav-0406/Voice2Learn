@@ -530,7 +530,8 @@ def test_interpret_m07_new_conversational_variants(
 def test_context_allows_quiz_command_in_quiz_screen() -> None:
     """M07: Quiz-only commands are valid when active_quiz=True."""
     assert _is_command_valid_in_context("HINT", {"active_quiz": True, "screen": "/quiz"}) is True
-    assert _is_command_valid_in_context("SUBMIT_ANSWER", {"active_quiz": True, "screen": "/quiz"}) is True
+    # Only the learner's own plain words may ask to submit. A model's guess may not, even in a quiz.
+    assert _is_command_valid_in_context("SUBMIT_ANSWER", {"active_quiz": True, "screen": "/quiz"}) is False
     assert _is_command_valid_in_context("SELECT_OPTION_A", {"active_quiz": True, "screen": "/quiz"}) is True
 
 
@@ -696,6 +697,13 @@ def test_negated_request_never_runs_the_command(client, spoken: str) -> None:
 def test_possible_refusal_or_near_match_never_submits_or_selects(text: str) -> None:
     command = interpret_text(text, active_quiz=True).command
     assert command is None or not command.startswith(("SUBMIT", "CONFIRM", "SELECT_OPTION")), command
+
+
+@pytest.mark.parametrize(
+    "text", ["submt my answer", "summit my answer", "submit the anser", "log outt", "sign ouut", "logg out"]
+)
+def test_words_that_only_resemble_submit_or_sign_out_do_nothing(text: str) -> None:
+    assert interpret_text(text, active_quiz=True).command is None
 
 
 def test_correction_after_no_reaches_the_quiz() -> None:

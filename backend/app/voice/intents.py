@@ -247,7 +247,6 @@ COMMANDS: tuple[Command, ...] = (
         " nothing is sent.",
         ("submit [my|this] answer", "submit (this|it|that)", "submit", "lock in my answer", "send (it|this|my answer) [in]", "final answer"),
         screen="quiz",
-        model_may_choose=True,
     ),
     Command("CONFIRM", "It means yes, when I have asked you a question.", ("confirm",), screen="quiz"),
     # --- Moving the page ---
@@ -572,16 +571,6 @@ COMMANDS: tuple[Command, ...] = (
 )
 
 BY_ID = {command.id: command for command in COMMANDS}
-
-# Understood, but no page carries these out yet. The learner is told so, and nothing happens.
-# Remove an id from this set when its handler exists.
-NOT_BUILT_YET = {
-    "SCROLL_DOWN", "SCROLL_DOWN_LITTLE", "SCROLL_UP", "SCROLL_UP_LITTLE", "SCROLL_MORE", "SCROLL_TOP",
-    "SCROLL_BOTTOM", "SHOW_NEXT_PARAGRAPH", "SHOW_PREVIOUS_SECTION", "SHOW_QUESTION",
-    "SHOW_OPTIONS", "SHOW_ANSWER", "SHOW_EXPLANATION", "SHOW_SUBMIT", "READ_VISIBLE", "PAUSE_READING",
-    "RESUME_READING", "REPEAT_SENTENCE", "READ_PREVIOUS_PARAGRAPH", "SKIP_PARAGRAPH", "SPEAK_SLOWER",
-    "SPEAK_FASTER", "SPEAK_NORMAL",
-}
 
 _SMALL_WORDS = re.compile(
     r"\b(?:(?:to|for) (?:me|us|you)|the|an|me|your|just|very|really|some|please|kindly|now|then|also|okay|ok"

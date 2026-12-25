@@ -1,6 +1,7 @@
 """Wording to action: which command a sentence asks for, and when nothing may happen."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -8,8 +9,8 @@ from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
 from app.main import app
-from app.voice.intents import BY_ID, COMMANDS, NOT_BUILT_YET, PHRASES, key
-from app.voice.interpreter import NOT_YET, interpret_text
+from app.voice.intents import BY_ID, COMMANDS, PHRASES, key
+from app.voice.interpreter import NEEDS_PLAIN_WORDS, interpret_text
 
 
 @pytest.fixture
@@ -24,7 +25,6 @@ def client(tmp_path, monkeypatch, signed_in):
 
 def test_the_registry_is_complete_and_unambiguous() -> None:
     assert len(BY_ID) == len(COMMANDS)
-    assert NOT_BUILT_YET <= set(BY_ID)
     assert all(command.help.endswith(".") for command in COMMANDS)
     assert all(key(phrase) == phrase for phrase in PHRASES)
     risky = {"SUBMIT_ANSWER", "CONFIRM", "LOG_OUT"}
@@ -78,11 +78,13 @@ def test_a_correction_keeps_only_the_last_request() -> None:
     assert "math" in (found.request or "") and "science" not in (found.request or "")
 
 
-def test_a_command_without_a_handler_says_so(client) -> None:
-    for spoken in ("scroll down", "what does scroll down mean?"):
-        data = client.post("/api/voice/interpret", json={"text": spoken}).json()
-        assert data["command"] is None
-        assert (data["category"], data["response"]) == ("clarification", NOT_YET)
+def test_the_browser_knows_every_command() -> None:
+    """A command that no page carries out would only be answered with "that does not work here"."""
+    source = Path(__file__).parents[2] / "frontend" / "src"
+    code = "\n".join(path.read_text(encoding="utf-8") for path in source.rglob("*.ts*"))
+    # The quiz builds these from the name of the option.
+    ids = {re.sub(r"^((?:READ|SELECT)_OPTION)_(?:[A-D]|LAST)$", r"\1_", command.id) for command in COMMANDS}
+    assert [name for name in sorted(ids) if not re.search(rf"\b{name}(?:\b|\$|\()", code)] == []
 
 
 def test_a_refusal_is_answered_without_a_command(client) -> None:
@@ -123,3 +125,26 @@ def test_the_rest_of_the_sentence_counts(spoken: str, command: str | None) -> No
 
 def test_only_the_question_is_not_the_options() -> None:
     assert interpret_text("Don't read the options again, just the question.", True).command == "READ_PROMPT"
+
+
+@pytest.mark.parametrize("quiz", [True, False])
+@pytest.mark.parametrize(
+    "spoken",
+    [
+        "maybe submit", "why not submit?", "can I submit?", "maybe log out", "maybe confirm", "let me confirm",
+        "can I confirm?", "can you confirm?", "I think confirm", "I need to confirm", "no next question please",
+        "he shouted, log out", "mummy wants, log out", "log out, I am joking", "next question, just joking",
+        "submit, my sister said", "confirm, no wait",
+    ],
+)
+def test_doubt_reports_and_jokes_do_nothing(spoken: str, quiz: bool) -> None:
+    assert interpret_text(spoken, quiz).command is None
+
+
+@pytest.mark.parametrize("spoken", ["submit", "please submit my answer", "can you submit my answer please", "I want to log out"])
+def test_a_plain_request_still_works(spoken: str) -> None:
+    assert interpret_text(spoken, True).command in {"SUBMIT_ANSWER", "LOG_OUT"}
+
+
+def test_a_language_model_cannot_choose_what_needs_plain_words() -> None:
+    assert not NEEDS_PLAIN_WORDS & {command.id for command in COMMANDS if command.model_may_choose}

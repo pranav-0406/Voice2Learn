@@ -81,6 +81,8 @@ export function useVoice(context: VoiceContext = {}) {
   // Shown while the microphone is still open: words being checked, or a sentence that stopped part-way.
   const [checking, setChecking] = useState(false)
   const [unfinished, setUnfinished] = useState('')
+  // The learner is making a sound now, so a reading must not go on over it.
+  const [hearing, setHearing] = useState(false)
   // Counts utterances dropped because the screen changed while the learner was speaking.
   const [outdated, setOutdated] = useState(0)
   const supported = browserSupportsRecording()
@@ -98,6 +100,7 @@ export function useVoice(context: VoiceContext = {}) {
     previewRequest.current = null
     setChecking(false)
     setUnfinished('')
+    setHearing(false)
     void audioContext.current?.close()
     audioContext.current = null
     stream.current?.getTracks().forEach((track) => track.stop())
@@ -380,6 +383,7 @@ export function useVoice(context: VoiceContext = {}) {
 
             const action = endpointer.step(performance.now(), rms >= dynamicThreshold)
             if (scope === null && endpointer.hasSpeech) scope = scopeOf(contextRef.current)
+            if (endpointer.hasSpeech) setHearing(true)
             if (action === 'preview') void preview()
             if (action === 'resume') {
               previewRequest.current?.abort()
@@ -568,6 +572,7 @@ export function useVoice(context: VoiceContext = {}) {
     isEchoGated,
     checking,
     unfinished,
+    hearing,
     outdated,
     error,
     result,

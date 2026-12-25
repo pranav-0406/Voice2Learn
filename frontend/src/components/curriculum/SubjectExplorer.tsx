@@ -174,7 +174,7 @@ export function SubjectExplorer({ onSelectLesson }: SubjectExplorerProps) {
       {/* Chapters Listing */}
       <div className="curriculum-body">
         {loadingChapters ? (
-          <div className="curriculum-loading">
+          <div className="curriculum-loading" aria-busy="true">
             <span className="spinner" />
             <p>Loading chapters for {currentSubject?.name || 'subject'}...</p>
           </div>

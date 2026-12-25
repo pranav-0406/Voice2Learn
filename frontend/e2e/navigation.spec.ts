@@ -68,8 +68,10 @@ test('"repeat" says the last message again, and "repeat point" reads a point', a
   await learner.say('science chapter 2')
   await expect(page.locator('#btn-narration-play')).toBeVisible()
   const lesson = await (await page.request.get(`${API}/api/curriculum/concepts/sci-ch02-c01/lesson`)).json()
+  const before = (await learner.spoken()).length
   await learner.say('repeat point')
-  expect(await last(learner)).toBe(lesson.key_points[0])
+  // The point is read one sentence at a time.
+  await expect.poll(async () => (await learner.spoken()).slice(before).join(' ')).toBe(lesson.key_points[0])
 })
 
 test('a command that this page cannot do says so', async ({ page }) => {

@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, Mic, MicOff, Shield, SlidersHorizontal, VolumeX } from 'lucide-react'
+import { BookOpen, Mic, MicOff, SlidersHorizontal, VolumeX } from 'lucide-react'
 import { currentLearnerId, useVoice } from '../../useVoice'
-import { isSpeaking, speakText, stopSpeaking } from '../../speech'
+import { isSpeaking, lastSpokenText, normalizeEducationalText, repeatableText, speakText, stopSpeaking } from '../../speech'
+import { isOwnSpeech } from '../../voice/narration'
+import { controlReading, KEEPS_READING, narrator, useNarration } from '../../voice/reading'
+import { moveScreen, visibleText, type ScreenReply } from '../../voice/scroll'
 import { voiceDiagnostic } from '../../voiceDiagnostics'
 import { getActivePosition, runAgent } from '../../api'
 import { FIRST_LESSON, goBack, subjectIn } from '../../voice/navigation'
@@ -12,7 +15,25 @@ import { MicSensitivityModal } from './MicSensitivityModal'
 import type { Interpretation, VoiceContext } from '../../types'
 
 const HELP_GUIDANCE =
-  'You can say: go home, show subjects, open and a subject name, show chapters, Science chapter 2, next idea, next chapter, read lesson, start quiz, option A, B, C or D, submit answer, next question, show my progress, go back, repeat that, try again when a page does not load, stop listening, log out, and help. You can also ask any question about your lessons.'
+  'You can say: go home, show subjects, open and a subject name, show chapters, Science chapter 2, next idea, next chapter, read lesson, start quiz, option A, B, C or D, submit answer, next question, scroll down, scroll up, go to the top, read what is visible, speak slower, speak faster, show my progress, go back, repeat that, try again when a page does not load, stop listening, log out, and help. You can also ask any question about your lessons.'
+/** What helps most on this screen is said first. */
+const helpFor = (path: string) =>
+  path === '/quiz'
+    ? `In a quiz you can say: read the question, read the options, read option B, show my answer, hint, or the option you choose. ${HELP_GUIDANCE}`
+    : /^\/(?:concept|lesson)\//.test(path)
+      ? `In a lesson you can say: read lesson, pause, continue, repeat the last sentence, previous paragraph, skip this paragraph, speak slower, or explain this again. While I read, I stop after each paragraph to listen. ${HELP_GUIDANCE}`
+      : HELP_GUIDANCE
+
+/** How long the app waits for the learner after each paragraph, once the microphone is open. */
+const LISTEN_MS = 2500
+/**
+ * In a noisy room there is no quiet moment, so the wait also ends here. A learner who is still
+ * speaking gets this time twice. That is longer than the longest recording, so nobody is cut off.
+ */
+const LISTEN_LIMIT_MS = 15_000
+
+const READING_FAILED = 'I could not read that aloud. The words are on the screen. Say continue to try again.'
+
 const SUBJECT_GUIDANCE =
   'Your subjects are Science, Mathematics, English and Social Science. Say open, and then a subject.'
 const SIGN_OUT_QUESTION =
@@ -75,8 +96,16 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
     setAskingSignOut(asking)
   }
 
+  /** A reply that repeats what the screen already shows is only written, so it interrupts nothing. */
+  const answer = ({ text, spoken }: ScreenReply) => {
+    noted.current = true
+    setMessage(text)
+    if (spoken) speakText(text, undefined, { aside: true })
+  }
+
   const stopSpeech = useCallback(() => {
     speechRequestId.current += 1
+    narrator.stop()
     stopSpeaking()
     setSpeechActive(false)
     setMessage('Speech stopped.')
@@ -119,6 +148,46 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
     }
     return () => stopSpeaking()
   }, [location.pathname])
+
+  // The microphone is closed while the app speaks. So a reading stops after each paragraph, and
+  // goes on when the learner has said nothing for a moment.
+  const reading = useNarration()
+  const isWaiting = reading.status === 'listening'
+  const isQuiet =
+    voice.state === 'recording' && !voice.isEchoGated && !voice.hearing && !voice.checking && !voice.unfinished
+  const learnerIsBusy = useRef(false)
+  learnerIsBusy.current =
+    voice.hearing || voice.checking || Boolean(voice.unfinished) || voice.state === 'processing'
+  useEffect(() => narrator.setPausesToListen(voice.enabled), [voice.enabled])
+  useEffect(() => () => narrator.setPausesToListen(false), [])
+  useEffect(() => {
+    if (!isWaiting || !isQuiet) return
+    const timer = window.setTimeout(narrator.proceed, LISTEN_MS)
+    return () => window.clearTimeout(timer)
+  }, [isWaiting, isQuiet, reading.paragraph])
+  useEffect(() => {
+    if (!isWaiting) return
+    let waits = 0
+    const timer = window.setInterval(() => {
+      waits += 1
+      if (waits >= 2 || (!learnerIsBusy.current && !isSpeaking())) narrator.proceed()
+    }, LISTEN_LIMIT_MS)
+    return () => window.clearInterval(timer)
+  }, [isWaiting, reading.paragraph])
+
+  // Nobody can follow a reading in a tab that is not shown.
+  useEffect(() => {
+    const handler = () => {
+      if (document.hidden) narrator.pause()
+    }
+    document.addEventListener('visibilitychange', handler)
+    return () => document.removeEventListener('visibilitychange', handler)
+  }, [])
+
+  useEffect(() => {
+    if (reading.status === 'failed') setMessage(READING_FAILED)
+    else if (reading.status === 'speaking') setMessage(shown => (shown === READING_FAILED ? '' : shown))
+  }, [reading.status])
 
   // A later "yes" must not answer a question asked on another page or before a break.
   useEffect(() => {
@@ -218,12 +287,24 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
       navigate(target, { replace: target === pageAddress })
     }
 
-    const isNoise = !command && (intent === 'noise' || category === 'noise')
-    if (signOutAsked.current && !isNoise) {
+    const { status: readingStatus } = narrator.state()
+    // The voice says "10 centimetres" where the lesson has "10 cm", so both are compared.
+    if (
+      readingStatus !== 'idle' &&
+      [lastSpokenText(), normalizeEducationalText(lastSpokenText())].some(said => isOwnSpeech(transcript, said))
+    ) {
+      setMessage('I heard my own voice, so I did nothing.')
+      return
+    }
+    if (readingStatus === 'listening') {
+      // A question or a request about something else needs the learner's attention first.
+      if (!(command && KEEPS_READING.test(command))) narrator.pause()
+    }
+    if (signOutAsked.current) {
       // Answered here first, so this "yes" can never submit a quiz answer.
       const reply =
         command === 'CONFIRM' ? true
-        : command === 'CANCEL' || command === 'GO_BACK' ? false
+        : command === 'CANCEL' || command === 'GO_BACK' || command === 'PAUSE_READING' ? false
         : yesOrNo(transcript)
       askSignOut(false)
       if (reply === true) {
@@ -238,11 +319,6 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
 
     if (!command) {
       if (!transcript) return
-      if (isNoise) {
-        setMessage('No command detected. Speak a supported command or ask a lesson question.')
-        return
-      }
-
       const isLessonQuestion = intent === 'question' && Boolean(response)
       // The rules understood enough to answer, for example "I did nothing" after "don't submit".
       const isReply = category === 'clarification' && Boolean(response)
@@ -350,6 +426,9 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
     // An action returns false when nothing was done, so it is not reported as completed.
     const repeat = () => {
       if (dispatch('REPEAT')) return
+      // The last words may be an answer, or a part of the lesson.
+      const wasNote = lastSaid.current !== '' && repeatableText() === lastSaid.current
+      if (!wasNote && narrator.repeatParagraph()) return
       tell(lastSaid.current || 'There is nothing to repeat yet.')
       return false
     }
@@ -384,13 +463,41 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
         tell('Cancelled. I am still listening.')
       },
       HELP: () => {
-        tell(HELP_GUIDANCE)
+        tell(helpFor(location.pathname))
         return false
       },
       REPEAT: repeat,
       // Only checked lesson text is read again. Nothing new is written.
-      EXPLAIN_AGAIN: () => (dispatch('EXPLAIN_AGAIN') ? undefined : repeat()),
-      READ_FROM_START: () => dispatch('READ_LESSON'),
+      EXPLAIN_AGAIN: () => (dispatch('EXPLAIN_AGAIN') || narrator.explainAgain() ? undefined : repeat()),
+      READ_LESSON: () => narrator.start(),
+      READ_FROM_START: () => narrator.start(),
+      REPEAT_POINT: () => narrator.repeatParagraph(),
+      PAUSE_READING: () => {
+        if (narrator.pause()) answer({ text: 'Paused. Say continue to carry on.', spoken: true })
+        else if (narrator.state().status === 'paused') answer({ text: 'It is paused. Say continue to carry on.', spoken: true })
+        else if (!dispatch('PAUSE_READING')) tell('Take your time. I am still listening.')
+      },
+      READ_VISIBLE: () => {
+        const text = visibleText()
+        if (!text) {
+          tell('There is nothing to read on the screen yet.')
+          return
+        }
+        answer({ text: 'Reading what is on the screen.', spoken: false })
+        speakText(text)
+      },
+      NEXT_SECTION: () => {
+        const reply = moveScreen('NEXT_SECTION')
+        // After the last section, a lesson goes on to the next idea.
+        if (reply && (!reply.spoken || !dispatch('NEXT_SECTION'))) answer(reply)
+      },
+      SHOW_NEXT_PARAGRAPH: () => {
+        // During a reading, a bare "next paragraph" is about the voice and not about the page.
+        const aboutReading = narrator.isActive() || narrator.state().status === 'paused'
+        const aboutScreen = /\b(?:show|see|scroll|go|move|take|jump|bring)\b/i.test(requested)
+        const reply = aboutReading && !aboutScreen ? controlReading('SKIP_PARAGRAPH') : moveScreen('SHOW_NEXT_PARAGRAPH')
+        if (reply) answer(reply)
+      },
       TRY_AGAIN: () => {
         if (!dispatch('TRY_AGAIN')) {
           tell('Nothing on this page needs to be loaded again, so I did nothing.')
@@ -401,15 +508,21 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
       NEXT_QUESTION: () =>
         dispatch('NEXT_QUESTION') ||
         // On a lesson, a bare "next" means the next idea.
-        (/^\W*(?:next|move on)\W*$/i.test(requested) && dispatch('NEXT_CONCEPT')),
+        (/^\W*(?:next(?: one)?|move on)\W*$/i.test(requested) && dispatch('NEXT_CONCEPT')),
     }
 
-    const run = actions[command]
+    const run = Object.hasOwn(actions, command) ? actions[command] : undefined
+    const reply = run ? null : (controlReading(command) ?? moveScreen(command))
+    if (reply) {
+      answer(reply)
+      voiceDiagnostic('command-dispatched', startedAt)
+      return
+    }
     const done = run ? run() !== false : dispatch(command)
     voiceDiagnostic('command-dispatched', startedAt)
     if (done && !noted.current) {
       setMessage(`Command completed: ${command.replace(/_/g, ' ').toLowerCase()}.`)
-    } else if (!done && (!run || ['NEXT_QUESTION', 'GIVE_HINT', 'READ_FROM_START'].includes(command))) {
+    } else if (!done && (!run || ['NEXT_QUESTION', 'GIVE_HINT', 'READ_LESSON', 'READ_FROM_START', 'REPEAT_POINT'].includes(command))) {
       tell('That does not work on this screen. Say help to hear what you can say.')
     }
   }
@@ -465,12 +578,6 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
             {message}
           </p>
         </div>
-        {voice.isEchoGated && (
-          <span className="echo-gate-badge" title="Microphone muted during computer speaker output">
-            <Shield size={13} aria-hidden="true" />
-            <span>Echo Guard</span>
-          </span>
-        )}
         {voice.result?.interpretation.source && (
           <span
             className="curriculum-source-badge"

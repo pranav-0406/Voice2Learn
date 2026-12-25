@@ -38,13 +38,3 @@ test('a corrected subject opens only the last one', async ({ page }) => {
   await learner.say('go to science, no, maths')
   await expect(page).toHaveURL(/\/concept\/math/)
 })
-
-test('a request that is not built yet says so and changes nothing', async ({ page }) => {
-  const learner = new VoiceLearner(page)
-  await learner.start()
-  const address = page.url()
-  await learner.say('scroll down')
-  expect((await learner.spoken()).at(-1)).toContain('cannot do it yet')
-  expect(page.url()).toBe(address)
-  expect(learner.agentCalls).toHaveLength(0)
-})

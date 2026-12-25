@@ -21,7 +21,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { VocabularyModal } from './VocabularyModal'
-import type { ConceptLesson, ConceptNavRef, NarrationState } from '../../types'
+import type { ConceptLesson, ConceptNavRef } from '../../types'
 
 // ── Vocabulary extraction ─────────────────────────────────────────────────────
 // Simple heuristic: highlight any word that appears in parenthetical
@@ -87,15 +87,14 @@ function RichText({
 
 interface ConceptCardProps {
   concept: ConceptLesson
-  narrationState: NarrationState
-  activePointIndex: number
+  /** The part being read aloud: 0 is the summary, then the key points. Null when nothing is read. */
+  readingPart: number | null
   onNavigate: (conceptId: string) => void
 }
 
 export function ConceptCard({
   concept,
-  narrationState,
-  activePointIndex,
+  readingPart,
   onNavigate,
 }: ConceptCardProps) {
   const [openVocab, setOpenVocab] = useState<{ term: string; definition: string } | null>(null)
@@ -151,7 +150,7 @@ export function ConceptCard({
 
       {/* ── Summary ──────────────────────────────────────────────────── */}
       <div
-        className={`concept-card__summary ${narrationState === 'speaking' && activePointIndex === -1 ? 'concept-card__summary--active' : ''}`}
+        className={`concept-card__summary ${readingPart === 0 ? 'concept-card__summary--active' : ''}`}
         aria-live="polite"
       >
         <Sparkles size={18} className="concept-card__summary-icon" aria-hidden="true" />
@@ -171,7 +170,7 @@ export function ConceptCard({
             {concept.key_points.map((point, i) => (
               <motion.li
                 key={i}
-                className={`concept-card__point ${narrationState === 'speaking' && activePointIndex === i ? 'concept-card__point--active' : ''}`}
+                className={`concept-card__point ${readingPart === i + 1 ? 'concept-card__point--active' : ''}`}
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: i * 0.06 }}

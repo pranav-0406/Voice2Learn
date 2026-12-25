@@ -14,7 +14,9 @@ import {
   PageError,
 } from '../components/ui'
 import { getLesson } from '../api'
-import { speakText, speechSupported } from '../speech'
+import { AudioNarrationBar } from '../components/learning/AudioNarrationBar'
+import { speechSupported } from '../speech'
+import { narrator } from '../voice/reading'
 import type { Lesson } from '../types'
 import { useLoadRetry } from '../voice/retry'
 
@@ -55,29 +57,16 @@ export function LessonView() {
 
   useEffect(() => {
     if (!lesson) return
-    const narration = [
-      lesson.content.summary,
-      ...(lesson.content.key_points || []),
-    ]
-      .filter(Boolean)
-      .join('. ')
-
     window.dispatchEvent(
       new CustomEvent('voice-context', {
         detail: { lesson_topic: lesson.topic },
       })
     )
 
-    const handler = (event: Event) => {
-      const action = (event as CustomEvent<{ action: string }>).detail.action
-      if (action === 'READ_LESSON' || action === 'REPEAT') {
-        event.preventDefault()
-        speakText(narration)
-      }
-    }
-
-    window.addEventListener('voice-command', handler)
-    return () => window.removeEventListener('voice-command', handler)
+    return narrator.open({
+      title: lesson.title,
+      paragraphs: [lesson.content.summary ?? '', ...(lesson.content.key_points ?? [])],
+    })
   }, [lesson])
 
   if (error) return <PageError message={error} onRetry={retry} />
@@ -94,12 +83,6 @@ export function LessonView() {
   }
 
   const { content } = lesson
-  const narration = [
-    content.summary,
-    ...(content.key_points || []),
-  ]
-    .filter(Boolean)
-    .join('. ')
 
   return (
     <Page id="lesson-view">
@@ -111,7 +94,7 @@ export function LessonView() {
         <p>Read, listen, and learn each concept at your own pace in English.</p>
         <div className="action-row">
           <Button
-            onClick={() => speakText(narration)}
+            onClick={narrator.start}
             disabled={!speechSupported()}
             id="btn-listen-lesson"
           >
@@ -202,6 +185,8 @@ export function LessonView() {
           Ask with voice
         </Button>
       </Card>
+
+      <AudioNarrationBar />
     </Page>
   )
 }

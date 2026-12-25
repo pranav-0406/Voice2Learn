@@ -334,7 +334,7 @@ export const logoutStudent = () => {
 // M04 Concept-Lesson API
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type { ConceptLesson, ConceptNavRef, NarrationState } from './types'
+export type { ConceptLesson, ConceptNavRef } from './types'
 import type { ConceptLesson } from './types'
 
 export const fetchConceptLesson = (conceptId: string) =>
