@@ -291,7 +291,7 @@ export function QuizView({ learner }: QuizViewProps) {
 
     const handler = (event: Event) => {
       const detail = (
-        event as CustomEvent<{ action: string; text?: string; isRequest?: boolean }>
+        event as CustomEvent<{ action: string; text?: string; isRequest?: boolean; isReply?: boolean }>
       ).detail
       const action = detail?.action
       if (!action) return
@@ -310,8 +310,12 @@ export function QuizView({ learner }: QuizViewProps) {
         const reply = confirming ? yesOrNo(spoken) : null
         const index = reply === null ? matchQuizChoice(spoken, question.choices) : null
         if (reply === null && index === null && detail.isRequest) {
-          // "No, don't submit it" is answered by the voice bar. A later "yes" must not submit either.
-          setConfirming(false)
+          // "No, don't submit it" is answered by the voice bar. A later "yes" must not submit either,
+          // so the card stops asking. A question about something else leaves it waiting.
+          if (detail.isReply) {
+            setConfirming(false)
+            note('')
+          }
           return
         }
         event.preventDefault()

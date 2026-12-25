@@ -37,15 +37,24 @@ for (const reply of ['no', 'cancel', "don't submit my answer"]) {
   test(`"${reply}" does not submit, and a later "yes" does nothing`, async ({ page }) => {
     const learner = await chooseAndSubmit(page)
     await learner.say(reply)
-    if (reply !== "don't submit my answer") {
-      await expect(page.locator('#btn-quiz-change-answer')).toHaveCount(0)
-      await learner.say('yes')
-    }
+    await expect(page.locator('#btn-quiz-change-answer')).toHaveCount(0)
+    await expect(note(page)).not.toContainText('Say yes')
+    await learner.say('yes')
     await page.waitForTimeout(300)
     expect(learner.answerPosts).toHaveLength(0)
     await expect(learner.option('B')).toHaveAttribute('aria-pressed', 'true')
   })
 }
+
+test('a question about something else leaves the confirmation waiting', async ({ page }) => {
+  const learner = await chooseAndSubmit(page)
+  await learner.say('what is evaporation?')
+  await expect.poll(async () => (await learner.spoken()).at(-1)).not.toContain('Say yes to submit')
+  expect(learner.answerPosts).toHaveLength(0)
+  await expect(note(page)).toContainText('Say yes to submit it')
+  await learner.say('yes')
+  await expect.poll(() => learner.attempts()).toBe(1)
+})
 
 test('choosing another option starts the confirmation again', async ({ page }) => {
   const learner = await chooseAndSubmit(page)

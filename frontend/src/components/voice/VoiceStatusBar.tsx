@@ -334,6 +334,7 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
               action: 'ANSWER_TEXT',
               text: transcript,
               isRequest: isLessonQuestion || isReply || isNavigationRequest(transcript),
+              isReply,
             },
           })
         )
