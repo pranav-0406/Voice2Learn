@@ -1,10 +1,11 @@
 # Handoff
 
-Updated 25 December 2026, part-way through Sprint 3D. The work is on the local branch `feat/voice-interaction-and-quiz-engine`, started from the Sprint 3C commit `faf76da`. It is not pushed. Application work continues one scoped sprint at a time. Research, recordings and testing with people are paused, and the application work does not wait for them.
+Updated 25 December 2026, at the end of Sprint 3D. The work is on the local branch `feat/voice-interaction-and-quiz-engine`, started from the Sprint 3C commit `faf76da`. It is not pushed. Sprint 3E continues on its own local branch. Research, recordings and testing with people are paused, and the application work does not wait for them.
 
 | Read this | For |
 |---|---|
-| `docs/SPRINT_3C.md` | Lost quiz results and two tabs, latest test results and limits |
+| `docs/SPRINT_3D.md` | Option order, spoken commands, scrolling and reading, latest test results and limits |
+| `docs/SPRINT_3C.md` | Lost quiz results and two tabs |
 | `docs/SPRINT_3B.md` | Voice messages on phones, "try again" and gaps |
 | `docs/SPRINT_3A.md` | Voice navigation and route checks |
 | `docs/SPRINT_2_5_REVIEW.md` | What Sprint 2.5 fixed, measurements, limits, questions for Codex |
@@ -12,36 +13,17 @@ Updated 25 December 2026, part-way through Sprint 3D. The work is on the local b
 | `docs/SPEECH_EVALUATION.md` | How speech timing works, and Sprint 2 measurements |
 | `docs/VOICE2LEARN_REVIEW.md` | Sprint 1 findings |
 
-## Sprint 3D: done and not done
-
-| Part | State |
-|---|---|
-| Quiz option order (`app/quiz/option_order.py`, `grading.py`) | Done, commit `4a7136a`. Always answering B was right for 35 of 77 questions (45.5%). Over 77,000 synthetic presentations each fixed letter is now right 22.7% to 26.4% of the time (`python -m app.tools.option_order_report`) |
-| Command rules (`app/voice/intents.py`, `interpreter.py`) | Done. See the scores below |
-| Voice scrolling | Not built. The wording is understood, and the app says it cannot do it yet |
-| Pause, resume, speed, sentence and paragraph controls | Not built. Same reply |
-| Barge-in, screen-width and accessibility checks, broken-copy tests of the command rules, `docs/SPRINT_3D.md` | Not started |
-
-**Command scores, wording only, no speech recognition.** An independent tester wrote 200 cases without seeing the code (`backend/tests/spoken_command_cases.json`). The Sprint 3C rules got 93 (46.5%) with 2 harmful actions. The first version of the new rules got 122 (61%) with 1 harmful action. After tuning, a second unseen set of 150 cases (`spoken_command_cases_2.json`) gave 114 (76%) with 1 harmful action, where the Sprint 3C rules got 63 (42%). That 76% is the fair estimate for new wording. Short requests did well (45 of 50) and long, indirect ones did not (10 of 30). After tuning on both sets the rules get 189 of 200 and 142 of 150 with no harmful action, which only shows that they have not gone backwards.
-
-To continue:
-
-1. **Scrolling.** Add `frontend/src/voice/scroll.ts`: use the open dialog or else `main`, find the scrollable element, move by a share of the visible height, respect reduced motion, and never click or move focus. Then remove those ids from `NOT_BUILT_YET` in `intents.py`.
-2. **Narration.** Add one module that owns the reading state, split into sentences. Pause remembers the sentence and resume reads it again. Today the microphone never opens between the parts of a lesson, so a learner cannot say "pause" during a reading. A short listening gap after each paragraph is the safe fix. Barge-in stays off by default.
-3. `ConceptViewer.tsx` never updates `narrationState`, so the highlight on `ConceptCard` does not work. The narration module should drive it.
-4. `VoiceProvider.tsx`, `VoiceStateMachine.ts`, `useVoiceController.ts` and `AudioCapture.ts` in `frontend/src/voice` are not used by the app.
-
-## State at the end of Sprint 3C
+## State at the end of Sprint 3D
 
 | Check | Result |
 |---|---|
-| Backend tests, temporary database | 350 passed (Sprint 3C) |
-| Browser tests, scripted transcripts | 310 passed (Sprint 3C) |
-| Browser tests, local Whisper and synthetic voices | 4 passed |
+| Backend tests, temporary database | 604 passed |
+| Browser tests, scripted transcripts | 367 passed, 4 skipped, 1 failed. The failure was a real fault and is fixed in `5c53096`. The 331 tests that use the quiz were run again after the fix: 327 passed, 4 skipped |
 | Lint, type check, production build | passed |
-| Sprint 2.5 benchmark, 88 spoken steps | Sprint 2: 74 correct, 4 wrong actions. Sprint 2.5: 82 correct, 0 wrong actions |
+| Wording of commands, no speech recognition | 76% right on 150 unseen sentences, 1 harmful action. Tuned afterwards, so these sentences are now regression tests |
+| Quiz option order | Always answering B was right for 45.5% of the questions. Each fixed letter is now right 22.7% to 26.4% of the time |
 
-Not tested: a physical microphone or speakers, children, Indian English, people who stutter, or a classroom.
+Not tested: a physical microphone or speakers, children, Indian English accents, people who stutter, or a classroom.
 
 ## Next step
 
@@ -159,7 +141,7 @@ Reset a forgotten PIN, from `backend`:
 - Speech near the learner while the microphone waits joins the utterance and usually causes a repeat.
 - A bystander can say "submit answer" and then "yes". Confirmation lowers this risk and does not remove it.
 - Beside a strong fan the loudness detector may never hear silence. The app then answers after about 6.5 s of sound plus transcription.
-- Speech cannot interrupt narration, and the microphone needs a click after a stop or reload.
+- Speech can interrupt a reading only in the pause after each paragraph, and the microphone needs a click after a stop or reload.
 - A nickname can be locked for up to 15 minutes by someone entering wrong PINs on purpose. Registration shows whether a nickname is taken.
 - A 4-digit PIN protects against casual misuse only. Use HTTPS if the app is ever served beyond one computer.
 - Open from Sprint 1: contrast, explanations for the 77 questions.
@@ -168,11 +150,11 @@ Reset a forgotten PIN, from `backend`:
 
 Counted from the 77 seeded questions in a temporary database.
 
-- **Answer positions are biased.** The correct answer is A 7 times, B 35, C 34 and D once. Always choosing B scores 45%, and never choosing D costs almost nothing. By subject, A/B/C/D: English 0/7/4/0, Mathematics 1/12/5/0, Science 6/7/11/0, Social Science 0/9/14/1.
+- **Answer positions are biased as written.** The correct answer is A 7 times, B 35, C 34 and D once. Since Sprint 3D every learner gets another order, except for options such as "all of the above".
 - **Answer length may also give answers away.** The correct choice is the single longest in 29 of 77 questions.
 - **No explanations or hints.** The `explanation` and `hint` columns are empty for all 77 questions, so a wrong answer teaches nothing.
 - **Effect:** ability ratings and progress can rise through guessing, so they should not be used as evidence of learning.
-- **Fix with care:** seeds use `INSERT OR IGNORE`, so corrected questions do not reach existing databases. Choices need reordering with their keys, checked by a test, and explanations need an educator's review.
+- **Fix with care:** seeds use `INSERT OR IGNORE`, so corrected questions do not reach existing databases. Explanations need an educator's review.
 
 ## For Codex to review
 

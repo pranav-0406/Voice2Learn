@@ -294,6 +294,32 @@ test('the reading bar never hides what was asked for', async ({ page }) => {
   expect(clear.filter(place => place.startsWith('covered'))).toEqual([])
 })
 
+test('a control that gets the focus is not behind the reading bar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = '150%')))
+  await new VoiceLearner(page).start(LESSON)
+  await expect(page.locator('.narration-bar')).toBeVisible()
+  const behind = await page.evaluate(() => {
+    const bar = document.querySelector('.narration-bar')!
+    const top = (element: Element) => element.getBoundingClientRect().top
+    const isBehind = (control: HTMLElement) => control.getBoundingClientRect().bottom > top(bar) + 1
+    let covered = 0
+    const stayedThere = [...document.querySelectorAll<HTMLElement>('#main-content :is(a[href], button:not(:disabled))')]
+      .filter(control => !bar.contains(control) && control.offsetParent)
+      .filter(control => {
+        // Puts the control under the bar, where it is on the screen but cannot be seen.
+        window.scrollBy({ top: top(control) - top(bar) - 2, behavior: 'instant' })
+        if (!isBehind(control)) return false
+        covered += 1
+        control.focus()
+        return isBehind(control)
+      })
+    return { covered, stayedThere: stayedThere.map(control => control.textContent) }
+  })
+  expect(behind.covered).toBeGreaterThan(0)
+  expect(behind.stayedThere).toEqual([])
+})
+
 for (const [width, height] of [[390, 844], [768, 1024], [1366, 768]]) {
   test(`focus on the controls of the bars does not move the page (${width} px)`, async ({ page }) => {
     await page.setViewportSize({ width, height })

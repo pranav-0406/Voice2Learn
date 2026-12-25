@@ -179,8 +179,15 @@ test('a voice that starts and never ends gives the microphone back', async ({ pa
       setTimeout(() => utterance.onstart?.(new Event('start') as SpeechSynthesisEvent), 0)
     }
   })
+  const started = page.evaluate(
+    () =>
+      new Promise<void>(resolve =>
+        window.addEventListener('tts-speaking-change', () => resolve(), { once: true })
+      )
+  )
   await main(page).click()
-  await expect(main(page)).toHaveText('Pause')
+  // Without this the clock can jump before the voice starts, which is another failure.
+  await started
   await page.clock.fastForward(120_000)
   await expect(label(page)).toHaveText('Could not read aloud')
   await expect(page.locator('.voice-status-text')).toHaveText(/^Listening/)
