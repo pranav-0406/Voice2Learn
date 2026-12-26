@@ -145,6 +145,8 @@ export function SubjectExplorer({ onSelectLesson }: SubjectExplorerProps) {
               id={`tab-subject-${subj.id}`}
               className={`subject-pill-tab ${isSelected ? 'active' : ''}`}
               onClick={() => selectSubject(subj.id)}
+              // The browser leaves a tab half outside the row when some of it already shows.
+              onFocus={event => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
               style={
                 isSelected
                   ? {
