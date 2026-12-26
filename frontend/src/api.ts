@@ -114,7 +114,7 @@ export const getNextQuestion = (
   })
   if (conceptId) params.append('concept_id', conceptId)
   if (chapterId) params.append('chapter_id', chapterId)
-  return request<{ question: Question | null; message: string }>(`/api/quiz/next?${params.toString()}`)
+  return request<{ question: Question | null; message: string; on_topic?: boolean }>(`/api/quiz/next?${params.toString()}`)
 }
 
 /** A quiz reply that takes longer than this is treated as lost. */
@@ -193,6 +193,13 @@ export async function saveActivePosition(
     body: JSON.stringify({ learner_id, subject_id, chapter_id, concept_id }),
   })
 }
+/** Remembers which full lesson is open. It does not count as progress. */
+export async function saveLessonPosition(learner_id: string, lesson_id: string) {
+  return request<LearnerPositionResponse>('/api/progress/position', {
+    method: 'POST',
+    body: JSON.stringify({ learner_id, lesson_id }),
+  })
+}
 export async function getActivePosition(learner_id: string, subject_id?: string) {
   const query = subject_id ? `?subject_id=${encodeURIComponent(subject_id)}` : ''
   return request<LearnerPositionResponse | null>(`/api/progress/${encodeURIComponent(learner_id)}/position${query}`)
@@ -237,6 +244,8 @@ export interface AgentRunContext {
   dom_summary?: string | null
   interactive_elements?: Array<Record<string, unknown>>
   active_position?: Record<string, unknown> | null
+  /** The ids that the last reply offered, while the learner is choosing between them. */
+  choosing?: string[]
 }
 
 export interface AgentAction {
@@ -263,6 +272,7 @@ export interface AgentRunResponse {
   steps: AgentStep[]
   final_message: string
   target_url?: string | null
+  choices?: string[]
   total_steps: number
 }
 

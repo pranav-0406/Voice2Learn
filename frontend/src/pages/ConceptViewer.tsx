@@ -31,9 +31,9 @@ import { Page, PageError } from '../components/ui'
 import { ConceptCard } from '../components/learning/ConceptCard'
 import { ChapterContents } from '../components/learning/ChapterContents'
 import { AudioNarrationBar } from '../components/learning/AudioNarrationBar'
-import { fetchChapterDetail, fetchConceptLesson, fetchTermChapters, saveActivePosition } from '../api'
+import { fetchConceptLesson, saveActivePosition } from '../api'
 import { announce } from '../speech'
-import { goBack } from '../voice/navigation'
+import { chapterBeside, goBack } from '../voice/navigation'
 import { narrator, useNarration } from '../voice/reading'
 import { useLoadRetry } from '../voice/retry'
 import type { ConceptLesson } from '../types'
@@ -118,28 +118,18 @@ export function ConceptViewer() {
     navigate(`/concept/${encodeURIComponent(id)}`)
   }, [conceptId, navigate])
 
-  // The nearest chapter that has a lesson. Some chapters have none yet.
   const openChapter = useCallback(async (from: ConceptLesson, step: 1 | -1) => {
     const thisVisit = visit.current
-    const direction = step === 1 ? 'next' : 'previous'
-    let reply = `There is no ${direction} chapter with a lesson in ${from.subject_name}.`
-    try {
-      const chapters = await fetchTermChapters(from.subject_id, from.term)
-      const [nearest] = chapters
-        .filter(chapter => chapter.concept_count > 0 && (chapter.chapter_number - from.chapter_number) * step > 0)
-        .sort((a, b) => (a.chapter_number - b.chapter_number) * step)
-      const first = nearest && (await fetchChapterDetail(nearest.id)).concepts[0]
-      if (thisVisit !== visit.current) return
-      if (first) {
-        navigateToConcept(first.id)
-        return
-      }
-    } catch {
-      if (thisVisit !== visit.current) return
-      reply = `I could not open the ${direction} chapter. Say ${direction} chapter to ask again.`
+    const found = await chapterBeside(from, step)
+    if (thisVisit !== visit.current) return
+    if ('reply' in found) {
+      announce(found.reply)
+      return
     }
-    announce(reply)
-  }, [navigateToConcept])
+    narrator.stop()
+    setCompletedIds(prev => new Set(prev).add(from.id))
+    navigate(found.path)
+  }, [navigate])
 
   // Voice command router for this screen
   useEffect(() => {

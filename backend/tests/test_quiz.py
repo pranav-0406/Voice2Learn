@@ -143,6 +143,7 @@ def test_empty_question_pool_returns_a_graceful_response(client) -> None:
     assert response.json() == {
         "question": None,
         "message": "No unanswered questions remain for this subject",
+        "on_topic": True,
     }
 
 

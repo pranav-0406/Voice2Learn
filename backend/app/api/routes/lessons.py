@@ -15,4 +15,4 @@ def get_lesson(lesson_id: str, database: Database = Depends(get_database)) -> Le
     lesson = database.get_lesson(lesson_id)
     if lesson is None:
         raise HTTPException(status_code=404, detail="Lesson not found")
-    return LessonResponse.model_validate(lesson)
+    return LessonResponse.model_validate({**(database.chapter_of_lesson(str(lesson["id"])) or {}), **lesson})

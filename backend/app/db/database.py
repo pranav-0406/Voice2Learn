@@ -10,7 +10,13 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from app.db.curriculum_seed import CURRICULUM_CHAPTERS, CURRICULUM_CONCEPTS, CURRICULUM_SUBJECTS
+from app.db.curriculum_seed import (
+    CURRICULUM_CHAPTERS,
+    CURRICULUM_CONCEPTS,
+    CURRICULUM_SUBJECTS,
+    FULL_LESSON_OF,
+    RENAMED_LESSONS,
+)
 from app.db.seed import ALL_LESSONS, ALL_QUESTIONS
 from app.quiz.grading import accepted_by, options_of, right_option, same_answer
 from app.quiz.option_order import presented_order
@@ -142,6 +148,13 @@ class Database:
                     subject_id TEXT NOT NULL,
                     chapter_id TEXT NOT NULL,
                     concept_id TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (learner_id, subject_id)
+                );
+                CREATE TABLE IF NOT EXISTS learner_lesson_position (
+                    learner_id TEXT NOT NULL,
+                    subject_id TEXT NOT NULL,
+                    lesson_id TEXT NOT NULL,
                     updated_at TEXT NOT NULL,
                     PRIMARY KEY (learner_id, subject_id)
                 );
@@ -450,6 +463,7 @@ class Database:
                 """,
                 (subject_id, term),
             ).fetchall()
+            links = self._full_lessons(connection)
         return [
             {
                 "id": row["id"],
@@ -459,7 +473,7 @@ class Database:
                 "title": row["title"],
                 "description": row["description"],
                 "textbook_pages": row["textbook_pages"],
-                "lesson_id": row["lesson_id"],
+                "lesson_id": _full_lesson(row, links),
                 "concept_count": row["concept_count"],
             }
             for row in rows
@@ -486,6 +500,7 @@ class Database:
                 """,
                 (chapter_id,),
             ).fetchall()
+            links = self._full_lessons(connection)
         return {
             "id": row["id"],
             "subject_id": row["subject_id"],
@@ -494,7 +509,7 @@ class Database:
             "title": row["title"],
             "description": row["description"],
             "textbook_pages": row["textbook_pages"],
-            "lesson_id": row["lesson_id"],
+            "lesson_id": _full_lesson(row, links),
             "concepts": [
                 {
                     "id": c["id"],
@@ -644,7 +659,36 @@ class Database:
         except sqlite3.Error:
             return False
 
+    @staticmethod
+    def _full_lessons(connection: sqlite3.Connection) -> dict[str, str]:
+        """The subject of every full lesson."""
+        return {row["id"]: row["subject_id"] for row in connection.execute("SELECT id, subject_id FROM lessons")}
+
+    def chapter_of_lesson(self, lesson_id: str) -> dict[str, object] | None:
+        """The chapter that a full lesson belongs to. A link from another subject does not count."""
+        with self.connection() as connection:
+            links = self._full_lessons(connection)
+            rows = connection.execute(
+                """
+                SELECT c.id, c.subject_id, c.title, c.chapter_number, c.term, c.lesson_id, s.name AS subject_name
+                FROM curriculum_chapters c JOIN curriculum_subjects s ON s.id = c.subject_id
+                ORDER BY c.term, c.chapter_number
+                """
+            ).fetchall()
+        for row in rows:
+            if _full_lesson(row, links) == lesson_id:
+                return {
+                    "chapter_id": row["id"],
+                    "subject_id": row["subject_id"],
+                    "subject_name": row["subject_name"],
+                    "chapter_title": row["title"],
+                    "chapter_number": row["chapter_number"],
+                    "term": row["term"],
+                }
+        return None
+
     def get_lesson(self, lesson_id: str) -> dict[str, object] | None:
+        lesson_id = RENAMED_LESSONS.get(lesson_id, lesson_id)
         with self.connection() as connection:
             row = connection.execute(
                 "SELECT id, subject_name, topic, title, content_json FROM lessons WHERE id = ?", (lesson_id,)
@@ -777,6 +821,12 @@ class Database:
             "choices": presented_order(learner_id, question["id"], question["prompt"], options),
             "hint": question["hint"],
         }
+
+    def question_is_about(self, question_id: str, lesson_or_concept_id: str) -> bool:
+        with self.connection() as connection:
+            return connection.execute(
+                "SELECT 1 FROM questions WHERE id = ? AND ? IN (lesson_id, concept_id)", (question_id, lesson_or_concept_id)
+            ).fetchone() is not None
 
     def subject_has_questions(self, subject_id: str) -> bool:
         with self.connection() as connection:
@@ -934,7 +984,39 @@ class Database:
             "updated_at": ts,
         }
 
+    def save_lesson_position(self, learner_id: str, subject_id: str, lesson_id: str, updated_at: str | None = None) -> None:
+        """Remember the full lesson that is open. This is not progress: nothing counts as learned."""
+        from datetime import datetime, timezone
+
+        with self.connection() as connection:
+            connection.execute(
+                """
+                INSERT INTO learner_lesson_position (learner_id, subject_id, lesson_id, updated_at) VALUES (?, ?, ?, ?)
+                ON CONFLICT (learner_id, subject_id) DO UPDATE SET
+                    lesson_id = excluded.lesson_id, updated_at = excluded.updated_at
+                """,
+                (learner_id, subject_id, lesson_id, updated_at or datetime.now(timezone.utc).isoformat()),
+            )
+
     def get_active_position(self, learner_id: str, subject_id: str | None = None) -> dict[str, object] | None:
+        """The summary or the full lesson that the learner opened last."""
+        summary = self._summary_position(learner_id, subject_id)
+        with self.connection() as connection:
+            row = connection.execute(
+                """
+                SELECT p.learner_id, p.subject_id, p.lesson_id, p.updated_at, l.title AS lesson_title
+                FROM learner_lesson_position p JOIN lessons l ON l.id = p.lesson_id
+                WHERE p.learner_id = ? AND (? IS NULL OR p.subject_id = ?)
+                ORDER BY p.updated_at DESC LIMIT 1
+                """,
+                (learner_id, subject_id, subject_id),
+            ).fetchone()
+        if not row or (summary and str(summary["updated_at"]) >= row["updated_at"]):
+            return summary
+        chapter = self.chapter_of_lesson(row["lesson_id"])
+        return {**chapter, **dict(row), "concept_id": None} if chapter else summary
+
+    def _summary_position(self, learner_id: str, subject_id: str | None = None) -> dict[str, object] | None:
         """Retrieve the learner's last visited position for a subject or overall."""
         with self.connection() as connection:
             if subject_id:
@@ -971,6 +1053,14 @@ class Database:
         if not row:
             return None
         return dict(row)
+
+
+def _full_lesson(chapter: sqlite3.Row, lessons: dict[str, str]) -> str | None:
+    """The stored link if it is right, or else the known one. Never a lesson of another subject."""
+    for lesson_id in (chapter["lesson_id"], FULL_LESSON_OF.get(chapter["id"])):
+        if lesson_id and lessons.get(lesson_id) == chapter["subject_id"]:
+            return str(lesson_id)
+    return None
 
 
 def _raise_difficulty(difficulty: str) -> str:

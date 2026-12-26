@@ -157,10 +157,10 @@ def test_unclear_requests_ask_and_go_nowhere(ask, text, words):
     assert words in reply.final_message
 
 
-def test_a_chapter_without_a_lesson_is_not_announced_as_opened(ask):
+def test_a_chapter_with_only_a_full_lesson_opens_that_and_says_so(ask):
     reply = ask("open science unit 5")
-    assert reply.target_url == "/dashboard?subject=science"
-    assert "no lesson yet" in reply.final_message and "opened" not in reply.final_message
+    assert reply.target_url == "/lesson/science-world-of-animals"
+    assert "only the full lesson" in reply.final_message
 
 
 def test_resolver_accepts_every_subject_id(database):

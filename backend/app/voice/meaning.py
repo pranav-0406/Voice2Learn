@@ -1124,7 +1124,66 @@ def _answer_to(scene: Scene, heard: str, said: _Said, option: int | None) -> Int
 _NOT_UNDERSTOOD = Interpretation("unknown", 0.3)
 
 
+_FULL = r"(?:full|long|longer|complete|detailed|entire) (?:lesson|1|one|version|chapter|unit)"
+_SHORT = r"(?:short|shorter|brief) (?:lesson|1|one|version)|summary(?: (?:lesson|version))?"
+_BEFORE_LENGTH = (
+    r"(?:(?:ok|okay|yes|no|sorry|now|please|hey|actually|then|so|um|uh|but|and|can|could|you|i|i'm|i'd|we|want|need|would|like|mean|meant|to|for"
+    r"|let|us|let's|open|show|start|give|get|bring|find|go|take|me|see|learn|study|do|the|a|an|that|this|my|instead|not the (?:short|summary)(?: (?:1|one|lesson))?) )*"
+)
+_ABOUT_WORDS = r"(?:on|about|of|for|in|from|called)"
+_LENGTH_FIRST = re.compile(
+    rf"{_BEFORE_LENGTH}(?:(?P<full>{_FULL})|(?P<short>{_SHORT}))(?: (?:please|now|instead|then))*(?: (?:{_ABOUT_WORDS} )?(?:the )?(?P<rest>.+?))?(?: (?:please|now|instead))*"
+)
+_LENGTH_LAST = re.compile(rf"{_BEFORE_LENGTH}(?:read (?:the )?)?(?P<rest>(?:\w+ ){{1,6}}?)(?:(?P<full>{_FULL})|(?P<short>{_SHORT}))(?P<number> (?:chapter|unit) \w+)?(?: please| now)*")
+_READ_LENGTH = re.compile(rf"(?:please |can you |could you )*read (?:out |me )?(?:the )?(?P<full>{_FULL}) {_ABOUT_WORDS} (?:the )?(?P<rest>.+)")
+# "The full lesson on plants is hard" tells something.
+_NOT_A_NAME = re.compile(
+    r"\b(?:is|are|was|were|has|have|had|will|not|don't|didn't|no|never|because|if|but|then|or|when|why|how|he|she|they|you|i|we|said|says|told|tomorrow|yesterday|already|finished)\b"
+)
+
+
+def _length_wanted(text: str, scene: Scene) -> Interpretation | None:
+    """ "Full lesson on plants" as "full lesson science chapter 4 about plants".
+
+    The chapter is worked out by the same rules as in "open plants". Where they find none, the words
+    of the learner go on, and the curriculum decides whether they name one lesson, several or none.
+    """
+    plain = " ".join(re.sub(r"[^\w' ]", " ", normalise(text)).split())
+    match = _LENGTH_FIRST.fullmatch(plain) or _READ_LENGTH.fullmatch(plain) or _LENGTH_LAST.fullmatch(plain)
+    if not match:
+        return None
+    if scene.question_open and re.search(r"\b(?:1|one)\b", match["full"] or match.groupdict().get("short") or ""):
+        return None  # "The long one" describes an option.
+    rest = f"{(match['rest'] or '').strip()}{match.groupdict().get('number') or ''}"
+    titled = any(rest == re.sub(r"^the ", "", normalise(topic.title)) for topic in scene.topics)  # "What is history".
+    if not titled and re.search(r"\b(?:is|are|was|were)\b", rest):
+        return _NOT_UNDERSTOOD
+    if not titled and _NOT_A_NAME.search(rest) or len(rest.split()) > 8:
+        return None
+    if "short" in match.groupdict() and match["short"]:
+        # A summary is what "open plants" opens, so only the bare words need a meaning here.
+        return None if rest else Interpretation("unknown", 0.85, request="short lesson")
+    if not rest:
+        return Interpretation("unknown", 0.85, request="full lesson")
+    place = _interpret(f"open {rest}", scene).request or ""
+    branch = re.search(r"\b(?:history|geography|civics)\b", rest)
+    if re.search(r" chapter \d+$", f" {place}"):
+        # The exact rules read "chapter 4" from the words, and may leave them as they are.
+        return Interpretation("unknown", 0.85, request=f"full lesson {place.removeprefix('open ')} about {rest}")
+    subject = next((name for name, names in _SUBJECTS.items() if re.fullmatch(rf"(?:{names})(?: lessons?)?", rest)), None)
+    if subject:
+        return Interpretation("unknown", 0.85, request=f"full lesson {branch[0] if branch else SUBJECT_NAMES[subject]}")
+    return Interpretation("unknown", 0.8, request=f"full lesson about {rest}")
+
+
 def interpret(text: str, scene: Scene) -> Interpretation:
+    """What the learner asks for, given what is on the screen."""
+    if scene.asked is None and (wanted := _length_wanted(text, scene)):
+        return wanted
+    return _interpret(text, scene)
+
+
+def _interpret(text: str, scene: Scene) -> Interpretation:
     """The exact rules first, and then the meaning of the parts."""
     exact = interpret_text(text, scene.screen == "quiz")
     if exact.command and re.search(r"\bor\b", text, re.IGNORECASE) and (question := unclear_navigation(text)):

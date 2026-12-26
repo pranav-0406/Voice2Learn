@@ -35,6 +35,12 @@ def save_active_position(
 ) -> LearnerPositionResponse:
     """Save the learner's last visited curriculum concept/chapter position."""
     learner_id = require_own_record(payload.learner_id, student)
+    if payload.lesson_id:
+        chapter = database.chapter_of_lesson(payload.lesson_id)
+        if not chapter:
+            raise HTTPException(status_code=404, detail="Lesson not found")
+        database.save_lesson_position(learner_id, str(chapter["subject_id"]), payload.lesson_id)
+        return LearnerPositionResponse(**(database.get_active_position(learner_id, str(chapter["subject_id"])) or {}))
     saved = database.save_active_position(
         learner_id=learner_id,
         subject_id=payload.subject_id,

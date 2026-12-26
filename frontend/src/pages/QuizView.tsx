@@ -26,7 +26,7 @@ import { useLoadRetry } from '../voice/retry'
 import { QuestionCard } from '../components/quiz/QuestionCard'
 import { QuizFeedback } from '../components/quiz/QuizFeedback'
 import { findSavedAnswer, getAuthToken, getNextQuestion, newAttemptId, RequestError, submitAnswer } from '../api'
-import { showNote, speakText, speechSupported, stopSpeaking } from '../speech'
+import { announce, showNote, speakText, speechSupported, stopSpeaking } from '../speech'
 import { matchQuizChoice, optionLetter, questionSpeech, whyUnclear, yesOrNo, type UnclearAnswer } from '../voice/quizAnswer'
 import type { AnswerResult, Learner, Question } from '../types'
 
@@ -96,6 +96,9 @@ export function QuizView({ learner }: QuizViewProps) {
     showNote(text)
   }, [])
 
+  /** The learner has been told that the questions are no longer about the lesson they came from. */
+  const leftTopic = useRef(false)
+
   // Load next question
   const loadNext = useCallback(async () => {
     const thisRound = ++round.current
@@ -119,6 +122,10 @@ export function QuizView({ learner }: QuizViewProps) {
       )
       if (thisRound !== round.current) return false
       setQuestion(response.question)
+      if (response.on_topic === false && !leftTopic.current) {
+        leftTopic.current = true
+        announce('There are no more questions on this lesson, so this one is about the whole subject.')
+      } else if (response.on_topic) leftTopic.current = false
       setPhase(response.question ? 'question' : 'finished')
       return response.question !== null
     } catch (cause) {

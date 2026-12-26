@@ -41,7 +41,8 @@ def get_next_question(
     )
     if question is None:
         return QuizNextResponse(question=None, message="No unanswered questions remain for this subject")
-    return QuizNextResponse(question=question, message="Question ready")
+    on_topic = not concept_id or database.question_is_about(str(question["id"]), concept_id)
+    return QuizNextResponse(question=question, message="Question ready", on_topic=on_topic)
 
 
 @router.post("/quiz/answer", response_model=QuizAnswerResponse)

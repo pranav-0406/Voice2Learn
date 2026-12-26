@@ -88,7 +88,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Unit 2: Nature & When the Trees Walked",
         "description": "Prose: When the Trees Walked by Ruskin Bond, Poem: Trees by Joyce Kilmer, Grammar: Adjectives",
         "textbook_pages": "pp. 113-138",
-        "lesson_id": "english-trees-walked",
+        "lesson_id": "english-when-trees-walked",
     },
     {
         "id": "eng-term1-ch03",
@@ -98,7 +98,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Unit 3: World Cultures & Spices",
         "description": "Prose: A Visitor from Distant Lands, Poem: I Dream of Spices, Grammar: Prepositions & Conjunctions",
         "textbook_pages": "pp. 139-166",
-        "lesson_id": "english-spices-lands",
+        "lesson_id": "english-visitor-distant-lands",
     },
 
     # Mathematics (Term 1: 6 Chapters)
@@ -110,7 +110,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Chapter 1: Numbers",
         "description": "Large numbers, Indian & International systems, place values, BIDMAS order of operations, and whole number properties.",
         "textbook_pages": "pp. 1-28",
-        "lesson_id": "math-large-numbers",
+        "lesson_id": "maths-numbers",
     },
     {
         "id": "math-term1-ch02",
@@ -120,7 +120,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Chapter 2: Introduction to Algebra",
         "description": "Patterns in shapes and numbers, algebraic variables, expressions, and solving unknowns.",
         "textbook_pages": "pp. 29-46",
-        "lesson_id": "math-algebra-intro",
+        "lesson_id": "maths-algebra",
     },
     {
         "id": "math-term1-ch03",
@@ -130,7 +130,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Chapter 3: Ratio and Proportion",
         "description": "Ratio comparison, simplest form, proportions, product of extremes and means, and unitary method.",
         "textbook_pages": "pp. 47-68",
-        "lesson_id": "math-ratio-proportion",
+        "lesson_id": "maths-ratio-proportion",
     },
     {
         "id": "math-term1-ch04",
@@ -140,7 +140,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Chapter 4: Geometry",
         "description": "Lines, line segments, rays, parallel and perpendicular lines, angles classification, and collinear points.",
         "textbook_pages": "pp. 69-92",
-        "lesson_id": None,
+        "lesson_id": "maths-geometry",
     },
     {
         "id": "math-term1-ch05",
@@ -150,7 +150,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Chapter 5: Statistics",
         "description": "Data collection, tally marks, frequency distribution, pictographs, and bar graphs.",
         "textbook_pages": "pp. 93-114",
-        "lesson_id": None,
+        "lesson_id": "maths-statistics",
     },
     {
         "id": "math-term1-ch06",
@@ -160,7 +160,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Chapter 6: Information Processing",
         "description": "Systematic listing, tree diagrams, counting principles, and organizing combinations without omission.",
         "textbook_pages": "pp. 115-130",
-        "lesson_id": None,
+        "lesson_id": "maths-information-processing",
     },
 
     # Science (Term 1: 7 Units)
@@ -182,7 +182,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Unit 2: Force and Motion",
         "description": "Contact vs non-contact forces, types of motion (linear, circular, rotatory, oscillatory), and speed calculation.",
         "textbook_pages": "pp. 17-34",
-        "lesson_id": None,
+        "lesson_id": "science-force-motion",
     },
     {
         "id": "sci-term1-ch03",
@@ -202,7 +202,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Unit 4: The World of Plants",
         "description": "Plant morphology, root systems, shoot systems, leaf anatomy, photosynthesis, transpiration, and adaptations.",
         "textbook_pages": "pp. 55-74",
-        "lesson_id": "science-plant-world",
+        "lesson_id": "science-world-of-plants",
     },
     {
         "id": "sci-term1-ch05",
@@ -212,7 +212,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Unit 5: The World of Animals",
         "description": "Unicellular vs multicellular organisms, Amoeba, Paramecium, Euglena, and animal adaptations in fish, frogs, birds, and camels.",
         "textbook_pages": "pp. 75-92",
-        "lesson_id": None,
+        "lesson_id": "science-world-of-animals",
     },
     {
         "id": "sci-term1-ch06",
@@ -222,7 +222,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Unit 6: Health and Hygiene",
         "description": "Nutrients (carbs, fats, proteins, vitamins, minerals), deficiency diseases, balanced diet, and communicable infections.",
         "textbook_pages": "pp. 93-110",
-        "lesson_id": None,
+        "lesson_id": "science-health-hygiene",
     },
     {
         "id": "sci-term1-ch07",
@@ -232,7 +232,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Unit 7: Computer — An Introduction",
         "description": "History of computers, pioneer Charles Babbage, five generations of hardware, CPU components, and input/output devices.",
         "textbook_pages": "pp. 111-124",
-        "lesson_id": None,
+        "lesson_id": "science-computer-intro",
     },
 
     # Social Science (Term 1: 8 Units — 4 History, 2 Geography, 2 Civics)
@@ -254,7 +254,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "History Unit 2: Human Evolution",
         "description": "Stages of human evolution from Australopithecus to Homo sapiens, discovery of fire, invention of wheel, and cave rock art.",
         "textbook_pages": "pp. 135-146",
-        "lesson_id": None,
+        "lesson_id": "social-human-evolution",
     },
     {
         "id": "soc-term1-ch03",
@@ -274,7 +274,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "History Unit 4: Ancient Cities of Tamilagam",
         "description": "Sangam port city of Poompuhar, Pandya trade capital of Madurai (Naalangadi and Allangadi), and temple learning center Kanchi.",
         "textbook_pages": "pp. 165-178",
-        "lesson_id": None,
+        "lesson_id": "social-ancient-tamilagam",
     },
     {
         "id": "soc-term1-ch05",
@@ -294,7 +294,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Geography Unit 2: Land and Oceans",
         "description": "First order landforms (7 continents and 5 oceans), second order landforms (mountains, plateaus, plains), and third order landforms.",
         "textbook_pages": "pp. 199-216",
-        "lesson_id": None,
+        "lesson_id": "social-land-oceans",
     },
     {
         "id": "soc-term1-ch07",
@@ -304,7 +304,7 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
         "title": "Civics Unit 1: Understanding Diversity",
         "description": "Geographical, linguistic, religious, and cultural diversity in India, 8th schedule official languages, and unity in diversity.",
         "textbook_pages": "pp. 217-226",
-        "lesson_id": None,
+        "lesson_id": "social-understanding-diversity",
     },
     {
         "id": "soc-term1-ch08",
@@ -318,6 +318,22 @@ CURRICULUM_CHAPTERS: tuple[ChapterSeed, ...] = (
     },
 )
 
+
+# The full lesson of each chapter. Databases made earlier may hold an empty or wrong link.
+FULL_LESSON_OF: dict[str, str] = {
+    chapter["id"]: chapter["lesson_id"] for chapter in CURRICULUM_CHAPTERS if chapter["lesson_id"]
+}
+# Ids that earlier versions put in links and bookmarks. No lesson ever had them.
+RENAMED_LESSONS: dict[str, str] = {
+    "english-trees-walked": "english-when-trees-walked",
+    "english-spices-lands": "english-visitor-distant-lands",
+    "math-large-numbers": "maths-numbers",
+    "math-algebra-intro": "maths-algebra",
+    "math-ratio-proportion": "maths-ratio-proportion",
+    "science-plant-world": "science-world-of-plants",
+}
+# A poem and two grammar topics. The full lesson of their chapter is about something else.
+SUMMARY_ONLY_CONCEPTS: tuple[str, ...] = ("eng-ch01-c02", "eng-ch02-c02", "eng-ch03-c02")
 
 CURRICULUM_CONCEPTS: tuple[ConceptSeed, ...] = (
     # English Concepts

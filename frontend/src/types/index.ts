@@ -31,8 +31,10 @@ export interface Lesson {
   topic: string
   title: string
   content: LessonContent
-  term?: number
-  unit_number?: number
+  subject_id?: string | null
+  chapter_id?: string | null
+  chapter_number?: number | null
+  term?: number | null
 }
 
 export interface Question {
@@ -151,7 +153,10 @@ export interface LearnerPositionResponse {
   learner_id: string
   subject_id: string
   chapter_id: string
-  concept_id: string
+  /** Exactly one of these two says what was open: a summary or a full lesson. */
+  concept_id?: string | null
+  lesson_id?: string | null
+  lesson_title?: string | null
   updated_at: string
   chapter_title?: string | null
   chapter_number?: number | null

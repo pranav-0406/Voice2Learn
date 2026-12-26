@@ -13,12 +13,23 @@ import {
   Page,
   PageError,
 } from '../components/ui'
-import { getLesson } from '../api'
+import { getLesson, saveLessonPosition } from '../api'
 import { AudioNarrationBar } from '../components/learning/AudioNarrationBar'
-import { speechSupported } from '../speech'
+import { announce, speechSupported } from '../speech'
+import { currentLearnerId } from '../useVoice'
+import { chapterBeside } from '../voice/navigation'
 import { narrator } from '../voice/reading'
 import type { Lesson } from '../types'
 import { useLoadRetry } from '../voice/retry'
+
+/** Everything on the page, in the order in which it is shown. */
+const paragraphsOf = ({ summary, key_points, try_it, vocabulary, quiz_ready_facts }: Lesson['content']) => [
+  ...(summary ? [summary] : []),
+  ...(key_points ?? []),
+  ...(try_it ? [`Try it. ${try_it}`] : []),
+  ...Object.entries(vocabulary ?? {}).map(([term, meaning]) => `${term}: ${meaning}`),
+  ...(quiz_ready_facts?.length ? [`Remember this. ${quiz_ready_facts.join(' ')}`] : []),
+]
 
 export function LessonView() {
   const { id = 'science-measurements' } = useParams<{ id: string }>()
@@ -39,7 +50,12 @@ export function LessonView() {
     setError('')
     getLesson(id)
       .then(item => {
-        if (alive) setLesson(item)
+        if (!alive) return
+        setLesson(item)
+        // An old link may use an earlier name of this lesson.
+        if (item.id !== id) navigate(`/lesson/${encodeURIComponent(item.id)}`, { replace: true })
+        // Only the place is kept. Opening a lesson does not count as learning it.
+        saveLessonPosition(currentLearnerId(), item.id).catch(() => console.warn('Unable to save the learner position.'))
       })
       .catch(cause => {
         if (alive) setError(cause instanceof Error ? cause.message : 'Lesson not found.')
@@ -47,7 +63,7 @@ export function LessonView() {
     return () => {
       alive = false
     }
-  }, [attempt, id])
+  }, [attempt, id, navigate])
 
   const retry = useLoadRetry(
     () => setAttempt(count => count + 1),
@@ -65,9 +81,45 @@ export function LessonView() {
 
     return narrator.open({
       title: lesson.title,
-      paragraphs: [lesson.content.summary ?? '', ...(lesson.content.key_points ?? [])],
+      paragraphs: paragraphsOf(lesson.content),
     })
   }, [lesson])
+
+  const quizAddress = lesson?.subject_id
+    ? `/quiz?subject=${encodeURIComponent(lesson.subject_id)}&concept_id=${encodeURIComponent(lesson.id)}`
+    : '/quiz'
+
+  useEffect(() => {
+    if (!lesson) return
+    let here = true
+    const handler = (event: Event) => {
+      const { action } = (event as CustomEvent<{ action: string }>).detail
+      if (action === 'OPEN_QUIZ') {
+        event.preventDefault()
+        navigate(quizAddress)
+      } else if (/^(?:NEXT|PREV)_CONCEPT$/.test(action)) {
+        event.preventDefault()
+        announce('A full lesson is one page. Say next chapter to go on, or short lesson for the summary.')
+      } else if (/^(?:NEXT|PREV)_CHAPTER$/.test(action)) {
+        event.preventDefault()
+        const { subject_id, chapter_number, term, subject: subject_name } = lesson
+        if (!subject_id || !chapter_number || !term) {
+          announce('I do not know which chapter this lesson belongs to. Say show chapters.')
+          return
+        }
+        void chapterBeside({ subject_id, subject_name, chapter_number, term }, action.startsWith('NEXT') ? 1 : -1).then(found => {
+          if (!here) return
+          if ('reply' in found) announce(found.reply)
+          else navigate(found.path)
+        })
+      }
+    }
+    window.addEventListener('voice-command', handler)
+    return () => {
+      here = false
+      window.removeEventListener('voice-command', handler)
+    }
+  }, [lesson, navigate, quizAddress])
 
   if (error) return <PageError message={error} onRetry={retry} />
   if (!lesson) {
@@ -103,7 +155,7 @@ export function LessonView() {
           </Button>
           <Button
             variant="secondary"
-            onClick={() => navigate('/quiz')}
+            onClick={() => navigate(quizAddress)}
             id="btn-try-quiz"
           >
             Try the quiz <ChevronRight size={18} aria-hidden="true" />

@@ -22,6 +22,11 @@ test('a learner goes from subjects to a chapter, on to the next one, and home', 
   await expect(page).toHaveURL(/\/concept\/math-ch02-c01$/)
   await learner.say('next chapter')
   await expect(page).toHaveURL(/\/concept\/math-ch03-c01$/)
+  // The later chapters have only a full lesson on a new database.
+  for (const lesson of ['maths-geometry', 'maths-statistics', 'maths-information-processing']) {
+    await learner.say('next chapter')
+    await expect(page).toHaveURL(new RegExp(`/lesson/${lesson}$`))
+  }
   await learner.say('next chapter')
   await expect.poll(() => last(learner)).toContain('no next chapter with a lesson in Mathematics')
   await learner.say('home')

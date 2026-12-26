@@ -20,6 +20,7 @@ from app.agent.schemas import (
 )
 from app.agent.tools import AGENT_TOOLS, parse_tool_call
 from app.core.config import Settings, get_settings
+from app.curriculum.lesson_choice import LessonChooser, LessonReply
 from app.curriculum.resolver import CurriculumResolver, ResolvedCurriculum, topic_of
 from app.db.database import Database
 from app.curriculum.topics import curriculum_topics
@@ -29,7 +30,7 @@ from app.voice.navigation import unclear_navigation
 logger = logging.getLogger(__name__)
 
 ALLOWED_EXACT_ROUTES = {"/dashboard", "/quiz", "/progress", "/login", "/register"}
-ALLOWED_ROUTE_PREFIXES = ("/concept/",)
+ALLOWED_ROUTE_PREFIXES = ("/concept/", "/lesson/")
 SUBJECT_IDS = {"science", "mathematics", "english", "social_science"}
 
 
@@ -46,6 +47,13 @@ def is_valid_route(url: str | None) -> bool:
         if len(parts) == 3 and parts[2].strip() and bool(re.match(r"^[a-zA-Z0-9_-]+$", parts[2])):
             return True
     return False
+
+
+def _address(position: dict[str, Any] | None) -> str | None:
+    """Where the learner was: a full lesson or a summary."""
+    if position and position.get("lesson_id"):
+        return f"/lesson/{position['lesson_id']}"
+    return f"/concept/{position['concept_id']}" if position and position.get("concept_id") else None
 
 
 SYSTEM_PROMPT = """You are the Voice2Learn AI Browser Agent for Class 6 Tamil Nadu State Board (English-medium) students.
@@ -85,6 +93,7 @@ class AgentRuntime:
         self.database = database
         self.resolver = resolver
         self.settings = settings or get_settings()
+        self.lessons = LessonChooser(database, resolver)
         self.topics = curriculum_topics(database) if topics is None else topics
 
     def _get_groq_client(self) -> Any:
@@ -126,8 +135,8 @@ class AgentRuntime:
 
     @staticmethod
     def _missing_lesson(resolved: ResolvedCurriculum) -> str | None:
-        """Half of the chapters have no lesson yet. They must not be announced as opened."""
-        if not resolved.found or resolved.concept_id:
+        """A chapter without any lesson must not be announced as opened."""
+        if not resolved.found or resolved.concept_id or resolved.lesson_id:
             return None
         return (
             f"{resolved.subject_name} {resolved.chapter_title} has no lesson yet. "
@@ -137,6 +146,9 @@ class AgentRuntime:
     def _subject_on_screen(self, url: str) -> str | None:
         """The subject of the open lesson, quiz or chapter list."""
         path, _, query = url.partition("?")
+        if path.startswith("/lesson/"):
+            chapter = self.database.chapter_of_lesson(path.removeprefix("/lesson/"))
+            return str(chapter["subject_id"]) if chapter else None
         if path.startswith("/concept/"):
             lesson = self.database.get_concept_lesson(path.removeprefix("/concept/"))
             return str(lesson["subject_id"]) if lesson else None
@@ -146,7 +158,20 @@ class AgentRuntime:
             return "science"
         return subject if subject in SUBJECT_IDS else None
 
-    def _reply(self, run_id: str, message: str, target_url: str | None = None) -> AgentRunResponse:
+    def _exists(self, url: str | None) -> bool:
+        """An allowed address whose lesson is in the curriculum. A model may make up an id."""
+        if not is_valid_route(url):
+            return False
+        path = str(url).strip().partition("?")[0]
+        if path.startswith("/lesson/"):
+            return self.database.chapter_of_lesson(path.removeprefix("/lesson/")) is not None
+        if path.startswith("/concept/"):
+            return self.database.get_concept(path.removeprefix("/concept/")) is not None
+        return True
+
+    def _reply(
+        self, run_id: str, message: str, target_url: str | None = None, choices: tuple[str, ...] = ()
+    ) -> AgentRunResponse:
         """One finished step: go somewhere, or ask."""
         action = AgentAction(
             action_type=ActionType.NAVIGATE if target_url else ActionType.ASK_CLARIFICATION,
@@ -161,15 +186,39 @@ class AgentRuntime:
             steps=[AgentStep(step_number=1, thought=action.thought, action=action)],
             final_message=message,
             target_url=target_url,
+            choices=list(choices),
             total_steps=1,
         )
 
+    def _chosen_lesson(self, request: AgentRunRequest, wanted: str | None) -> LessonReply | None:
+        """A request about a full or a short lesson, or the answer to "Which full lesson?"."""
+        screen, offered = request.context.current_url, request.context.choosing
+        if offered and (wanted in (None, "full lesson", "short lesson") or self.lessons.is_place(request.prompt)):
+            return self.lessons.choose(request.prompt, offered) or LessonReply(
+                "I did not catch which lesson. Say its name, or cancel.", choices=tuple(offered)
+            )
+        if wanted and wanted.startswith("full lesson"):
+            return self.lessons.open_full(wanted, screen)
+        if wanted == "short lesson":
+            return self.lessons.open_short(wanted, screen)
+        # "No, I meant animals" after "Which full lesson?" still asks for a full one.
+        if offered and wanted and re.search(r" chapter \d+$", wanted):
+            return self.lessons.open_full(f"full lesson {wanted}", screen)
+        return None
+
     def _local_reply(self, run_id: str, request: AgentRunRequest) -> AgentRunResponse | None:
         """Requests with one right reply. A language model is not asked about these."""
+        understood = interpret(request.prompt, scene_of({"screen": request.context.current_url}, self.topics))
+        # The browser may send the words of the learner, or the request found in them.
+        if re.match(r"(?:full|short) lesson\b", request.prompt):
+            wanted: str | None = request.prompt
+        else:
+            wanted = None if understood.command else understood.request
+        if chosen := self._chosen_lesson(request, wanted):
+            return self._reply(run_id, chosen.message, chosen.url, chosen.choices)
         question = unclear_navigation(request.prompt)
         if question:
             return self._reply(run_id, question)
-        understood = interpret(request.prompt, scene_of({"screen": request.context.current_url}, self.topics))
         if understood.request and not understood.command:
             request.prompt = understood.request  # Such as "science chapter 4".
         elif not understood.command:
@@ -190,7 +239,7 @@ class AgentRuntime:
             if not subject:
                 return self._reply(run_id, "Which subject? Say, for example, show Science chapters.")
             details = self.database.get_curriculum_subject(subject)
-            ready = [c for c in self.database.get_chapters_by_term(subject, 1) if c["concept_count"]]
+            ready = [c for c in self.database.get_chapters_by_term(subject, 1) if c["concept_count"] or c["lesson_id"]]
             listed = ". ".join(f"{c['chapter_number']}, {topic_of(c['title'])}" for c in ready)
             return self._reply(
                 run_id,
@@ -206,11 +255,16 @@ class AgentRuntime:
             return self._reply(run_id, missing, f"/dashboard?subject={resolved.subject_id}")
         if not resolved.found:
             return self._reply(run_id, resolved.error or "I could not find that chapter.")
-        return self._reply(
-            run_id,
-            f"I have opened {resolved.subject_name} {resolved.chapter_title} for you. Ready to learn!",
-            f"/concept/{resolved.concept_id}",
-        )
+        return self._reply(run_id, self._opened(resolved), resolved.target_url)
+
+    @staticmethod
+    def _opened(resolved: ResolvedCurriculum) -> str:
+        opened = f"I have opened {resolved.subject_name} {resolved.chapter_title}."
+        if not resolved.lesson_id:
+            return opened
+        if not resolved.concept_id:
+            return f"{opened} It has only the full lesson."
+        return f"{opened} This is the short lesson. Say full lesson for the longer one."
 
     def run(self, request: AgentRunRequest) -> AgentRunResponse:
         """Run the multi-step reasoning and action loop."""
@@ -317,7 +371,7 @@ class AgentRuntime:
 
                     # Route safety validation
                     resolved_target = resolution_result.get("target_url")
-                    if not is_valid_route(resolved_target):
+                    if not self._exists(resolved_target):
                         resolution_result["found"] = False
                         resolution_result["error"] = f"Resolved route '{resolved_target}' failed safety validation."
                         resolution_result["target_url"] = None
@@ -364,7 +418,7 @@ class AgentRuntime:
             steps.append(step)
 
             if action.action_type == ActionType.NAVIGATE:
-                if not is_valid_route(action.target_url):
+                if not self._exists(action.target_url):
                     action.success = False
                     final_message = f"I cannot navigate to {action.target_url} because it is not an allowed lesson route."
                     status = "failed"
@@ -530,7 +584,7 @@ class AgentRuntime:
             and any(w in prompt_lower for w in ("continue", "where i left off", "resume", "keep learning"))
         ):
             pos = self.database.get_active_position(request.context.learner_id)
-            concept_url = f"/concept/{pos['concept_id']}" if pos and pos.get("concept_id") else "/concept/sci-ch01-c01"
+            concept_url = _address(pos) or "/concept/sci-ch01-c01"
             if is_valid_route(concept_url):
                 msg = (
                     "Welcome back! Let's continue right where you left off."
@@ -578,8 +632,7 @@ class AgentRuntime:
                     request.context.learner_id,
                     subject_id=resolved.subject_id,
                 )
-                if pos and pos.get("concept_id"):
-                    concept_url = f"/concept/{pos['concept_id']}"
+                concept_url = _address(pos) or concept_url
 
             if is_valid_route(concept_url):
                 step1 = AgentStep(
@@ -597,7 +650,7 @@ class AgentRuntime:
                     action=AgentAction(
                         action_type=ActionType.COMPLETE_TASK,
                         thought="Finished navigation",
-                        message=f"I have opened {resolved.subject_name} {resolved.chapter_title} for you. Ready to learn!",
+                        message=self._opened(resolved),
                         success=True,
                     ),
                 )

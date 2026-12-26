@@ -3,7 +3,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from app.quiz.grading import MAX_ANSWER_LENGTH
 
@@ -27,6 +27,10 @@ class LessonResponse(BaseModel):
     topic: str
     title: str
     content: dict[str, object]
+    subject_id: str | None = None
+    chapter_id: str | None = None
+    chapter_number: int | None = None
+    term: int | None = None
 
 
 class QuizQuestionResponse(BaseModel):
@@ -42,6 +46,8 @@ class QuizQuestionResponse(BaseModel):
 class QuizNextResponse(BaseModel):
     question: QuizQuestionResponse | None
     message: str
+    # False when questions about one lesson were asked for, and this one is about something else.
+    on_topic: bool = True
 
 
 class QuizAnswerRequest(BaseModel):
@@ -204,17 +210,29 @@ class CurriculumResolveResponse(BaseModel):
 
 
 class LearnerPositionSaveRequest(BaseModel):
+    """The open summary (all three ids), or only `lesson_id` for a full lesson."""
+
     learner_id: str
-    subject_id: str
-    chapter_id: str
-    concept_id: str
+    subject_id: str | None = None
+    chapter_id: str | None = None
+    concept_id: str | None = None
+    lesson_id: str | None = Field(default=None, max_length=100)
+
+    @model_validator(mode="after")
+    def names_one_place(self) -> "LearnerPositionSaveRequest":
+        summary = (self.subject_id, self.chapter_id, self.concept_id)
+        if any(summary) == bool(self.lesson_id) or (not self.lesson_id and not all(summary)):
+            raise ValueError("Send subject_id, chapter_id and concept_id, or only lesson_id")
+        return self
 
 
 class LearnerPositionResponse(BaseModel):
     learner_id: str
     subject_id: str
     chapter_id: str
-    concept_id: str
+    concept_id: str | None = None
+    lesson_id: str | None = None
+    lesson_title: str | None = None
     updated_at: str
     chapter_title: str | None = None
     chapter_number: int | None = None

@@ -9,7 +9,7 @@ import { somethingFailed } from '../../voice/retry'
 import { moveScreen, visibleText, type ScreenReply } from '../../voice/scroll'
 import { voiceDiagnostic } from '../../voiceDiagnostics'
 import { getActivePosition, runAgent } from '../../api'
-import { FIRST_LESSON, goBack, subjectIn } from '../../voice/navigation'
+import { FIRST_LESSON, goBack, isAppRoute, subjectIn } from '../../voice/navigation'
 import { showable } from '../../voice/privacy'
 import { isNavigationRequest, yesOrNo } from '../../voice/quizAnswer'
 import { MicSensitivityModal } from './MicSensitivityModal'
@@ -40,7 +40,7 @@ const helpFor = (path: string) =>
     ? ['In a quiz, say: read the question, read the options, option B, show my answer, hint, submit answer, or next question.', ...HELP]
     : /^\/(?:concept|lesson)\//.test(path)
       ? [
-          'In a lesson, say: read lesson, pause, continue, repeat the last sentence, skip this paragraph, explain this again, next idea, or show chapters. I stop after each paragraph to listen.',
+          'In a lesson, say: read lesson, pause, continue, repeat the last sentence, skip this paragraph, explain this again, next idea, full lesson, or show chapters. I stop after each paragraph to listen.',
           ...HELP,
         ]
       : HELP
@@ -99,6 +99,8 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
   const signOutAsked = useRef(false)
   const [askingSignOut, setAskingSignOut] = useState(false)
   const announceOnArrival = useRef<string | null>(null)
+  /** The lessons named in "Which full lesson?", until the learner chooses or does something else. */
+  const choosing = useRef<{ ids: string[]; misses: number } | null>(null)
   const mounted = useRef(false)
 
   const context = useMemo<VoiceContext>(
@@ -226,6 +228,7 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
 
   // A later "yes" must not answer a question asked on another page or before a break.
   useEffect(() => {
+    choosing.current = null
     if (signOutAsked.current) setMessage('')
     signOutAsked.current = false
     setAskingSignOut(false)
@@ -316,6 +319,8 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
     const { text: transcript, startedAt } = result
     const { command, response, clarification, intent, category } = result.interpretation
     if (command !== 'HELP') helpSaid.current = 0
+    // "Repeat" and "speak slower" are about the question. Any other command leaves it.
+    if (command && !/^(?:REPEAT|HELP|SPEAK_|SCROLL_)/.test(command)) choosing.current = null
     // "Go to science, no, maths" is a request for maths only.
     const requested = result.interpretation.request ?? transcript
     const requestId = speechRequestId.current
@@ -412,7 +417,10 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
         }
         try {
           setMessage('Working on it…')
-          const agentResp = await runAgent(requested, {
+          const offered = choosing.current
+          // The server reads "the second one" itself, because it knows what it has named.
+          const agentResp = await runAgent(offered ? transcript : requested, {
+            ...(offered && { choosing: offered.ids }),
             learner_id: learnerId,
             // The subject in the address tells the server what "chapter 2" means.
             current_url: pageAddress,
@@ -420,16 +428,17 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
           })
           if (isOutdated()) return
 
-          const agentMessage = agentResp.final_message || 'Task processed.'
+          let agentMessage = agentResp.final_message || 'Task processed.'
+          const choices = agentResp.choices ?? []
+          const again = offered && choices.join() === offered.ids.join()
+          choosing.current = choices.length ? { ids: choices, misses: again ? offered.misses + 1 : 0 } : null
+          if (choosing.current && choosing.current.misses >= 3) {
+            choosing.current = null
+            agentMessage = 'Let us leave that for now. Say show chapters to hear what there is.'
+          }
 
-          // Route validation against allowed routes (supports query parameters e.g. /quiz?subject=english)
           const target = agentResp.target_url?.trim()
-          const basePath = target ? target.split('?')[0] : ''
-          const isValidRoute =
-            ['/dashboard', '/quiz', '/progress'].includes(basePath) ||
-            /^\/concept\/[a-zA-Z0-9_-]+$/.test(basePath)
-
-          if (target && isValidRoute && agentResp.status === 'completed') {
+          if (target && isAppRoute(target) && agentResp.status === 'completed') {
             goTo(target, requestId === speechRequestId.current ? agentMessage : undefined)
           } else if (agentResp.status === 'needs_clarification' || !target) {
             say(agentMessage)
@@ -463,10 +472,10 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
         // The first lesson of the subject opens instead.
       }
       if (isOutdated()) return
-      if (position?.concept_id) {
-        const title = position.concept_title ?? position.chapter_title
+      if (position?.lesson_id || position?.concept_id) {
+        const title = position.lesson_title ?? position.concept_title ?? position.chapter_title
         goTo(
-          `/concept/${position.concept_id}`,
+          position.lesson_id ? `/lesson/${position.lesson_id}` : `/concept/${position.concept_id}`,
           [position.subject_name, title].filter(Boolean).join('. ') || undefined
         )
       } else {
@@ -477,6 +486,8 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
 
     const openQuiz = () => {
       const subject = subjectIn(requested)
+      // A full lesson has questions of its own.
+      if (!subject && dispatch('OPEN_QUIZ')) return
       goTo(subject ? `/quiz?subject=${subject.id}` : '/quiz')
     }
 

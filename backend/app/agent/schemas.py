@@ -45,6 +45,8 @@ class AgentContext(BaseModel):
     dom_summary: str | None = None
     interactive_elements: list[dict[str, Any]] = Field(default_factory=list)
     active_position: dict[str, Any] | None = None
+    # The ids that the last reply offered in `choices`, while the learner is choosing.
+    choosing: list[str] = Field(default_factory=list, max_length=24)
 
 
 class AgentStep(BaseModel):
@@ -66,4 +68,5 @@ class AgentRunResponse(BaseModel):
     steps: list[AgentStep]
     final_message: str
     target_url: str | None = None
+    choices: list[str] = Field(default_factory=list)
     total_steps: int
