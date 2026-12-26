@@ -46,6 +46,34 @@ Pranav now authorizes GitHub feature-branch pushes for reviewed Voice2Learn chan
 
 - **Outcome** On 26 December the coordinator confirmed engineering will publish the two branches independently after review and checks. The CBSE preview stays separate from the microphone build. The server suite reportedly passed 984 tests. Browser fixes were in progress. Both remote commits and real microphone testing await verification.
 
+## V2L-20261226-004 · Prepare the microphone session
+
+- **Date and destination** 26 December 2026, 20:18 IST · Claude, Voice2Learn project coordinator
+- **Purpose** Coordinate checks, avoid interference with the test and keep real microphone use under learner control.
+- **Delivery** Sent and acknowledged
+- **Prompt fidelity** Exact
+- **Attachments** None
+
+```text
+Pranav will personally test the microphone after dinner. Please coordinate readiness now across the existing Voice2Learn threads. Engineering should finish the combined build checks and authorized reviewed branch pushes, then report the exact stable revision and any blockers. Have quiz reliability and offline release reviewers verify the combined build using disposable fixtures, separate ports and synthetic inputs only. Keep the performance findings available for comparison. Leave science, CBSE and research on standby. Have all threads finish heavy checks before the physical test and stay idle for feedback. No microphone access, recordings, real learner data, deployment, main changes or extra feature work. Codex is preparing an isolated local test on port 18736 from 2bd2be0. Leave that port and instance alone. Tell me if a newer build is needed and give a concise readiness summary with skipped checks.
+```
+
+- **Outcome** Coordinator acknowledged and reserved the local test port. It was waiting for the merge. Follow-up 005 supplies the verified revision.
+
+## V2L-20261226-005 · Confirm the combined revision
+
+- **Date and destination** 26 December 2026, 20:20 IST · Claude, Voice2Learn project coordinator
+- **Purpose** Correct the coordinator’s stale merge status and start the waiting reviews.
+- **Delivery** Sent and acknowledged
+- **Prompt fidelity** Exact
+- **Attachments** None
+
+```text
+The combined commit already exists. I verified local Git HEAD 2bd2be06b69056f29787fb618740c0e62b8bfb93 with parents 1c6e48f and ade2f67. Please start the existing quiz and offline reviewers now on this exact revision, coordinating with engineering so they do not duplicate heavy tests. Use isolated disposable fixtures, no physical microphone or real data. My separate port 18736 already reports offline true, speech loaded and lessons ready. Leave it untouched. Report reviewer status and any test blockers.
+```
+
+- **Outcome** Both reviewers confirmed active on 2bd2be0. Engineering owns the full suites. The quiz reviewer is checking confirmations and retries. The offline reviewer is checking bookmarks and startup. No blocker was reported at handoff. Local preflight verified offline mode, lessons, the loaded speech model and five local English voices in Chrome. No physical microphone was used. Final review results are pending.
+
 ## Entry format for future prompts
 
 Append one entry per message. Keep the sent wording fixed and add dated outcome notes underneath. Use a distinct ID for a retry and reference the earlier ID. Mark each private omission as `[REDACTED: category]`. A redacted prompt must be labelled redacted.
