@@ -1,10 +1,13 @@
 # Handoff
 
-Updated 26 December 2026. Sprint 3E is on the local branch `feat/hands-free-offline-journey`, started from the Sprint 3D commit `61ec988`. It is not pushed. `docs/SPRINT_3E.md` has the results, the failures and the commands. Research, recordings and testing with people are paused.
+Updated 26 December 2026. Sprint 3F is on `feat/hands-free-offline-journey`. `docs/SPRINT_3F.md` has the changes, the results and what is still open. The first test with a real microphone is pending; follow `docs/MIC_CHECK.md`. Research, recordings and testing with people are paused.
 
 | Read this | For |
 |---|---|
-| `docs/SPRINT_3E.md` | Hands-free session, offline by default, understanding of requests, latest results and limits |
+| `docs/SPRINT_3F.md` | When a yes counts, honest saving messages, voice recovery, latest results and limits |
+| `docs/MIC_CHECK.md` | First microphone walk-through |
+| `docs/MCP.md` | Read-only curriculum tools for developers |
+| `docs/SPRINT_3E.md` | Hands-free session, offline by default, understanding of requests, results and limits |
 | `docs/FULL_LESSONS_BY_VOICE.md` | How voice opens the 24 full lessons, evidence and limits |
 | `docs/HOSTING.md` | Serving the built app from one address |
 | `docs/SPRINT_3D.md` | Option order, spoken commands, scrolling and reading |
@@ -30,11 +33,12 @@ Not tested: a physical microphone or speakers, children, Indian English accents,
 
 ## Next step
 
-1. Try the app with a real microphone. All results so far use scripted words and synthetic sound.
-2. Write a new set of unseen sentences before changing `meaning.py` again. The locked set has been used.
-3. The owner runs the settings command in `docs/PRIVACY_AUDIT.md` to see whether a Groq key is set.
-4. Codex reviews the five points in section 10 of the Sprint 2.5 review.
-5. Wait for the research findings before the curriculum expansion or a UI redesign. Do not edit `docs/research/`, which belongs to that thread.
+1. Test with a real microphone, with `docs/MIC_CHECK.md` and a new database.
+2. Then shorten the wait after speech. Fix the recogniser's language to English and lengthen the waits in `timingFor` in the same commit, because faster recognition no longer hides a short wait. Compare cut-off pauses before and after.
+3. Decide whether voice may start again by itself after a reload or a hidden tab.
+4. Write new unseen sentences before changing `meaning.py` again. The locked set and the review sentences have been used.
+5. The owner runs the settings command in `docs/PRIVACY_AUDIT.md` to see whether a Groq key is set.
+6. Wait for the research findings before the curriculum expansion. Do not edit `docs/research/`, which belongs to another thread.
 
 ## What changed in Sprint 2.5
 
