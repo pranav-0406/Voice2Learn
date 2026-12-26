@@ -1176,10 +1176,86 @@ def _length_wanted(text: str, scene: Scene) -> Interpretation | None:
     return Interpretation("unknown", 0.8, request=f"full lesson about {rest}")
 
 
+# --- Said, but not asked for ---------------------------------------------------------------------
+
+_GOES_SOMEWHERE = frozenset({"OPEN_SUBJECT", "OPEN_CHAPTER", "OPEN_QUIZ", "RESUME", "SHOW_CHAPTERS", "NEXT_CHAPTER", "PREV_CHAPTER", "READ_LESSON"})
+# These change the page. Naming one of them is not enough: the learner has to ask for it now.
+_MOVES = _GOES_SOMEWHERE | {
+    "GO_BACK", "OPEN_DASHBOARD", "SHOW_PROGRESS", "OPEN_LESSON", "START_LESSON", "SELECT_SUBJECT", "OPEN_VOICE_ASSISTANT",
+    "NEXT_CONCEPT", "PREV_CONCEPT", "NEXT_QUESTION", "TRY_AGAIN", "LOG_OUT",
+}
+_I_DID_NOTHING = "Okay, I did nothing. Tell me what you would like to do."
+_WHEN = r"(?:(?:for (?:my )?homework|yesterday|today|last (?:week|time|night|year)|this morning|before|earlier|in (?:class|school)|then|so|and|but|well|ok|okay) )*"
+# "We had to read it", "I already did the quiz", "I was going to say go home".
+_HAPPENED = re.compile(
+    rf"^{_WHEN}(?:i|we|he|she|they|you|nobody|no one|someone|somebody|everyone)(?: (?:have|had|has|just|also|only|already|nearly|almost|never|all))*"
+    r" (?:had to|(?:was|were) (?:(?:going|about) to|reading|studying|doing|learning)|went|opened|did|finished|completed|studied|learnt|learned|visited|started|saw|(?<!\bi )said|thought|asked)\b"
+)
+# "Can wait" and "tomorrow" put off what is named just before them.
+_PUT_OFF = re.compile(r"\b(?:can wait|tomorrow|later(?: on)?|tonight|next week|(?:some )?(?:other|another) (?:time|day)|after (?:lunch|dinner|school|class)|not now|not today)$|^(?:maybe )?(?:later|tomorrow) (?:i|we)\b")
+_BECAUSE_OF_IT = re.compile(r"\b(?:i|we|my|our|there)(?: \w+)? (?:have|has|had|is|are|am|'ve)\b|\b(?:because|since|test|exam)\b")
+# "Open science, actually no", "go home, no wait", "open maths, forget it".
+_TAKEN_BACK = re.compile(
+    r"\w (?<!\bor )(?<!\bis )(?<!\bare )(?<!\bsay )(?<!\bsaid )(?<!\bthere's )(?:(?:actually|oh|sorry|wait|but) )*(?:(?:no|nope)(?: (?:no|wait|sorry|don't|stop|stay(?: here)?|leave it|not now))*|forget (?:it|that)|never mind|leave it|(?:but )?wait)$"
+)
+# "If I say open geometry, will you know what I mean" quotes the words.
+_QUOTED = re.compile(r"^(?:so |and )?(?:if|when|whenever) (?:i|we|you) (?:say|said|ask|tell|type|press)\b|\b(?:book|page|screen|computer|board|story|nobody|no one) (?:says?|said|asks?|asked|tells?|told)\b")
+_WAS_IT = re.compile(r"^(?:was|were|did) (?:it|that|this|we|i|you|the)\b")
+_ASKED_NOW = re.compile(
+    rf"\b(?:please|kindly|(?:can|could|will|would) you|let(?:'s| us| me)|(?:i|we) (?:want|need)(?: to)?|(?:i'd|i would) like(?: to)?|(?:so|then|now|and|but) (?:now |please |just )?(?:{_VERBS}))\b"
+)
+_FAMILY = "brother|sister|cousin|friend|classmate|mother|father|mom|mum|dad|teacher|partner"
+_ANOTHER_LEARNER = re.compile(
+    rf"\b(?:(?:{_FAMILY})s?(?:'s?)?|his|her|their|(?!(?:today|yesterday|week|month|year|it|that|what|let|here|there|chapter|lesson|quiz|test|subject|science|maths|english)'s)\w+'s)"
+    r" (?:\w+ )?(?:progress|marks|scores?|points|results?|report|stars)\b"
+)
+
+
+def _only_mentioned(text: str) -> str | None:
+    """What to say when a sentence names a move without asking for it now.
+
+    This looks at what governs the action, and never at the topic. A request elsewhere in the
+    sentence, as in "we did plants yesterday, so open animals", still counts.
+    """
+    whole = without_repeats(normalise(text))
+    if _ANOTHER_LEARNER.search(whole):
+        return "I can only show your own progress. Say show my progress to see it."
+    if _TAKEN_BACK.search(whole) and not text.rstrip().endswith("?"):
+        return _I_DID_NOTHING
+    clauses = [normalise(clause) for clause in re.split(r"[,.;:!?…—–]+(?=\s|$)", text) if normalise(clause)]
+    if _QUOTED.search(whole) and not _ASKED_NOW.search(re.sub(r"\b(?:will|would|can|could) you (?:know|understand|hear|do|open|go)\b.*$", "", whole)):
+        return _I_DID_NOTHING
+    # A pause may be missing from what was recognised, so a new request is also looked for inside a clause.
+    mentions = [
+        clause for clause in clauses
+        if (told := _HAPPENED.search(clause)) and not _ASKED_NOW.search(clause[told.end() :])
+        or (put_off := _PUT_OFF.search(clause)) and not _BECAUSE_OF_IT.search(clause[: put_off.start()])
+    ]
+    return _I_DID_NOTHING if mentions and len(mentions) == len(clauses) else None
+
+
 def interpret(text: str, scene: Scene) -> Interpretation:
     """What the learner asks for, given what is on the screen."""
-    if scene.asked is None and (wanted := _length_wanted(text, scene)):
-        return wanted
+    found = _with_length(text, scene)
+    moves = found.command in _MOVES or found.command is None and found.request is not None and found.intent == "unknown"
+    if not moves:
+        return found
+    if _WAS_IT.match(normalise(text)) and not _ASKED_NOW.search(normalise(text)):
+        return Interpretation("question", 0.8, request=normalise(text))
+    if reply := _only_mentioned(text):
+        return Interpretation("unknown", 0.5, reply=reply)
+    return found
+
+
+def _with_length(text: str, scene: Scene) -> Interpretation:
+    if scene.asked is None:
+        if wanted := _length_wanted(text, scene):
+            return wanted
+        # "Don't read the summary, open the full lesson on plants".
+        said = _final_wish(text)
+        last = said.text.split(" , ")[-1]
+        if (said.earlier or _REFUSING.match(said.text)) and last and (wanted := _length_wanted(last, scene)):
+            return wanted
     return _interpret(text, scene)
 
 
@@ -1266,7 +1342,6 @@ def _found_in(parts: list[_Part], scene: Scene) -> list[_Found]:
 # "I read the next chapter at home" tells what happened.
 _DID = re.compile(r"(?:i|we) (?:also |just |only )?(?:read|did|finished|studied|saw|opened|went|took|gave|had|wrote|learnt|learned|like|love)\b")
 _GIVES_UP = re.compile(r"\b(?:leave (?:it|this|that)|forget (?:it|this|that)|something else|(?:a |another |some )(?:different|other) \w+)\b")
-_GOES_SOMEWHERE = frozenset({"OPEN_SUBJECT", "OPEN_CHAPTER", "OPEN_QUIZ", "RESUME", "SHOW_CHAPTERS", "NEXT_CHAPTER", "PREV_CHAPTER", "READ_LESSON"})
 
 
 def _allowed(part: _Part, found: _Found) -> int:
