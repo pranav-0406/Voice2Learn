@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { showNote } from '../../speech'
 import { isRetryRequest, useRetryOnce } from '../../voice/retry'
@@ -73,16 +72,7 @@ export function Stat({
 
 export function Page({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
-    <motion.div
-      className="page"
-      id={id}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-    >
-      {children}
-    </motion.div>
+    <div className="page" id={id}>{children}</div>
   )
 }
 
