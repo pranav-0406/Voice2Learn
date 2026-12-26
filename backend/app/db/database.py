@@ -637,6 +637,13 @@ class Database:
             ],
         }
 
+    def has_lessons(self) -> bool:
+        try:
+            with self.connection() as connection:
+                return connection.execute("SELECT 1 FROM curriculum_concepts LIMIT 1").fetchone() is not None
+        except sqlite3.Error:
+            return False
+
     def get_lesson(self, lesson_id: str) -> dict[str, object] | None:
         with self.connection() as connection:
             row = connection.execute(

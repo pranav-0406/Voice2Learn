@@ -1,11 +1,15 @@
 """Reusable FastAPI dependencies."""
 
+from functools import lru_cache
+from pathlib import Path
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import get_settings
 from app.core.security import decode_access_token, pin_version
 from app.db.database import Database
+from app.voice.meaning import Topic
 
 security_bearer = HTTPBearer(auto_error=False)
 
@@ -66,6 +70,18 @@ def get_curriculum_assistant(
     return CurriculumAssistant(retriever)
 
 
+@lru_cache(maxsize=4)
+def _topics_in(database_path: Path) -> tuple[Topic, ...]:
+    from app.curriculum.topics import curriculum_topics
+
+    return curriculum_topics(Database(database_path))
+
+
+def get_topics() -> tuple[Topic, ...]:
+    """The chapters and their words. They do not change while the server runs."""
+    return _topics_in(get_settings().database_path)
+
+
 def get_curriculum_resolver(database: Database = Depends(get_database)):
     from app.curriculum.resolver import CurriculumResolver
     return CurriculumResolver(database)
@@ -77,5 +93,5 @@ def get_agent_runtime(
     settings=Depends(get_settings),
 ):
     from app.agent.runtime import AgentRuntime
-    return AgentRuntime(database=database, resolver=resolver, settings=settings)
+    return AgentRuntime(database=database, resolver=resolver, settings=settings, topics=get_topics())
 

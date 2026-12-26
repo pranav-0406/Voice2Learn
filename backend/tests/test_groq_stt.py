@@ -22,6 +22,12 @@ from app.stt.provider import (
 pytestmark = pytest.mark.usefixtures("signed_in")
 
 
+@pytest.fixture(autouse=True)
+def cloud_allowed(monkeypatch):
+    """The cloud service is only reachable with this setting. test_offline.py covers the default."""
+    monkeypatch.setenv("VOICE2LEARN_CLOUD_AI", "true")
+
+
 @dataclass
 class FakeTranscriptionVerbose:
     text: str

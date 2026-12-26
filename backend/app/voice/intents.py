@@ -556,7 +556,7 @@ COMMANDS: tuple[Command, ...] = (
         "HELP",
         "It tells you what you can say.",
         (
-            "(help|i need help|instructions|what can you do|what can i do here|how do i use this|show commands)",
+            "(help|help again|more help|i need help|i need more help|instructions|what can you do|what can i do here|how do i use this|show commands)",
             "(what|which|tell what) [all] [things] (can i|i can) (say|ask) [here]",
             "[tell|say] what you can do",
         ),

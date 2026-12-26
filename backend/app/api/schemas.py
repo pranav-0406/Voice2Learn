@@ -103,11 +103,26 @@ class TranscriptionMetadata(BaseModel):
 
 class TranscriptionResponse(BaseModel):
     text: str
+    # Whether these words are a finished request. The browser waits longer when they are not.
+    turn: Literal["complete", "unknown", "incomplete"]
     metadata: TranscriptionMetadata
+
+
+class SpeechReadyResponse(BaseModel):
+    provider: str
+    state: Literal["loaded", "available", "unavailable", "unknown"]
 
 
 class VoiceContext(BaseModel):
     active_quiz: bool = False
+    # A question is on screen and has no submitted answer. When the page does not say, a quiz
+    # counts as open, so that a lesson cannot give the answer away.
+    question_open: bool | None = None
+    choices: list[str] = Field(default_factory=list, max_length=8)
+    # What the app has just asked, and whether it is reading aloud or a page did not load.
+    asked: Literal["submit", "sign_out"] | None = None
+    reading: Literal["idle", "speaking", "listening", "paused"] = "idle"
+    failed: bool = False
     screen: str = "unknown"
     lesson_topic: str | None = None
     question: str | None = None
@@ -133,8 +148,10 @@ class VoiceInterpretResponse(BaseModel):
     confidence: float
     command: str | None = None
     answer: str | None = None
-    # The words the command came from, without what the learner took back.
+    # What was asked for: the words the command came from, or a plain wording of a longer request.
     request: str | None = None
+    # The quiz option that a longer sentence settles on. The page decides whether to choose it.
+    option: Literal["A", "B", "C", "D"] | None = None
     category: Literal["application", "learning", "follow_up", "clarification", "unsupported"] | None = None
     response: str | None = None
     clarification: str | None = None

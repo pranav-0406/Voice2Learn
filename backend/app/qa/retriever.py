@@ -6,8 +6,9 @@ Operates over SQLite curriculum tables:
 - curriculum_subjects (id, name)
 - lessons (topic, title, content_json)
 
-Implements multi-factor ranking, active-lesson context boosts, and strict minimum
-relevance thresholds to reject unsupported or random keyword hits.
+This is word matching, not a language model and not a vector search. A question is answered
+only when the lesson has the words that carry its meaning. "What time is the bus?" has "time" in
+common with some lessons, but no lesson has "bus", so it is not answered.
 """
 
 from __future__ import annotations
@@ -15,7 +16,9 @@ from __future__ import annotations
 import json
 import math
 import re
-from dataclasses import dataclass, field
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.db.database import Database
@@ -41,11 +44,21 @@ STOP_WORDS: frozenset[str] = frozenset({
     "yours", "yourself", "yourselves",
 })
 
-# Minimum relevance score required to consider a query supported by the curriculum
-MIN_RELEVANCE_THRESHOLD = 3.5
+# Words of a question that say how it is asked and not what it is about.
+ASKING_WORDS: frozenset[str] = frozenset({
+    "called", "define", "describe", "difference", "different", "example", "give", "happen",
+    "happens", "kind", "kinds", "many", "mean", "meaning", "means", "much", "name", "need", "please",
+    "question", "say", "says", "teach", "type", "types", "use", "used", "want", "work", "works",
+})
+# "In maths" chooses the subject. It is not something that a lesson has to mention.
+SUBJECT_WORDS: frozenset[str] = frozenset({"english", "math", "mathematics", "maths", "science", "social", "studies"})
+# These help to find the right lesson, but alone they ask for the clock: "What day is it?"
+CLOCK_WORDS: frozenset[str] = frozenset({"date", "day", "days", "now", "time", "today", "tomorrow", "yesterday"})
 
-# Minimum ratio of substantive query terms that must appear in the candidate document
-MIN_TERM_COVERAGE = 0.35
+
+# How much of the question's meaning a lesson must contain. Rare words carry more of it than
+# common ones, and a word that is in no lesson carries the most.
+MIN_MEANING_COVERED = 0.6
 
 
 @dataclass(frozen=True)
@@ -88,6 +101,18 @@ def tokenize_query(query: str) -> list[str]:
     return substantive if substantive else tokens
 
 
+def word_key(word: str) -> str:
+    """One key for the forms of a word: "planets" and "planet", "evaporating" and "evaporation"."""
+    for ending in ("ations", "ation", "ating", "ated", "ates", "ate", "ings", "ing", "ions", "ion", "ies", "es", "ed", "s", "y", "e"):
+        if word.endswith(ending) and len(word) - len(ending) >= 4:
+            return word[: -len(ending)]
+    return word[:-1] if len(word) == 4 and word.endswith("s") and not word.endswith("ss") else word
+
+
+def _keys(text: str) -> Counter[str]:
+    return Counter(word_key(word) for word in re.findall(r"[a-z0-9]+", text.lower()))
+
+
 class CurriculumRetriever:
     """Searches and scores SQLite curriculum concepts and lessons with multi-factor ranking."""
 
@@ -126,110 +151,66 @@ class CurriculumRetriever:
             elif "social" in q_lower or "history" in q_lower or "geography" in q_lower:
                 active_subject = "social_science"
 
-        candidates = self._load_candidate_docs(active_subject)
+        # Weights come from every lesson, so a word means the same with and without a subject.
+        all_docs = self._load_candidate_docs()
+        words = [
+            (_keys(f"{doc.concept_title or ''} {doc.chapter_title}"), _keys(" ".join([doc.summary, *doc.key_points])))
+            for doc in all_docs
+        ]
+        weight = self._weights(title.keys() | body.keys() for title, body in words)
+        asked = {word_key(token): token for token in substantive_tokens if token not in ASKING_WORDS | SUBJECT_WORDS}
+        topic = {key for key, token in asked.items() if token not in CLOCK_WORDS}
+        if not topic:
+            return []
+
+        def share(found: Iterable[str], of: Iterable[str]) -> float:
+            return sum(weight(key) for key in found) / sum(weight(key) for key in of)
+
         scored_docs: list[RetrievedCurriculumDoc] = []
-
-        query_phrase = " ".join(substantive_tokens)
-
-        for doc in candidates:
-            score, matched_terms, coverage = self._score_doc(
-                doc=doc,
-                tokens=substantive_tokens,
-                query_phrase=query_phrase,
-                active_concept=active_concept,
-                active_chapter=active_chapter,
-                active_subject=active_subject,
-                screen=str(ctx.get("screen", "")),
+        for doc, (title, body) in zip(all_docs, words):
+            if active_subject and doc.subject_id != active_subject:
+                continue
+            matched = [key for key in asked if key in title or key in body]
+            if not matched:
+                continue
+            covered = share(topic.intersection(matched), topic)
+            named = _keys(doc.concept_title or "").keys() - _keys(" ".join(STOP_WORDS)).keys()
+            names_lesson = len(named) > 1 and named <= asked.keys()
+            closeness = self._closeness(doc, active_concept, active_chapter, str(ctx.get("screen", "")))
+            # Words found, words found in the title, and how often the lesson uses them.
+            score = 10 * share(matched, asked) + 3 * share(title.keys() & asked.keys(), asked) + closeness
+            score += 0.1 * min(5, sum(body[key] for key in matched))
+            scored_docs.append(
+                replace(
+                    doc,
+                    score=round(score, 2),
+                    matched_terms=[asked[key] for key in matched],
+                    is_supported=covered >= MIN_MEANING_COVERED or names_lesson,
+                )
             )
 
-            # Strict relevance check: requires both minimum total score AND term coverage
-            # to avoid false positives on incidental single-word hits
-            is_supported = (score >= MIN_RELEVANCE_THRESHOLD) and (coverage >= MIN_TERM_COVERAGE)
-
-            if score > 0:
-                scored_docs.append(
-                    RetrievedCurriculumDoc(
-                        subject_id=doc.subject_id,
-                        subject_name=doc.subject_name,
-                        chapter_id=doc.chapter_id,
-                        chapter_title=doc.chapter_title,
-                        concept_id=doc.concept_id,
-                        concept_title=doc.concept_title,
-                        summary=doc.summary,
-                        key_points=doc.key_points,
-                        vocabulary=doc.vocabulary,
-                        score=score,
-                        matched_terms=matched_terms,
-                        is_supported=is_supported,
-                    )
-                )
-
-        scored_docs.sort(key=lambda d: d.score, reverse=True)
+        scored_docs.sort(key=lambda d: (d.is_supported, d.score), reverse=True)
         return scored_docs[:limit]
 
-    def _score_doc(
-        self,
-        doc: RetrievedCurriculumDoc,
-        tokens: list[str],
-        query_phrase: str,
-        active_concept: str | None,
-        active_chapter: str | None,
-        active_subject: str | None,
-        screen: str,
-    ) -> tuple[float, list[str], float]:
-        """Compute transparent multi-factor relevance score."""
-        score = 0.0
-        matched_terms: list[str] = []
+    @staticmethod
+    def _weights(lessons: Iterable[set[str]]):
+        """How much each word says about the topic: more when fewer lessons have it."""
+        lessons = list(lessons)
+        found_in = Counter(key for lesson in lessons for key in lesson)
+        return lambda key: math.log((len(lessons) + 1) / (found_in[key] + 0.5))
 
-        title_text = f"{doc.concept_title or ''} {doc.chapter_title}".lower()
-        body_text = f"{doc.summary} {' '.join(doc.key_points)}".lower()
+    @staticmethod
+    def _closeness(
+        doc: RetrievedCurriculumDoc, active_concept: str | None, active_chapter: str | None, screen: str
+    ) -> float:
+        """Between equally good lessons, prefers the one that the learner is in."""
+        if doc.concept_id and (doc.concept_id == active_concept or doc.concept_id in screen):
+            return 2.0
+        if doc.chapter_id == active_chapter or doc.chapter_id in screen:
+            return 1.0
+        return 0.0
 
-        # 1. Exact phrase matches (highest confidence)
-        if query_phrase and len(tokens) > 1:
-            if query_phrase in title_text:
-                score += 12.0
-            elif query_phrase in body_text:
-                score += 7.0
-
-        # 2. Token overlap & keyword density
-        matched_in_title = 0
-        matched_in_body = 0
-        for token in tokens:
-            in_title = token in title_text
-            in_body = token in body_text
-            if in_title or in_body:
-                matched_terms.append(token)
-            if in_title:
-                matched_in_title += 1
-                score += 3.0
-            if in_body:
-                matched_in_body += 1
-                score += 1.5
-
-        coverage = len(matched_terms) / len(tokens) if tokens else 0.0
-        score += coverage * 4.0
-
-        # 3. All tokens present bonus
-        if len(matched_terms) == len(tokens) and len(tokens) > 1:
-            score += 3.0
-
-        # 4. Contextual proximity boosts
-        if active_concept and doc.concept_id == active_concept:
-            score += 4.0
-        elif active_chapter and doc.chapter_id == active_chapter:
-            score += 2.5
-        elif active_subject and doc.subject_id == active_subject:
-            score += 1.0
-
-        # Proximity from active screen path
-        if doc.concept_id and doc.concept_id in screen:
-            score += 3.0
-        elif doc.chapter_id and doc.chapter_id in screen:
-            score += 2.0
-
-        return round(score, 2), matched_terms, coverage
-
-    def _load_candidate_docs(self, subject_filter: str | None = None) -> list[RetrievedCurriculumDoc]:
+    def _load_candidate_docs(self) -> list[RetrievedCurriculumDoc]:
         """Load curriculum concepts and chapter lessons from SQLite."""
         docs: list[RetrievedCurriculumDoc] = []
         with self.database.connection() as connection:
@@ -248,12 +229,7 @@ class CurriculumRetriever:
                 JOIN curriculum_chapters ch ON cp.chapter_id = ch.id
                 JOIN curriculum_subjects s ON ch.subject_id = s.id
             """
-            params: list[Any] = []
-            if subject_filter:
-                query += " WHERE s.id = ?"
-                params.append(subject_filter)
-
-            rows = connection.execute(query, params).fetchall()
+            rows = connection.execute(query).fetchall()
             for r in rows:
                 try:
                     kps = json.loads(r["key_points_json"]) if r["key_points_json"] else []
@@ -286,12 +262,7 @@ class CurriculumRetriever:
                 FROM lessons l
                 LEFT JOIN curriculum_chapters ch ON ch.lesson_id = l.id
             """
-            l_params: list[Any] = []
-            if subject_filter:
-                lesson_query += " WHERE l.subject_id = ?"
-                l_params.append(subject_filter)
-
-            l_rows = connection.execute(lesson_query, l_params).fetchall()
+            l_rows = connection.execute(lesson_query).fetchall()
             for lr in l_rows:
                 try:
                     content = json.loads(lr["content_json"]) if lr["content_json"] else {}

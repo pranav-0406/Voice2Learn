@@ -131,9 +131,12 @@ def test_retriever_infers_subject_from_query(retriever: CurriculumRetriever) -> 
 
 
 def test_retriever_infers_mathematics_from_query(retriever: CurriculumRetriever) -> None:
-    docs = retriever.retrieve("What are fractions in math?")
+    docs = retriever.retrieve("What are patterns in math?")
     assert len(docs) > 0
-    assert docs[0].subject_id == "mathematics"
+    assert docs[0].is_supported
+    assert {doc.subject_id for doc in docs} == {"mathematics"}
+    # No lesson explains fractions, so naming the subject must not produce an answer.
+    assert not any(doc.is_supported for doc in retriever.retrieve("What are fractions in math?"))
 
 
 # ─── 4. Active Screen Context Boosts ──────────────────────────────────────────

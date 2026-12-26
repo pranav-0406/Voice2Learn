@@ -47,7 +47,7 @@ def test_groq_llm_model_defaults_to_accessible_model() -> None:
 
 
 def test_groq_llm_provider_initialization() -> None:
-    settings = Settings(groq_api_key="mock_key", groq_llm_model="openai/gpt-oss-20b")
+    settings = Settings(cloud_ai=True, groq_api_key="mock_key", groq_llm_model="openai/gpt-oss-20b")
     provider = GroqLLMProvider(settings)
     assert provider.configured is True
     assert provider._model == "openai/gpt-oss-20b"

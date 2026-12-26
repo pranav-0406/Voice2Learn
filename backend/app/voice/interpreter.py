@@ -15,6 +15,7 @@ rules and not a trained classifier. The words themselves are in `intents.py`.
 
 import re
 import string
+from collections.abc import Iterator
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Literal
@@ -36,6 +37,8 @@ _DOUBTFUL_AFTER_NO = NEEDS_PLAIN_WORDS | {"TRY_AGAIN", "NEXT_QUESTION"}
 _THINKING_ALOUD = re.compile(r"\b(?:maybe|i think|let me|let us|(?:can|could|may) i|why|need|don't|won't|can't|couldn't)\b")
 _ONLY_POLITE = re.compile(r"(?:(?:please|kindly|now|okay|ok|so|and|then) ?)*")
 
+_FIRST_SOUND = re.compile(r"[b-hj-z]")
+_BEFORE_A_LETTER = {"option", "letter", "answer", "choice", "is", "it's", "with", "for", "to", "choose", "select", "pick", "mark", "be", "or", "not", "no"}
 _FILLERS = re.compile(r"\b(?:u+m+|u+h+|e+r+m*|h+m+|a+h+)\b")
 _POLITE_START = re.compile(
     r"^(?:so|and|well|alright|right|hey|hello|hi|yeah|first|okay so|do one thing|i think|maybe"
@@ -134,6 +137,10 @@ class Interpretation:
     request: str | None = None
     # What to say to the learner instead of acting.
     reply: str | None = None
+    # The letter of the quiz option that a longer sentence settles on. The page has the last word.
+    option: str | None = None
+    # The reply is only a guess about an unclear sentence, so a better reading may replace it.
+    guess: bool = False
 
 
 @dataclass(frozen=True)
@@ -146,16 +153,23 @@ class _Clause:
         return bool(_REFUSAL.search(self.text)) and not _LIMIT.match(self.text)
 
 
-def _normalise(text: str) -> str:
-    text = text.casefold().replace("’", "'")
+_NO_APOSTROPHE = re.compile(r"\b(don|didn|doesn|isn|aren|wasn|can|won|couldn|wouldn|shouldn|haven|hasn)t\b")
+
+
+def normalise(text: str) -> str:
+    text = _NO_APOSTROPHE.sub(r"\1't", text.casefold().replace("’", "'"))
     return " ".join("".join(char if char.isalnum() or char == "'" else " " for char in text).split())
 
 
-def _without_repeats(text: str) -> str:
+def without_repeats(text: str) -> str:
     """"Scroll scroll down" and "go to the bot bottom" are one request each."""
     words: list[str] = []
     for word in _FILLERS.sub(" ", text).split():
         last = words[-1] if words else ""
+        # "P p pause". After "option" a single letter is an answer.
+        if _FIRST_SOUND.fullmatch(last) and word != last and word.startswith(last) and (len(words) < 2 or words[-2] not in _BEFORE_A_LETTER):
+            words.pop()
+            last = words[-1] if words else ""
         # A word that stopped part-way. "No" and "not" also start other words, and must stay.
         if 1 < len(last) <= 4 and word != last and word.startswith(last) and last not in {"no", "not", "to", "the", "in", "on"}:
             words.pop()
@@ -167,11 +181,22 @@ def _without_repeats(text: str) -> str:
     return " ".join(words)
 
 
-def _exact(text: str) -> tuple[str, str] | None:
-    """The command for these words, and the words themselves, once polite words are gone."""
+def cores(text: str) -> Iterator[str]:
+    """The words themselves, then the same words with fewer and fewer polite words around them."""
     waiting, seen = [text], {text}
     while waiting:
         words = waiting.pop(0)
+        yield words
+        for polite in (_POLITE_END, _POLITE_START):
+            shorter = polite.sub("", words, count=1).strip()
+            if shorter and shorter not in seen:
+                seen.add(shorter)
+                waiting.append(shorter)
+
+
+def _exact(text: str) -> tuple[str, str] | None:
+    """The command for these words, and the words themselves, once polite words are gone."""
+    for words in cores(text):
         if command := PHRASES.get(key(words)):
             before = text[: text.index(words)]
             if command in NEEDS_PLAIN_WORDS and _THINKING_ALOUD.search(before):
@@ -179,11 +204,6 @@ def _exact(text: str) -> tuple[str, str] | None:
             if command == "CONFIRM" and not _ONLY_POLITE.fullmatch(before):
                 return None
             return command, words
-        for polite in (_POLITE_END, _POLITE_START):
-            shorter = polite.sub("", words, count=1).strip()
-            if shorter and shorter not in seen:
-                seen.add(shorter)
-                waiting.append(shorter)
     return None
 
 
@@ -198,12 +218,12 @@ def _after(earlier: str, fragment: str) -> tuple[str, str] | None:
     return None
 
 
-def _clauses(text: str) -> list[_Clause]:
+def clauses_of(text: str) -> list[_Clause]:
     """Cuts a sentence at its pauses, and at words such as "sorry" and "I meant"."""
     clauses: list[_Clause] = []
     corrects = False
     for part in re.split(r"[,.;:!?…—–]+(?=\s|$)|\s-\s", text):
-        words = _without_repeats(_normalise(part))
+        words = without_repeats(normalise(part))
         while words:
             opening = _CORRECTION_ONLY.match(words)
             if opening:
@@ -244,6 +264,8 @@ def _refused_words(clause: str) -> str:
 
 def _from_clauses(clauses: list[_Clause]) -> tuple[str, str] | str | None:
     """The one command that is left, a reply when there is none, or None when this is not a request."""
+    if not clauses:
+        return None  # "Hmmm" and nothing else.
     kept: list[tuple[str, str]] = []
     earlier = ""
     refused_command = False
@@ -305,9 +327,12 @@ def _from_clauses(clauses: list[_Clause]) -> tuple[str, str] | str | None:
     if unknown and any(len(words.split()) < 2 for _, words in kept):
         return None
     if len(commands) > 1:
-        return _ask_which(list({command: (command, words) for command, words in kept}.values()))
+        asked = {command: (command, words) for command, words in kept}
+        if "SPEAK_SLOWER" in asked and asked.keys() <= {"REPEAT", "REPEAT_POINT", "SPEAK_SLOWER"}:
+            return asked["SPEAK_SLOWER"]  # "Say that again, slowly": this repeats it too.
+        return _ask_which(list(asked.values()))
     if (careful or unknown) and commands & _DOUBTFUL_AFTER_NO:
-        return f"I did nothing yet. If you want that, please say only: {kept[-1][1].removeprefix('please ')}."
+        return _Guess(f"I did nothing yet. If you want that, please say only: {kept[-1][1].removeprefix('please ')}.")
     return kept[-1]
 
 
@@ -347,7 +372,23 @@ def _nearest(text: str) -> tuple[str, str, float] | None:
     if not ranked or ranked[0][0] < 0.84 or (len(ranked) > 1 and ranked[0][0] - ranked[1][0] < 0.04):
         return None
     score, phrase, command = ranked[0]
-    return command, phrase, score
+    return (command, phrase, score) if _only_misheard(text, phrase) else None
+
+
+# These are heard well, and they point at something. They are not a misheard name of a page.
+_POINTING_WORDS = {"that", "this", "it", "there", "those", "them", "these", "here"}
+
+
+def _only_misheard(heard: str, phrase: str) -> bool:
+    """The words that differ sound alike. "Animals chapter" is not a misheard "maths chapter"."""
+    said, meant = heard.split(), phrase.split()
+    other = [word for word in said if word not in meant]
+    missing = [word for word in meant if word not in said]
+    if not other or not missing:
+        return not other or not _POINTING_WORDS & set(other)
+    if _POINTING_WORDS & set(other):
+        return False
+    return SequenceMatcher(None, "".join(other), "".join(missing)).ratio() >= 0.6
 
 
 def _same_direction(fixed: list[str], phrase: str) -> bool:
@@ -356,12 +397,18 @@ def _same_direction(fixed: list[str], phrase: str) -> bool:
     return all(word in decided for word in fixed)
 
 
+class _Guess(str):
+    """A reply to a sentence that was not understood well."""
+
+
 def _command_or_reply(cleaned: str) -> tuple[str, str, float] | str | None:
+    # "Go back and read that again" is one request.
+    cleaned = re.sub(r"(?i)\bgo back and (?=(?:read|repeat|say|explain)\b)", "", cleaned)
     cleaned = _JUST.sub("only ", _TAG_QUESTION.sub("?", cleaned))
     if one := _NEXT_ONE.search(cleaned):
         if named := _PLACES.findall(cleaned[: one.start()]):
             cleaned = _NEXT_ONE.sub(rf"\1 {named[-1]}", cleaned)
-    whole = _without_repeats(_normalise(cleaned))
+    whole = without_repeats(normalise(cleaned))
     if found := _exact(whole):
         return *found, 1.0 if found[1] == whole else 0.94
     if about := _about_a_command(whole):
@@ -369,9 +416,9 @@ def _command_or_reply(cleaned: str) -> tuple[str, str, float] | str | None:
     if unclear := unclear_navigation(whole):
         # Two places in one breath. A correction such as "maths, no sorry, science" names two
         # as well, so the clauses are read first.
-        found = _from_clauses(_clauses(cleaned))
-        return (*found, 0.9) if isinstance(found, tuple) else found or unclear
-    found = _from_clauses(_clauses(cleaned))
+        found = _from_clauses(clauses_of(cleaned))
+        return (*found, 0.9) if isinstance(found, tuple) else found or _Guess(unclear)
+    found = _from_clauses(clauses_of(cleaned))
     if isinstance(found, tuple):
         return *found, 0.9
     if found:
@@ -385,7 +432,7 @@ def _command_or_reply(cleaned: str) -> tuple[str, str, float] | str | None:
     if near and BY_ID[near[0]].allows_near_match:
         return near[0], near[1], 0.84
     if near and near[0] not in NEEDS_PLAIN_WORDS:
-        return f"I heard: {whole}. If you meant {near[1]}, please say that again."
+        return _Guess(f"I heard: {whole}. If you meant {near[1]}, please say that again.")
     return None
 
 
@@ -394,7 +441,7 @@ def interpret_text(text: str, active_quiz: bool) -> Interpretation:
     cleaned = " ".join(text.split())
     if not cleaned.strip(string.punctuation + " "):
         return Interpretation(intent="unknown", confidence=0.0)
-    normalised = _normalise(cleaned)
+    normalised = normalise(cleaned)
 
     found = _command_or_reply(cleaned)
     if active_quiz and isinstance(found, tuple) and found[0] == "READ_LESSON" and "lesson" not in normalised:
@@ -406,7 +453,7 @@ def interpret_text(text: str, active_quiz: bool) -> Interpretation:
         command, request, confidence = found
         return Interpretation("command", confidence, command=command, request=request)
     if isinstance(found, str):
-        return Interpretation("unknown", 0.5, reply=found)
+        return Interpretation("unknown", 0.5, reply=str(found), guess=isinstance(found, _Guess))
     if cleaned.endswith("?") or normalised.startswith(QUESTION_STARTERS):
         return Interpretation(intent="question", confidence=0.9)
     if active_quiz and len(cleaned) >= 2 and normalised not in {"maybe", "i do not know", "not sure"}:

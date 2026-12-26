@@ -16,6 +16,8 @@ class OllamaUnavailableError(RuntimeError):
 class OllamaProvider:
     """Generate a response only when an explicitly configured local model is available."""
 
+    name = "ollama"
+
     def __init__(self, settings: Settings) -> None:
         self._base_url = settings.ollama_base_url
         self._model = settings.ollama_model

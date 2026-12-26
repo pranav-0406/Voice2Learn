@@ -17,6 +17,8 @@ class LanguageModelUnavailableError(RuntimeError):
 class GroqLLMProvider:
     """Generate structured educational answers and classifications using Groq."""
 
+    name = "groq"
+
     def __init__(self, settings: Settings) -> None:
         self._api_key = settings.groq_api_key
         self._model = settings.groq_llm_model

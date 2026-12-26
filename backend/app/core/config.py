@@ -6,6 +6,7 @@ import os
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 # pyrefly: ignore[missing-import]
 from dotenv import load_dotenv
@@ -26,9 +27,18 @@ DEFAULT_STT_PROMPT = (
 )
 
 
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
 @dataclass(frozen=True)
 class Settings:
-    """Runtime settings that are safe to use in request handling."""
+    """Runtime settings that are safe to use in request handling.
+
+    Speech and questions stay on this computer unless `cloud_ai` is true. A key, a provider name
+    or a model name left over in the environment is not permission to send a child's words to a
+    company. Without permission the settings below lose every cloud value, so no part of the app
+    can use one by mistake.
+    """
 
     cors_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS
     database_path: Path = Path("data/voice2learn.sqlite3")
@@ -39,7 +49,12 @@ class Settings:
     stt_beam_size: int = 1
     stt_vad_filter: bool = True
     stt_cpu_threads: int = 0
-    stt_max_upload_bytes: int = 10 * 1024 * 1024
+    stt_max_upload_bytes: int = 4 * 1024 * 1024
+    stt_max_seconds: int = 60
+    # Recordings recognised at the same time, and how many more may wait. The rest are told to
+    # try again, so one busy moment cannot use all of the server's memory and threads.
+    stt_concurrency: int = 1
+    stt_queue: int = 4
     stt_prompt: str = DEFAULT_STT_PROMPT
     groq_api_key: str | None = None
     groq_stt_model: str = "whisper-large-v3-turbo"
@@ -49,10 +64,27 @@ class Settings:
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str | None = None
     ollama_timeout_seconds: int = 30
+    # The built pages, served from the same address as the API. Missing during development.
+    web_folder: Path | None = None
+    api_docs: bool = True
+    # VOICE2LEARN_CLOUD_AI=true. Off by default, also when a key is present.
+    cloud_ai: bool = False
     # Signs session tokens. When unset, security.py uses a key generated on this computer.
     secret_key: str | None = None
     # INFO adds one line per voice request with timings and outcomes, never words.
     log_level: str = "WARNING"
+
+    def __post_init__(self) -> None:
+        if self.cloud_ai:
+            return
+        object.__setattr__(self, "groq_api_key", None)
+        if self.stt_provider == "groq":
+            object.__setattr__(self, "stt_provider", "local")
+        # Ollama itself is local, but it can run on another computer, and its "-cloud" models
+        # pass every prompt on to a remote service.
+        elsewhere = urlsplit(self.ollama_base_url).hostname not in LOCAL_HOSTS
+        if elsewhere or (self.ollama_model or "").casefold().endswith("cloud"):
+            object.__setattr__(self, "ollama_model", None)
 
 
 def _cors_origins_from_environment() -> tuple[str, ...]:
@@ -71,6 +103,13 @@ def _database_path_from_environment() -> Path:
     if configured_path:
         return Path(configured_path).expanduser()
     return Path(__file__).resolve().parents[2] / "data" / "voice2learn.sqlite3"
+
+
+def _web_folder_from_environment() -> Path:
+    configured_path = os.getenv("VOICE2LEARN_WEB_FOLDER")
+    if configured_path:
+        return Path(configured_path).expanduser()
+    return Path(__file__).resolve().parents[3] / "frontend" / "dist"
 
 
 def _stt_provider_from_environment() -> str:
@@ -143,8 +182,11 @@ def get_settings() -> Settings:
         stt_vad_filter=_boolean_from_environment("VOICE2LEARN_STT_VAD_FILTER", True),
         stt_cpu_threads=_positive_integer_from_environment("VOICE2LEARN_STT_CPU_THREADS", 0),
         stt_max_upload_bytes=_positive_integer_from_environment(
-            "VOICE2LEARN_STT_MAX_UPLOAD_BYTES", 10 * 1024 * 1024
+            "VOICE2LEARN_STT_MAX_UPLOAD_BYTES", Settings.stt_max_upload_bytes
         ),
+        stt_max_seconds=_positive_integer_from_environment("VOICE2LEARN_STT_MAX_SECONDS", Settings.stt_max_seconds),
+        stt_concurrency=_positive_integer_from_environment("VOICE2LEARN_STT_CONCURRENCY", Settings.stt_concurrency),
+        stt_queue=_positive_integer_from_environment("VOICE2LEARN_STT_QUEUE", Settings.stt_queue),
         stt_prompt=_stt_prompt_from_environment(),
         groq_api_key=_groq_api_key_from_environment(),
         groq_stt_model=_groq_stt_model_from_environment(),
@@ -159,6 +201,9 @@ def get_settings() -> Settings:
         ollama_timeout_seconds=_positive_integer_from_environment(
             "VOICE2LEARN_OLLAMA_TIMEOUT_SECONDS", 30
         ),
+        web_folder=_web_folder_from_environment(),
+        api_docs=_boolean_from_environment("VOICE2LEARN_API_DOCS", True),
+        cloud_ai=_boolean_from_environment("VOICE2LEARN_CLOUD_AI", False),
         secret_key=_secret_key_from_environment(),
         log_level=_log_level_from_environment(),
     )

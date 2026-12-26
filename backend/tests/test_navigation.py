@@ -36,6 +36,26 @@ def ask(database, monkeypatch):
     return run
 
 
+@pytest.mark.parametrize(
+    "heard",
+    [
+        "Miss told us to finish chapter two but I already did",
+        "tell thatha the maths book is under the bed",
+        "my score card is at home",
+        "we have a science quiz at school on friday",
+    ],
+)
+def test_naming_a_place_does_not_open_it(ask, heard: str) -> None:
+    reply = ask(heard, "/dashboard?subject=science")
+    assert reply.target_url is None
+    assert reply.final_message
+
+
+@pytest.mark.parametrize(("asked", "chapter"), [("science chapter 4", "sci-ch04"), ("open the plants chapter", "sci-ch04")])
+def test_asking_for_a_chapter_still_opens_it(ask, asked: str, chapter: str) -> None:
+    assert chapter in (ask(asked).target_url or "")
+
+
 def command(text: str, active_quiz: bool = False) -> str | None:
     return interpret_text(text, active_quiz).command
 

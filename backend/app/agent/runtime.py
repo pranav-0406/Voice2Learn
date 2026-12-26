@@ -22,6 +22,8 @@ from app.agent.tools import AGENT_TOOLS, parse_tool_call
 from app.core.config import Settings, get_settings
 from app.curriculum.resolver import CurriculumResolver, ResolvedCurriculum, topic_of
 from app.db.database import Database
+from app.curriculum.topics import curriculum_topics
+from app.voice.meaning import Topic, interpret, scene_of
 from app.voice.navigation import unclear_navigation
 
 logger = logging.getLogger(__name__)
@@ -78,10 +80,12 @@ class AgentRuntime:
         database: Database,
         resolver: CurriculumResolver,
         settings: Settings | None = None,
+        topics: tuple[Topic, ...] | None = None,
     ) -> None:
         self.database = database
         self.resolver = resolver
         self.settings = settings or get_settings()
+        self.topics = curriculum_topics(database) if topics is None else topics
 
     def _get_groq_client(self) -> Any:
         if not self.settings.groq_api_key:
@@ -165,6 +169,15 @@ class AgentRuntime:
         question = unclear_navigation(request.prompt)
         if question:
             return self._reply(run_id, question)
+        understood = interpret(request.prompt, scene_of({"screen": request.context.current_url}, self.topics))
+        if understood.request and not understood.command:
+            request.prompt = understood.request  # Such as "science chapter 4".
+        elif not understood.command:
+            # Naming a place is not asking for it: "Miss told us to finish chapter two".
+            # With cloud AI allowed, the language model may still make sense of it.
+            if self._get_groq_client():
+                return None
+            return self._reply(run_id, "I'm not sure what you want to do. Could you say that another way?")
 
         named, number = self.resolver.extract_entities(request.prompt)
         subject = named or self._subject_on_screen(request.context.current_url)

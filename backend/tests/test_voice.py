@@ -404,7 +404,9 @@ def test_transcription_handles_unavailable_or_broken_stt_provider(client, provid
     )
 
     assert response.status_code == 503
-    assert response.json() == {"detail": "Speech recognition is unavailable"}
+    assert response.json() == {
+        "detail": "Speech recognition is not set up on this computer. Lessons and quizzes still work without it."
+    }
 
 
 def test_transcription_reports_unreadable_audio_without_claiming_stt_is_unavailable(client) -> None:
@@ -435,6 +437,7 @@ def test_provider_logs_dependency_and_model_initialization_failure_categories(mo
             raise RuntimeError("simulated model initialization failure")
 
     fake_module.WhisperModel = FailingWhisperModel
+    fake_module.download_model = lambda size, local_files_only: "no-such-folder"
     monkeypatch.setitem(sys.modules, "faster_whisper", fake_module)
 
     with pytest.raises(STTModelError):
@@ -624,11 +627,12 @@ def test_get_default_provider_prefers_ollama_when_configured(monkeypatch) -> Non
 
 
 def test_get_default_provider_falls_back_to_groq_when_ollama_unconfigured(monkeypatch) -> None:
-    """M07: GroqLLMProvider is used when Ollama is unconfigured but GROQ_API_KEY is present."""
+    """M07: GroqLLMProvider is used when cloud services are allowed and only its key is present."""
     from app.voice.understanding import get_default_llm_provider
     from app.qa.groq import GroqLLMProvider
     monkeypatch.delenv("VOICE2LEARN_OLLAMA_MODEL", raising=False)
     monkeypatch.setenv("GROQ_API_KEY", "test-key-abc123")
+    monkeypatch.setenv("VOICE2LEARN_CLOUD_AI", "true")
     get_settings.cache_clear()
     provider = get_default_llm_provider(get_settings())
     assert isinstance(provider, GroqLLMProvider)
@@ -709,3 +713,28 @@ def test_words_that_only_resemble_submit_or_sign_out_do_nothing(text: str) -> No
 def test_correction_after_no_reaches_the_quiz() -> None:
     result = interpret_text("No, option C.", active_quiz=True)
     assert (result.command, result.intent) == (None, "quiz_answer")
+
+
+# The question on screen, read aloud, and a question about the same lesson.
+QUIZ_QUESTIONS = ["Which is the largest species of sea turtle?", "what is evaporation"]
+
+
+@pytest.mark.parametrize("text", QUIZ_QUESTIONS)
+@pytest.mark.parametrize("quiz", [{"question_open": True}, {}])
+def test_a_lesson_cannot_give_away_an_open_quiz_question(client, text, quiz) -> None:
+    reply = client.post(
+        "/api/voice/interpret", json={"text": text, "context": {"active_quiz": True, "screen": "/quiz", **quiz}}
+    ).json()
+    assert reply["intent"] == "question"
+    assert reply["command"] is None
+    assert reply["source"] is None
+    assert reply["response"].startswith("I can answer lesson questions after you submit")
+
+
+@pytest.mark.parametrize("text", QUIZ_QUESTIONS)
+@pytest.mark.parametrize(
+    "context", [{"active_quiz": True, "screen": "/quiz", "question_open": False}, {"screen": "/dashboard"}]
+)
+def test_lesson_questions_are_answered_outside_an_open_question(client, text, context) -> None:
+    reply = client.post("/api/voice/interpret", json={"text": text, "context": context}).json()
+    assert reply["source"] is not None

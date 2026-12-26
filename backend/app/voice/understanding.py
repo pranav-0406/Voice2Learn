@@ -24,6 +24,8 @@ LESSON_ONLY_COMMANDS = {command.id for command in COMMANDS if command.screen == 
 class LanguageModelProvider(Protocol):
     """Protocol for optional language model fallback engines."""
 
+    name: str
+
     @property
     def configured(self) -> bool: ...
     def answer(self, prompt: str) -> str: ...
@@ -31,6 +33,8 @@ class LanguageModelProvider(Protocol):
 
 class NullLLMProvider:
     """Safe no-op provider when no LLM is configured."""
+
+    name = "none"
 
     @property
     def configured(self) -> bool:
@@ -41,7 +45,7 @@ class NullLLMProvider:
 
 
 def get_default_llm_provider(settings: Settings | None = None) -> LanguageModelProvider:
-    """Select the first configured LLM provider (Ollama if configured, else Groq, else Null)."""
+    """Ollama if configured, else Groq if cloud services are allowed, else none."""
     cfg = settings or get_settings()
     ollama = OllamaProvider(cfg)
     if ollama.configured:
