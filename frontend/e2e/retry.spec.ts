@@ -137,6 +137,11 @@ test('"try again" on a working page does nothing, and leaves an answer waiting',
   await expect(message(page)).toContainText('I did nothing')
   await expect(page.locator('#btn-quiz-change-answer')).toBeVisible()
   expect(learner.answerPosts).toEqual([])
+  // Something else was said since the choice was read, so the first "yes" reads it again.
+  await learner.say('yes')
+  await expect.poll(async () => (await learner.spoken()).at(-1)).toContain('You chose option B')
+  await learner.ready()
+  expect(learner.answerPosts).toEqual([])
   await learner.say('yes')
   await expect.poll(() => learner.attempts()).toBe(1)
 })

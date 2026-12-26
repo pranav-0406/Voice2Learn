@@ -90,7 +90,7 @@ export function QuizView({ learner }: QuizViewProps) {
   // Changes at once, unlike state, so a tap and a spoken "yes" cannot both submit.
   const submittingNow = useRef(false)
   // The last answer sent. Its id stays the same if the learner sends the same choice again.
-  const sent = useRef<{ questionId: string; choice: string; id: string } | null>(null)
+  const sent = useRef<{ questionId: string; choice: string; id: string; mayArrive: boolean } | null>(null)
   // True while nobody knows whether that answer was saved.
   const unsure = useRef(false)
   const readback = useRef(new Readback())
@@ -184,8 +184,7 @@ export function QuizView({ learner }: QuizViewProps) {
   }, [])
 
   // The answer may have been saved although its reply was lost. This only reads.
-  // `refused` means that the server itself reported an error, so nothing is still on its way.
-  const checkSentAnswer = useCallback(async (refused = false) => {
+  const checkSentAnswer = useCallback(async () => {
     const answer = sent.current
     if (!answer) return
     const thisRound = round.current
@@ -204,10 +203,10 @@ export function QuizView({ learner }: QuizViewProps) {
         showResult(result)
         return
       }
-      unsure.current = !refused
+      unsure.current = answer.mayArrive
       setSelectedChoice(answer.choice)
       setPhase('question')
-      inform(refused ? 'Your answer was not saved. It is still chosen. Say submit answer to send it, or choose again.' : NOT_FOUND)
+      inform(answer.mayArrive ? NOT_FOUND : 'Your answer was not saved. It is still chosen. Say submit answer to send it, or choose again.')
     } catch {
       if (thisRound !== round.current) return
       setErrorTitle('We couldn’t check whether your answer was saved.')
@@ -225,7 +224,9 @@ export function QuizView({ learner }: QuizViewProps) {
     setConfirming(false)
     note('')
     if (sent.current?.questionId !== question.id || sent.current.choice !== selectedChoice) {
-      sent.current = { questionId: question.id, choice: selectedChoice, id: newAttemptId() }
+      // Another choice for the same question does not call back one that may still be on its way.
+      const mayArrive = sent.current?.questionId === question.id && sent.current.mayArrive
+      sent.current = { questionId: question.id, choice: selectedChoice, id: newAttemptId(), mayArrive }
     }
     const slow = window.setTimeout(() => {
       if (thisRound === round.current) inform('I am still sending your answer. Please wait.')
@@ -256,7 +257,9 @@ export function QuizView({ learner }: QuizViewProps) {
         }
         return
       }
-      await checkSentAnswer(cause instanceof RequestError)
+      // An error from the server itself means that nothing is still on its way.
+      if (!(cause instanceof RequestError)) sent.current.mayArrive = true
+      await checkSentAnswer()
     } finally {
       window.clearTimeout(slow)
       if (thisRound === round.current) {
