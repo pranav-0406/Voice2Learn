@@ -260,6 +260,26 @@ class Database:
                     for question in ALL_QUESTIONS
                 ],
             )
+            self._correct_freezing_question(connection)
+
+    @staticmethod
+    def _correct_freezing_question(connection: sqlite3.Connection) -> None:
+        """Seeding leaves existing questions alone, so older databases need this correction.
+
+        Water takes up more space as ice, so its particles do not arrange more closely. Only the
+        original wording is replaced, and saved attempts keep what was answered at the time.
+        """
+        connection.execute(
+            """
+            UPDATE questions SET choices_json = ?, accepted_answers_json = ?
+            WHERE id = 'matter-freezing-particles' AND choices_json = ?
+            """,
+            (
+                json.dumps(["They stop moving around freely", "They disappear", "They spread to fill all space"]),
+                json.dumps(["they stop moving around freely"]),
+                json.dumps(["They move less and arrange more closely", "They disappear", "They spread to fill all space"]),
+            ),
+        )
 
     @staticmethod
     def _ensure_learner_columns(connection: sqlite3.Connection) -> None:

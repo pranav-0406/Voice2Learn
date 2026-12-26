@@ -1098,11 +1098,11 @@ SCIENCE_QUESTIONS: tuple[QuestionSeed, ...] = (
         "rating": 1100,
         "prompt": "When liquid water freezes, what happens to its particles?",
         "choices": [
-            "They move less and arrange more closely",
+            "They stop moving around freely",
             "They disappear",
             "They spread to fill all space",
         ],
-        "accepted_answers": ["they move less and arrange more closely"],
+        "accepted_answers": ["they stop moving around freely"],
     },
     # Measurements
     {
