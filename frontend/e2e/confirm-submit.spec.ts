@@ -94,12 +94,21 @@ test('"yes", then "no, wait" while the yes is being checked, submits nothing', a
   expect(await learner.attempts()).toBe(0)
 })
 
-test('"yes no wait" in one breath submits nothing', async ({ page }) => {
-  const learner = await chooseAndSubmit(page)
-  await learner.say('yes no wait')
-  await learner.ready()
-  expect(learner.answerPosts).toHaveLength(0)
-})
+for (const reply of ['yes no wait', 'Yes. No, wait.', 'Yes, wait.', 'Yes. No.', 'Yes, sorry, no.', 'Yes. Stop.']) {
+  test(`"${reply}" in one breath submits nothing and signs nobody out`, async ({ page }) => {
+    const learner = await chooseAndSubmit(page)
+    await learner.say(reply)
+    await learner.ready()
+    expect(learner.answerPosts).toHaveLength(0)
+    expect(await learner.attempts()).toBe(0)
+
+    await learner.say('log out')
+    await learner.say(reply)
+    await learner.ready()
+    await expect(page.locator('#auth-pin')).toHaveCount(0)
+    await expect(page).toHaveURL(/\/quiz$/)
+  })
+}
 
 test('an unclear reply repeats the whole choice', async ({ page }) => {
   const learner = await chooseAndSubmit(page)

@@ -1205,6 +1205,12 @@ _ASKED_NOW = re.compile(
     rf"\b(?:please|kindly|(?:can|could|will|would) you|let(?:'s| us| me)|(?:i|we) (?:want|need)(?: to)?|(?:i'd|i would) like(?: to)?|(?:so|then|now|and|but) (?:now |please |just )?(?:{_VERBS}))\b"
 )
 _FAMILY = "brother|sister|cousin|friend|classmate|mother|father|mom|mum|dad|teacher|partner"
+# "Yes. No, wait." Anything after a yes that takes it back. This looks at the whole sentence as it
+# was heard, because finding the final wish removes "no, wait" as a false start.
+_DOUBTED_YES = re.compile(
+    rf"\b(?:{_YES}|confirm|submit)\b.*\b(?:no|nope|nah|not|never|\w+n't|cancel|stop|change|wait|hold on|hang on"
+    r"|sorry|actually|later|maybe|oops|but|one (?:second|minute|moment))\b"
+)
 _ANOTHER_LEARNER = re.compile(
     rf"\b(?:(?:{_FAMILY})s?(?:'s?)?|his|her|their|(?!(?:today|yesterday|week|month|year|it|that|what|let|here|there|chapter|lesson|quiz|test|subject|science|maths|english)'s)\w+'s)"
     r" (?:\w+ )?(?:progress|marks|scores?|points|results?|report|stars)\b"
@@ -1237,6 +1243,9 @@ def _only_mentioned(text: str) -> str | None:
 def interpret(text: str, scene: Scene) -> Interpretation:
     """What the learner asks for, given what is on the screen."""
     found = _with_length(text, scene)
+    if found.command == "CONFIRM" and _DOUBTED_YES.search(normalise(text)):
+        # A sent answer cannot be taken back, so the question is asked again instead.
+        return Interpretation("command", 0.85, command="CANCEL", request="no") if _HESITATING.search(normalise(text)) else _NOT_UNDERSTOOD
     moves = found.command in _MOVES or found.command is None and found.request is not None and found.intent == "unknown"
     if not moves:
         return found

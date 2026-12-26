@@ -126,5 +126,24 @@ def test_a_reported_or_withdrawn_yes_never_confirms(words: str) -> None:
     assert interpret(words, scene_of({**QUIZ, "asked": "submit"})).command not in {"CONFIRM", "SUBMIT_ANSWER"}
 
 
+@pytest.mark.parametrize("asked", ["submit", "sign_out"])
+@pytest.mark.parametrize(
+    "words",
+    [
+        "Yes. No, wait.", "Yes, wait.", "Yes. No.", "Yes, sorry, no.", "Yes. Stop.", "Yes. Hold on.", "Yes... no wait.",
+        "Yes, no.", "Yeah. No, no.", "Yes. Actually no.", "Yes. Sorry.", "Yes, but wait.", "Confirm. No, wait.", "Yes. Cancel.",
+        "No. Yes. No.", "Yes. Not yet.", "Yes, one second.", "Yes. Don't.", "Sure. Wait.",
+    ],
+)
+def test_a_yes_that_is_taken_back_in_the_same_breath_never_confirms(words: str, asked: str) -> None:
+    assert interpret(words, scene_of({**QUIZ, "asked": asked})).command != "CONFIRM"
+
+
+@pytest.mark.parametrize("asked", ["submit", "sign_out"])
+@pytest.mark.parametrize("words", ["Yes.", "Yes, yes.", "Um, yes.", "Yes please.", "Yeah.", "Sorry, yes."])
+def test_a_clear_yes_still_confirms(words: str, asked: str) -> None:
+    assert interpret(words, scene_of({**QUIZ, "asked": asked})).command == "CONFIRM"
+
+
 def test_a_page_named_by_somebody_else_does_not_open_while_the_quiz_asks() -> None:
     assert interpret("nobody said go home", scene_of({**QUIZ, "asked": "submit"})).command != "OPEN_DASHBOARD"
