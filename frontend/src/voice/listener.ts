@@ -1,5 +1,6 @@
 import { completeness, Endpointer, type Completeness, type Timing, type TurnPhase } from './endpoint'
 import { FRAME_MS, type SpeechLevel } from './level'
+import { normalise } from './quizAnswer'
 
 /** The first sound of a word is often too soft to notice, so the recording starts before it. */
 export const KEPT_BEFORE_SPEECH_MS = 500
@@ -39,6 +40,8 @@ export interface ListenerNeeds {
   choices(): string[]
   scope(): string
   changed(state: ListenerState): void
+  /** The learner has begun to say something. */
+  began(): void
   finished(turn: FinishedTurn): void
 }
 
@@ -72,6 +75,8 @@ export class Listener {
   private text: string | null = null
   private failure: unknown = null
   private verdict: Completeness | null = null
+  /** The words before the last interruption, and how many pauses came before it. */
+  private before: { text: string; pauses: number } | null = null
   private shown = WAITING
   private closed = false
 
@@ -89,9 +94,16 @@ export class Listener {
     if (this.now <= this.notBefore && this.turnId === 0) return
 
     const action = this.turn.step(this.now, loud)
-    if (this.scope === null && this.turn.hasSpeech) this.scope = this.needs.scope()
+    if (this.scope === null && this.turn.hasSpeech) {
+      this.scope = this.needs.scope()
+      this.needs.began()
+    }
     if (action === 'preview') void this.check()
-    if (action === 'resume') this.forget()
+    if (action === 'resume') {
+      // Without words from before, nobody can tell whether the sound added any.
+      this.before = this.text === null ? null : { text: this.text, pauses: this.before?.text === this.text ? this.before.pauses : this.turn.pauses.length - 1 }
+      this.forget()
+    }
     if (action === 'commit') this.finish()
     else if (this.request && this.now - this.request.since >= RECOGNITION_LIMIT_MS) this.gotWords(null, new RecognitionTooSlow())
     this.show()
@@ -134,6 +146,7 @@ export class Listener {
     this.heardUpTo = this.request?.heardUpTo ?? this.now
     this.request = null
     this.text = text
+    if (this.before && text !== null && normalise(text) === normalise(this.before.text)) this.turn.forgetPauses(this.before.pauses)
     this.failure = failure
     this.verdict = text === null ? null : completeness(text, state, this.needs.choices())
     // After a failure the learner may still go on, and then the whole turn is tried again.
@@ -155,6 +168,7 @@ export class Listener {
     this.notBefore = this.heardUpTo
     this.turnId += 1
     this.scope = null
+    this.before = null
     this.forget()
     this.turn = new Endpointer(this.now, this.needs.timing())
     this.needs.finished(finished)

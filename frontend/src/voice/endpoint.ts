@@ -29,9 +29,10 @@ export function completeness(spoken: string, state: Completeness, choices: strin
   if (state === 'incomplete' && /[,…–—-]\s*$|\.{2,}\s*$|\b(?:u+m+|u+h+|e+r+m*|h+m+|sorry|wait|actually|mean|meant)\W*$/i.test(spoken)) {
     return 'incomplete'
   }
-  if (yesOrNo(spoken) !== null) return 'complete'
-  const options = choices.map(normalise)
   const text = normalise(spoken)
+  // "Go back" is a "no" while the quiz asks, and also the start of "go back to my dashboard".
+  if (yesOrNo(spoken) !== null && text !== 'go back') return 'complete'
+  const options = choices.map(normalise)
   const index = matchQuizChoice(spoken, choices)
   if (index !== null) {
     // "Solid" may be the start of "Solid and liquid".
@@ -234,6 +235,11 @@ export class Endpointer {
     if (this.preview !== 'none' || soundJustBegan || silence < this.timing.preview) return null
     this.preview = 'running'
     return 'preview'
+  }
+
+  /** Takes back the pauses after the first `count`: what ended them was a knock, and not a word. */
+  forgetPauses(count: number) {
+    this.pauses.length = Math.min(this.pauses.length, count)
   }
 
   /** Reports what a preview said. Returns true when the turn should end now. */

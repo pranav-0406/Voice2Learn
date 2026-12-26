@@ -35,6 +35,7 @@ function setUp({ settle = 0, choices = [] as string[], pace = 0, knownRoom = 0 }
   const checks: Check[] = []
   const finished: Array<FinishedTurn & { at: number }> = []
   const shown: ListenerState[] = []
+  let begun = 0
   // Lets the listener take in a reply before the next sound arrives.
   const settled = () => new Promise<void>(resolve => setImmediate(resolve))
   const listener = new Listener(
@@ -54,6 +55,7 @@ function setUp({ settle = 0, choices = [] as string[], pace = 0, knownRoom = 0 }
       choices: () => choices,
       scope: () => screen,
       changed: state => shown.push(state),
+      began: () => (begun += 1),
       finished: turn => finished.push({ ...turn, at: now }),
     },
     settle
@@ -79,6 +81,7 @@ function setUp({ settle = 0, choices = [] as string[], pace = 0, knownRoom = 0 }
     },
     wait: (ms: number, level = ROOM) => play(ms, level),
     now: () => now,
+    begun: () => begun,
     show: (next: string) => (screen = next),
   }
 }
@@ -265,6 +268,22 @@ test('only pauses inside a turn count, and a slow recogniser is not a pause', as
   expect(turn.pauses).toHaveLength(1)
   expect(turn.pauses[0]).toBeGreaterThan(550)
   expect(turn.pauses[0]).toBeLessThan(800)
+})
+
+test('a pause is learned when words follow it, and not when a knock does', async () => {
+  for (const [after, learned] of [['go home', 0], ['go home please', 1]] as const) {
+    const learner = setUp()
+    learner.say(500)
+    learner.wait(1200)
+    await learner.checks[0].answer('go home')
+    learner.say(400)
+    learner.wait(1200)
+    await learner.checks[1].answer(after, 'complete')
+    learner.wait(5000)
+    expect(learner.finished).toHaveLength(1)
+    expect(learner.finished[0].pauses).toHaveLength(learned)
+    expect(learner.begun()).toBe(1)
+  }
 })
 
 test('sound that never stops ends at the time limit and is marked as cut short', async () => {

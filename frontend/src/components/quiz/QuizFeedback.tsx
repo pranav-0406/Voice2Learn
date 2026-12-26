@@ -19,6 +19,7 @@ import {
   Volume2,
 } from 'lucide-react'
 import { speakText, speechSupported } from '../../speech'
+import { recordedAnswer, resultSpeech } from '../../voice/quizAnswer'
 import type { AnswerResult } from '../../types'
 
 interface QuizFeedbackProps {
@@ -30,24 +31,13 @@ export function QuizFeedback({ feedback, onNext }: QuizFeedbackProps) {
   // Answered earlier, perhaps in another tab. This says nothing about the answer just given.
   const already = feedback.duplicate_submission
   const isCorrect = feedback.correct && !already
-  const recorded = `Your first answer, “${feedback.recorded_answer}”, ${feedback.correct ? 'was right' : 'was not right'}. The answer you just gave was not counted, and your points did not change.`
+  const recorded = recordedAnswer(feedback)
   const explanation = feedback.explanation || feedback.message
 
   // Auto-narrate feedback outcome & explanation once when mounted
   useEffect(() => {
-    if (!speechSupported()) return
-
-    if (already) {
-      speakText(`You already answered this question. ${recorded}`)
-    } else if (isCorrect) {
-      speakText(`Correct! You earned ${feedback.points_awarded} points.`)
-    } else {
-      const speech = explanation
-        ? `Not quite. ${explanation}`
-        : 'Not quite. Review the lesson and keep practicing!'
-      speakText(speech)
-    }
-  }, [already, recorded, isCorrect, explanation, feedback.points_awarded])
+    speakText(resultSpeech(feedback))
+  }, [feedback])
 
   return (
     <motion.div

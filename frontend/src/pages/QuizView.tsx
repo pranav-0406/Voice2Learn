@@ -25,9 +25,11 @@ import { showable } from '../voice/privacy'
 import { useLoadRetry } from '../voice/retry'
 import { QuestionCard } from '../components/quiz/QuestionCard'
 import { QuizFeedback } from '../components/quiz/QuizFeedback'
+import { currentLearnerId } from '../useVoice'
 import { findSavedAnswer, getAuthToken, getNextQuestion, newAttemptId, RequestError, submitAnswer } from '../api'
 import { announce, showNote, speakText, speechSupported, stopSpeaking } from '../speech'
-import { matchQuizChoice, optionLetter, questionSpeech, whyUnclear, yesOrNo, type UnclearAnswer } from '../voice/quizAnswer'
+import { matchQuizChoice, optionLetter, questionSpeech, resultSpeech, whyUnclear, yesOrNo, type UnclearAnswer } from '../voice/quizAnswer'
+import { Readback } from '../voice/readback'
 import type { AnswerResult, Learner, Question } from '../types'
 
 interface QuizViewProps {
@@ -54,6 +56,11 @@ const NOT_CHOSEN: Record<UnclearAnswer, string> = {
   several: 'I heard more than one option, so I did not choose. Say just one.',
   unknown: 'I could not match that to an option, so nothing was changed or submitted.',
 }
+
+const NOT_FOUND =
+  'I cannot find your answer yet. It may still arrive. Say try again to look for it, or submit answer to send it again.'
+/** A learner who hears nothing for this long may think that the answer was lost. */
+const STILL_SENDING_MS = 4000
 
 export function QuizView({ learner }: QuizViewProps) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -86,6 +93,19 @@ export function QuizView({ learner }: QuizViewProps) {
   const sent = useRef<{ questionId: string; choice: string; id: string } | null>(null)
   // True while nobody knows whether that answer was saved.
   const unsure = useRef(false)
+  const readback = useRef(new Readback())
+  /** What is known about the words that are being acted on now. */
+  const heard = useRef({ mayConfirm: false, more: false })
+
+  // Sent for everything that is heard, before it is acted on, and when listening starts or stops.
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const { more } = (event as CustomEvent<{ more: boolean }>).detail
+      heard.current = { mayConfirm: readback.current.use() && !more, more }
+    }
+    window.addEventListener('voice-heard', handler)
+    return () => window.removeEventListener('voice-heard', handler)
+  }, [])
 
   const activeSubject =
     SUBJECTS.find((s) => s.id === activeSubjectId) || SUBJECTS[0]
@@ -94,6 +114,12 @@ export function QuizView({ learner }: QuizViewProps) {
   const note = useCallback((text: string) => {
     setVoiceNote(text)
     showNote(text)
+  }, [])
+
+  /** Shown, and also said while the microphone is in use. */
+  const inform = useCallback((text: string) => {
+    setVoiceNote(text)
+    showNote(text, true)
   }, [])
 
   /** The learner has been told that the questions are no longer about the lesson they came from. */
@@ -131,9 +157,9 @@ export function QuizView({ learner }: QuizViewProps) {
     } catch (cause) {
       if (thisRound !== round.current) return false
       setError(
-        cause instanceof Error
+        cause instanceof RequestError
           ? cause.message
-          : 'Could not load a quiz question.'
+          : 'The question did not arrive. Check that Voice2Learn is running.'
       )
       setPhase('error')
       return false
@@ -148,6 +174,7 @@ export function QuizView({ learner }: QuizViewProps) {
   }, [loadNext])
 
   const showResult = useCallback((result: AnswerResult) => {
+    unsure.current = false
     setFeedback(result)
     if (!result.duplicate_submission) {
       setSessionAnswered((prev) => prev + 1)
@@ -157,7 +184,8 @@ export function QuizView({ learner }: QuizViewProps) {
   }, [])
 
   // The answer may have been saved although its reply was lost. This only reads.
-  const checkSentAnswer = useCallback(async () => {
+  // `refused` means that the server itself reported an error, so nothing is still on its way.
+  const checkSentAnswer = useCallback(async (refused = false) => {
     const answer = sent.current
     if (!answer) return
     const thisRound = round.current
@@ -171,24 +199,22 @@ export function QuizView({ learner }: QuizViewProps) {
     try {
       const result = await findSavedAnswer(learner.id, answer.id)
       if (thisRound !== round.current) return
-      unsure.current = false
       if (result) {
         note('')
         showResult(result)
         return
       }
-      const text = 'Your answer was not saved. It is still chosen. Say submit answer to send it, or choose again.'
+      unsure.current = !refused
       setSelectedChoice(answer.choice)
       setPhase('question')
-      setVoiceNote(text)
-      showNote(text, true)
+      inform(refused ? 'Your answer was not saved. It is still chosen. Say submit answer to send it, or choose again.' : NOT_FOUND)
     } catch {
       if (thisRound !== round.current) return
       setErrorTitle('We couldn’t check whether your answer was saved.')
       setError('Try again looks for your answer. It does not send it again.')
       setPhase('error')
     }
-  }, [learner.id, note, showResult])
+  }, [inform, learner.id, note, showResult])
 
   // Submit selected choice
   const handleSubmitAnswer = useCallback(async () => {
@@ -201,30 +227,44 @@ export function QuizView({ learner }: QuizViewProps) {
     if (sent.current?.questionId !== question.id || sent.current.choice !== selectedChoice) {
       sent.current = { questionId: question.id, choice: selectedChoice, id: newAttemptId() }
     }
+    const slow = window.setTimeout(() => {
+      if (thisRound === round.current) inform('I am still sending your answer. Please wait.')
+    }, STILL_SENDING_MS)
+    // The learner has gone on to something else, so this is only shown, and interrupts nothing.
+    const reportLater = (text: string) => {
+      if (getAuthToken() && currentLearnerId() === learner.id) showNote(text)
+    }
     try {
       const result = await submitAnswer(learner.id, question.id, selectedChoice, sent.current.id)
-      if (thisRound !== round.current) return
+      if (thisRound !== round.current) {
+        reportLater('Your last answer was saved.')
+        return
+      }
       showResult(result)
     } catch (cause) {
+      window.clearTimeout(slow)
+      if (thisRound !== round.current) {
+        reportLater('I could not check whether your last answer was saved.')
+        return
+      }
       // Without a token the session has ended, and the sign-in page is opening.
-      if (thisRound !== round.current || !getAuthToken()) return
+      if (!getAuthToken()) return
       if (cause instanceof RequestError && cause.status === 409) {
         // The question was changed after it was shown. The server graded and saved nothing.
         if (await loadNext()) {
-          const text = 'This question has changed, so your answer was not counted. Please choose again.'
-          setVoiceNote(text)
-          showNote(text, true)
+          inform('This question has changed, so your answer was not counted. Please choose again.')
         }
         return
       }
-      await checkSentAnswer()
+      await checkSentAnswer(cause instanceof RequestError)
     } finally {
+      window.clearTimeout(slow)
       if (thisRound === round.current) {
         submittingNow.current = false
         setSubmitting(false)
       }
     }
-  }, [checkSentAnswer, learner.id, loadNext, note, question, selectedChoice, showResult])
+  }, [checkSentAnswer, inform, learner.id, loadNext, note, question, selectedChoice, showResult])
 
   const reload = useLoadRetry(
     () => void loadNext(),
@@ -281,22 +321,32 @@ export function QuizView({ learner }: QuizViewProps) {
       setSelectedChoice(choice)
       setConfirming(false)
       const letter = optionLetter(index)
-      tell(`Option ${letter} selected: ${choice.replace(/[.\s]+$/, '')}. Say submit answer, or choose again.`)
+      const earlier = unsure.current && choice !== sent.current?.choice ? ' The answer you sent before may still be the one that counts.' : ''
+      tell(`Option ${letter} selected: ${choice.replace(/[.\s]+$/, '')}.${earlier} Say submit answer, or choose again.`)
     }
 
-    const askToConfirm = () => {
+    const askToConfirm = (first = '') => {
       if (!question || !selectedChoice) {
         tell('Choose an option first. Nothing was submitted.')
         return
       }
       const letter = optionLetter(question.choices.indexOf(selectedChoice))
       setConfirming(true)
-      tell(`You chose option ${letter}: ${selectedChoice.replace(/[.\s]+$/, '')}. Say yes to submit it, or no to change it.`)
+      const text = `${first}You chose option ${letter}: ${selectedChoice.replace(/[.\s]+$/, '')}. Say yes to submit it, or no to change it.`
+      note(text)
+      const finished = readback.current.begin()
+      // With no voice on this device, the words on the screen are the readback.
+      if (!speakText(text, finished)) finished('ended')
+    }
+
+    const submitIfConfirmed = () => {
+      if (heard.current.mayConfirm) void handleSubmitAnswer()
+      else askToConfirm(heard.current.more ? 'I heard more, so I did not submit. ' : '')
     }
 
     const keepChoosing = () => {
       setConfirming(false)
-      tell('Not submitted. Choose an option when you are ready.')
+      tell(unsure.current ? 'I did not send it again. The first one may still arrive.' : 'Not submitted. Choose an option when you are ready.')
     }
 
     const handler = (event: Event) => {
@@ -315,9 +365,25 @@ export function QuizView({ learner }: QuizViewProps) {
       if (!action) return
 
       // The choice has gone to the server, so it can no longer be changed or taken back.
-      if (submittingNow.current && /^(?:SELECT_OPTION_|SUBMIT|CONFIRM|CANCEL|NEXT_QUESTION|PAUSE_READING|ANSWER_TEXT)/.test(action) && !detail.isRequest) {
+      const isSending = submittingNow.current || phase === 'checking'
+      if (action === 'CANCEL' && (isSending || (unsure.current && !confirming))) {
+        event.preventDefault()
+        tell(
+          isSending
+            ? 'Your answer has already been sent, so I cannot cancel it. Please wait a moment.'
+            : 'Your answer may already be saved, so I cannot cancel it. Say try again to look for it.'
+        )
+        return
+      }
+      if (isSending && /^(?:SELECT_OPTION_|SUBMIT|CONFIRM|NEXT_QUESTION|PAUSE_READING|TRY_AGAIN|ANSWER_TEXT)/.test(action) && !detail.isRequest) {
         event.preventDefault()
         tell('Your answer is being sent. Please wait a moment.')
+        return
+      }
+
+      if (action === 'TRY_AGAIN' && phase === 'question' && unsure.current) {
+        event.preventDefault()
+        void checkSentAnswer()
         return
       }
 
@@ -330,7 +396,7 @@ export function QuizView({ learner }: QuizViewProps) {
         const index = named ?? (reply === null && detail.option ? detail.option.charCodeAt(0) - 65 : null)
         if (reply === null && index === null && detail.isRequest) {
           // "No, don't submit it" is answered by the voice bar. A later "yes" must not submit either,
-          // so the card stops asking. A question about something else leaves it waiting.
+          // so the card stops asking. After a question about something else, "yes" reads the choice back first.
           if (detail.isReply) {
             setConfirming(false)
             note('')
@@ -338,10 +404,10 @@ export function QuizView({ learner }: QuizViewProps) {
           return
         }
         event.preventDefault()
-        if (reply === true) void handleSubmitAnswer()
+        if (reply === true) submitIfConfirmed()
         else if (reply === false) keepChoosing()
         else if (index !== null) selectByVoice(index)
-        else if (confirming) tell(`I heard: ${showable(spoken)}. Nothing was submitted. Say yes to submit, or no to change your answer.`)
+        else if (confirming) askToConfirm(`I heard: ${showable(spoken)}. Nothing was submitted. `)
         else if (detail.unfinished) tell(`I heard: ${showable(spoken)}. Which option? Say a letter, or the words of the option.`)
         else {
           const why = whyUnclear(spoken, question.choices)
@@ -380,6 +446,7 @@ export function QuizView({ learner }: QuizViewProps) {
       if (question && onScreen && (action === 'READ_QUESTION' || action === 'REPEAT')) {
         event.preventDefault()
         if (action === 'REPEAT' && confirming) askToConfirm()
+        else if (action === 'REPEAT' && phase === 'feedback' && feedback) speakText(resultSpeech(feedback))
         else speakText(questionSpeech(question.prompt, question.choices))
       }
       if (question && onScreen && action === 'READ_PROMPT') {
@@ -407,7 +474,7 @@ export function QuizView({ learner }: QuizViewProps) {
       // Voice Submit: "submit" asks, and only a clear yes sends the answer.
       if (action === 'CONFIRM' && phase === 'question' && confirming) {
         event.preventDefault()
-        void handleSubmitAnswer()
+        submitIfConfirmed()
       } else if ((action === 'SUBMIT_ANSWER' || action === 'CONFIRM') && phase === 'question') {
         event.preventDefault()
         askToConfirm()
@@ -430,10 +497,13 @@ export function QuizView({ learner }: QuizViewProps) {
       if (action === 'NEXT_QUESTION') {
         if (phase === 'question') {
           event.preventDefault()
-          tell('Answer this question first. Nothing was submitted.')
+          tell(unsure.current ? NOT_FOUND : 'Answer this question first. Nothing was submitted.')
         } else if (phase !== 'loading' && phase !== 'checking') {
           event.preventDefault()
-          void loadNext()
+          const wasUnsure = unsure.current
+          void loadNext().then(ready => {
+            if (ready && wasUnsure) inform('I could not check whether your last answer was saved. This is the next question.')
+          })
         }
       }
     }
@@ -443,7 +513,9 @@ export function QuizView({ learner }: QuizViewProps) {
   }, [
     feedback,
     activeSubject.name,
+    checkSentAnswer,
     confirming,
+    inform,
     handleSubmitAnswer,
     loadNext,
     note,

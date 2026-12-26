@@ -16,6 +16,8 @@ export interface VoiceResult {
   unfinished: boolean
   interpretation: Interpretation
   startedAt: number
+  /** True once the learner has begun to say something else, perhaps "no, wait". */
+  heardMore: () => boolean
 }
 
 export const DEFAULT_SPEECH_RMS_THRESHOLD = 0.008
@@ -24,7 +26,8 @@ export const ECHO_COOLDOWN_MS = 250
 /** How long "Retrying" or a result stays in the status before it says "Listening" again. */
 const STATUS_MS = 200
 const INTERPRETATION_LIMIT_MS = 15_000
-const REOPEN_MS = 1000
+/** A microphone can take a while to come back, for example after a headset is plugged in again. */
+const REOPEN_MS = [1000, 2000, 4000, 8000]
 
 export function getStoredMicThreshold(): number {
   if (typeof window === 'undefined') return DEFAULT_SPEECH_RMS_THRESHOLD
@@ -65,6 +68,10 @@ interface Session {
   level: SpeechLevel
   /** Turns are acted on one after another. */
   acting: Promise<void>
+  /** How many turns the learner has begun. */
+  begun: number
+  /** How often in a row the microphone could not be opened. */
+  failedOpens: number
 }
 
 /** The open microphone. It closes while the app speaks, and then a new one opens. */
@@ -90,11 +97,18 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
   const [state, setState] = useState<VoiceState>('idle')
   const [isEchoGated, setIsEchoGated] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Counts problems, so that the same one is reported each time it happens.
+  const [failures, setFailures] = useState(0)
   const [result, setResult] = useState<VoiceResult | null>(null)
   const [listening, setListening] = useState(QUIET)
   // Counts utterances dropped because the screen changed while the learner was speaking.
   const [outdated, setOutdated] = useState(0)
   const supported = canRecord()
+
+  const fail = useCallback((message: string) => {
+    setError(message)
+    setFailures(count => count + 1)
+  }, [])
 
   /** Shows a state for a moment. Listening goes on underneath. */
   const showBriefly = useCallback((next: VoiceState) => {
@@ -126,7 +140,7 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
     setState('idle')
   }, [closeEar])
 
-  const actOn = useCallback(async (mine: Session, turn: FinishedTurn) => {
+  const actOn = useCallback(async (mine: Session, turn: FinishedTurn, number: number) => {
     const isOver = () => mine.ended.signal.aborted
     const isOutdated = () => turn.scope !== scopeOf(contextRef.current)
     if (isOver()) return
@@ -136,7 +150,7 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
     if (turn.failure || turn.text === null) {
       // Nothing was said, so there is nothing to explain.
       if (turn.failure instanceof RequestError && turn.failure.status === 422) return
-      setError(
+      fail(
         turn.failure instanceof TypeError
           ? 'I cannot reach the speech service. Please say it again.'
           : turn.failure instanceof Error ? turn.failure.message : 'I could not recognise that. Please say it again.'
@@ -146,7 +160,7 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
     }
     if (turn.cutShort) {
       // The end is missing, and it may have been "no, don't".
-      setError('That was too long for me, so I did nothing. Please say one short request.')
+      fail('That was too long for me, so I did nothing. Please say one short request.')
       showBriefly('error')
       return
     }
@@ -174,7 +188,7 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
         return
       }
       setError(null)
-      setResult({ turn: turn.id, text, unfinished: turn.verdict === 'incomplete', interpretation, startedAt })
+      setResult({ turn: turn.id, text, unfinished: turn.verdict === 'incomplete', interpretation, startedAt, heardMore: () => mine.begun > number })
       recentTurns.current = [
         ...recentTurns.current,
         `learner: ${text}`,
@@ -183,7 +197,7 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
       showBriefly('done')
     } catch (cause) {
       if (isOver()) return
-      setError(
+      fail(
         cause instanceof RequestError ? cause.message : 'I heard you, but could not work out what to do. Please say it again.'
       )
       showBriefly('error')
@@ -191,15 +205,15 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
       window.clearTimeout(limit)
       mine.ended.signal.removeEventListener('abort', giveUp)
     }
-  }, [showBriefly])
+  }, [fail, showBriefly])
 
   /** Opens the microphone, unless the app is speaking. The end of that speech asks again. */
-  const listen = useCallback(async (mine: Session, settleMs = 0, triesLeft = 1) => {
+  const listen = useCallback(async (mine: Session, settleMs = 0) => {
     if (session.current !== mine || ear.current) return
     if (isSpeaking()) {
       // The end of the speech asks again. This is for speech that the browser never starts.
       if (reopening.current !== null) window.clearTimeout(reopening.current)
-      reopening.current = window.setTimeout(() => void listen(mine, ECHO_COOLDOWN_MS, triesLeft), ECHO_COOLDOWN_MS)
+      reopening.current = window.setTimeout(() => void listen(mine, ECHO_COOLDOWN_MS), ECHO_COOLDOWN_MS)
       return
     }
     const own: Ear = { microphone: null, listener: null }
@@ -209,7 +223,7 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
       closeEar()
       reopening.current = window.setTimeout(() => {
         reopening.current = null
-        void listen(mine, 0, 0)
+        void listen(mine)
       }, delayMs)
     }
     const listener = new Listener(
@@ -220,8 +234,12 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
         choices: () => (contextRef.current.active_quiz ? contextRef.current.choices ?? [] : []),
         scope: () => scopeOf(contextRef.current),
         changed: next => isMine() && setListening(next),
+        began: () => {
+          mine.begun += 1
+        },
         finished: turn => {
-          mine.acting = mine.acting.then(() => actOn(mine, turn))
+          const number = mine.begun
+          mine.acting = mine.acting.then(() => actOn(mine, turn, number))
         },
       },
       settleMs
@@ -237,8 +255,8 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
         },
         () => {
           if (!isMine()) return
-          setError('The microphone stopped. I am trying to open it again.')
-          again(REOPEN_MS)
+          fail('The microphone stopped. I am trying to open it again.')
+          again(REOPEN_MS[0])
         }
       )
       // Stop, or the app's own voice, came first.
@@ -247,24 +265,28 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
         return
       }
       own.microphone = microphone
+      mine.failedOpens = 0
       setState('recording')
     } catch (cause) {
       if (!isMine()) return
       const denied = cause instanceof DOMException && cause.name === 'NotAllowedError'
-      if (!denied && triesLeft > 0) {
-        again(REOPEN_MS)
+      if (!denied && mine.failedOpens < REOPEN_MS.length) {
+        again(REOPEN_MS[mine.failedOpens])
+        mine.failedOpens += 1
+        // The second time it is no longer a brief hiccup, so the learner is told once.
+        if (mine.failedOpens === 2) fail('The microphone is not opening. I am still trying.')
         return
       }
       // Nothing opens the microphone by itself after this, so it is shown as off.
       stop()
-      setError(
+      fail(
         denied
           ? 'Microphone permission was denied. Allow it in your browser settings, then press the microphone button.'
           : 'Microphone could not be started. Check that it is connected, then press the microphone button.'
       )
       setState('error')
     }
-  }, [actOn, closeEar, stop])
+  }, [actOn, closeEar, fail, stop])
 
   // The microphone is closed while the app speaks, so the app never obeys its own voice.
   useEffect(() => {
@@ -294,7 +316,7 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
 
   const start = useCallback(async () => {
     if (!supported) {
-      setError('Voice recording is unavailable in this browser. You can type your question below.')
+      fail('Voice recording is unavailable in this browser. You can type your question below.')
       setState('error')
       return
     }
@@ -304,6 +326,8 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
       ended: new AbortController(),
       level: new SpeechLevel(getStoredMicThreshold()),
       acting: Promise.resolve(),
+      begun: 0,
+      failedOpens: 0,
     }
     session.current = mine
     recentTurns.current = []
@@ -316,7 +340,7 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
     } catch (cause) {
       if (session.current !== mine) return
       stop()
-      setError(
+      fail(
         cause instanceof RequestError
           ? cause.message
           : 'I cannot reach the speech service. Check that Voice2Learn is running, then press the microphone button.'
@@ -327,7 +351,7 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
     if (session.current !== mine) return
     setIsEchoGated(isSpeaking())
     await listen(mine)
-  }, [listen, stop, supported])
+  }, [fail, listen, stop, supported])
 
   useEffect(() => stop, [stop])
 
@@ -354,6 +378,7 @@ export function useVoice(context: VoiceContext = {}, situation: () => VoiceConte
     hearing: listening.phase === 'speaking' || listening.phase === 'pausing',
     outdated,
     error,
+    failures,
     result,
     supported,
     start,

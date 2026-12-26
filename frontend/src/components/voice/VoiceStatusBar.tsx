@@ -68,6 +68,8 @@ interface HeardRequest {
   /** The words stop part-way, such as "the answer is". */
   unfinished?: boolean
   startedAt?: number
+  /** True once the learner has begun to say something else. */
+  heardMore?: () => boolean
 }
 
 interface VoiceStatusBarProps {
@@ -101,6 +103,8 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
   const announceOnArrival = useRef<string | null>(null)
   /** The lessons named in "Which full lesson?", until the learner chooses or does something else. */
   const choosing = useRef<{ ids: string[]; misses: number } | null>(null)
+  /** "Open science" when the saved lesson could not be looked up, for "try again". */
+  const notOpened = useRef<HeardRequest | null>(null)
   const mounted = useRef(false)
 
   const context = useMemo<VoiceContext>(
@@ -183,6 +187,7 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
       setMessage((shown) => (shown.startsWith('Command completed') ? shown : ''))
     }
     helpSaid.current = 0
+    notOpened.current = null
     return () => stopSpeaking()
   }, [location.pathname])
 
@@ -232,6 +237,7 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
     if (signOutAsked.current) setMessage('')
     signOutAsked.current = false
     setAskingSignOut(false)
+    window.dispatchEvent(new CustomEvent('voice-heard', { detail: { more: false } }))
   }, [location.pathname, voice.enabled])
 
   useEffect(() => {
@@ -275,13 +281,13 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
     return () => window.removeEventListener('voice-note', handler)
   }, [])
 
-  // Listening goes on after most errors, so the reason is kept as a message. It is also spoken,
-  // once until something works again, for a learner who is not looking at the bar.
+  // Listening goes on after most errors, so the reason is kept as a message. It is also spoken
+  // each time, for a learner who is not looking at the bar. Silence would seem like listening.
   useEffect(() => {
     if (!voice.error) return
     setMessage(voice.error)
     speakText(voice.error, undefined, { aside: true })
-  }, [voice.error])
+  }, [voice.error, voice.failures])
 
   // Tells the page how much of the bottom edge is covered, so nothing is hidden behind it.
   useLayoutEffect(() => {
@@ -316,9 +322,13 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
   const act = (result: HeardRequest) => {
     handledResult.current = result
     noted.current = false
+    const heardMore = result.heardMore?.() ?? false
+    // A "yes" to the quiz counts only when nothing else was heard since the choice was read back.
+    window.dispatchEvent(new CustomEvent('voice-heard', { detail: { more: heardMore } }))
     const { text: transcript, startedAt } = result
     const { command, response, clarification, intent, category } = result.interpretation
     if (command !== 'HELP') helpSaid.current = 0
+    if (command !== 'TRY_AGAIN') notOpened.current = null
     // "Repeat" and "speak slower" are about the question. Any other command leaves it.
     if (command && !/^(?:REPEAT|HELP|SPEAK_|SCROLL_)/.test(command)) choosing.current = null
     // "Go to science, no, maths" is a request for maths only.
@@ -364,6 +374,12 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
         : command === 'CANCEL' || command === 'GO_BACK' || command === 'PAUSE_READING' ? false
         : yesOrNo(transcript)
       askSignOut(false)
+      if (reply === true && heardMore) {
+        // Perhaps "no, wait".
+        askSignOut(true)
+        tell(`I heard more, so you are still signed in. ${SIGN_OUT_QUESTION}`)
+        return
+      }
       if (reply === true) {
         onSignOut()
         return
@@ -465,11 +481,17 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
 
     const openLesson = async () => {
       const subject = subjectIn(requested)
-      let position = null
+      noted.current = true
+      setMessage('Finding your lesson…')
+      let position
       try {
         position = await getActivePosition(learnerId, subject?.id)
       } catch {
-        // The first lesson of the subject opens instead.
+        if (isOutdated()) return
+        // Opening the first lesson instead would save it over the learner's place.
+        notOpened.current = result
+        tell('I could not find out where you stopped, so I opened nothing. Say try again.')
+        return
       }
       if (isOutdated()) return
       if (position?.lesson_id || position?.concept_id) {
@@ -527,8 +549,8 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
       STOP_LISTENING: stopVoice,
       CANCEL: () => {
         stopSpeech()
-        dispatch('CANCEL')
-        tell('Cancelled. I am still listening.')
+        // An answer that is on its way cannot be cancelled, and the quiz says so.
+        if (!dispatch('CANCEL')) tell('Cancelled. I am still listening.')
       },
       HELP: () => {
         const parts = helpFor(location.pathname)
@@ -570,7 +592,9 @@ export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarPr
         if (reply) answer(reply)
       },
       TRY_AGAIN: () => {
-        if (!dispatch('TRY_AGAIN')) {
+        if (dispatch('TRY_AGAIN')) return false
+        if (notOpened.current) act({ ...notOpened.current, startedAt })
+        else {
           tell('Nothing on this page needs to be loaded again, so I did nothing.')
         }
         return false

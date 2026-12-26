@@ -18,6 +18,8 @@ const words: Array<[string, Completeness, Completeness]> = [
   ['submit answer', 'complete', 'complete'],
   ['Read the last option.', 'complete', 'complete'],
   ['Yes.', 'unknown', 'complete'],
+  // May be the start of "go back to my dashboard"
+  ['go back', 'unknown', 'unknown'],
   ['option', 'incomplete', 'incomplete'],
   ['Option...', 'incomplete', 'incomplete'],
   ['OO', 'incomplete', 'incomplete'],

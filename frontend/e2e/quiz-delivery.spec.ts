@@ -71,8 +71,9 @@ test('an answer that never arrived is kept on screen, and is sent only when the 
   await learner.start('/quiz')
   await page.route(ANSWER, route => route.abort())
   await answerByVoice(learner, 'B')
-  await expect(message(page)).toContainText('Your answer was not saved')
-  await expect.poll(async () => (await learner.spoken()).join('|')).toContain('Your answer was not saved')
+  await expect(message(page)).toContainText('I cannot find your answer yet')
+  await expect.poll(async () => (await learner.spoken()).join('|')).toContain('It may still arrive')
+  expect((await learner.spoken()).join('|')).not.toContain('was not saved')
   await expect(learner.option('B')).toHaveAttribute('aria-pressed', 'true')
   await expect(headline(page)).toHaveCount(0)
   expect(await learner.attempts()).toBe(0)
@@ -83,6 +84,7 @@ test('an answer that never arrived is kept on screen, and is sent only when the 
   await answerByVoice(learner, 'A')
   await expect(headline(page)).toHaveText('You got it right!')
   await expect(stats(page)).toContainText('15 pts')
+  expect((await learner.spoken()).join('|')).toContain('The answer you sent before may still be the one that counts')
   expect(learner.answerPosts).toEqual([WRONG, RIGHT])
   expect(await learner.attempts()).toBe(1)
 })
@@ -96,7 +98,7 @@ test('an answer that arrives late is counted once when the learner sends it agai
     await route.abort()
   })
   await answerByVoice(learner, 'A')
-  await expect(message(page)).toContainText('Your answer was not saved')
+  await expect(message(page)).toContainText('I cannot find your answer yet')
   await page.unroute(ANSWER)
   // The first request reaches the server only now.
   const late = await page.request.post(`${process.env.V2L_E2E_API}/api/quiz/answer`, {
@@ -202,7 +204,7 @@ test('with the keyboard only, focus stays on the page and both outcomes can be r
   await page.keyboard.press('Enter')
   await page.locator('#btn-quiz-submit-choice').focus()
   await page.keyboard.press('Enter')
-  await expect(message(page)).toContainText('Your answer was not saved')
+  await expect(message(page)).toContainText('I cannot find your answer yet')
   await expect(message(page)).toBeInViewport({ ratio: 1 })
   await expect(page.locator('#main-content')).toBeFocused()
   if (process.env.V2L_SHOTS) {
@@ -229,4 +231,79 @@ test('with the keyboard only, focus stays on the page and both outcomes can be r
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.screenshot({ path: `${process.env.V2L_SHOTS}/already-answered-desktop.png` })
   }
+})
+
+test('a slow save says that it is still sending, and cannot be cancelled', async ({ page }) => {
+  const learner = new VoiceLearner(page)
+  await learner.start('/quiz')
+  let release = () => undefined as void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(ANSWER, async route => {
+    const reply = await route.fetch()
+    await held
+    await route.fulfill({ response: reply }).catch(() => undefined)
+  })
+  await answerByVoice(learner, 'A')
+  await expect.poll(async () => (await learner.spoken()).join('|')).toContain('I am still sending your answer')
+  await learner.say('cancel')
+  await expect.poll(async () => (await learner.spoken()).at(-1)).toContain('already been sent, so I cannot cancel it')
+  expect((await learner.spoken()).join('|')).not.toContain('Cancelled')
+  release()
+  await expect(headline(page)).toHaveText('You got it right!')
+  expect(learner.answerPosts).toHaveLength(1)
+})
+
+test('"try again" finds an answer that arrived after the first look', async ({ page }) => {
+  const learner = new VoiceLearner(page)
+  await learner.start('/quiz')
+  let body = {}
+  await page.route(ANSWER, async route => {
+    body = route.request().postDataJSON()
+    await route.abort()
+  })
+  await answerByVoice(learner, 'A')
+  await expect(message(page)).toContainText('I cannot find your answer yet')
+  await learner.say('cancel')
+  await expect.poll(async () => (await learner.spoken()).at(-1)).toContain('may already be saved')
+  await page.request.post(`${process.env.V2L_E2E_API}/api/quiz/answer`, {
+    data: body,
+    headers: { Authorization: `Bearer ${learner.token}` },
+  })
+  await learner.say('try again')
+  await expect(headline(page)).toHaveText('You got it right!')
+  expect(learner.answerPosts).toHaveLength(1)
+  expect(await learner.attempts()).toBe(1)
+})
+
+test('an answer that the server refused is reported as not saved', async ({ page }) => {
+  const learner = new VoiceLearner(page)
+  await learner.start('/quiz')
+  await page.route(ANSWER, route => route.fulfill({ status: 500, json: { detail: 'broken' } }))
+  await answerByVoice(learner, 'A')
+  await expect(message(page)).toContainText('Your answer was not saved')
+})
+
+test('leaving while an answer is on its way still says that it was saved', async ({ page }) => {
+  const learner = new VoiceLearner(page)
+  await learner.start('/quiz')
+  await page.route(ANSWER, async route => {
+    const reply = await route.fetch()
+    await new Promise(resolve => setTimeout(resolve, 1500))
+    await route.fulfill({ response: reply }).catch(() => undefined)
+  })
+  await answerByVoice(learner, 'A')
+  await page.locator('#nav-progress').click()
+  await expect(page.locator('#progress-view')).toBeVisible()
+  await expect(message(page)).toContainText('Your last answer was saved')
+  await expect(headline(page)).toHaveCount(0)
+})
+
+test('"repeat that" after an answer repeats the result, not the question', async ({ page }) => {
+  const learner = new VoiceLearner(page)
+  await learner.start('/quiz')
+  await answerByVoice(learner, 'A')
+  await expect(headline(page)).toHaveText('You got it right!')
+  const before = (await learner.spoken()).length
+  await learner.say('repeat that')
+  expect((await learner.spoken()).slice(before)).toEqual(['Correct! You earned 15 points.'])
 })

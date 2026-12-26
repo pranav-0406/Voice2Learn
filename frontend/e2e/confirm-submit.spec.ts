@@ -46,12 +46,66 @@ for (const reply of ['no', 'cancel', "don't submit my answer"]) {
   })
 }
 
-test('a question about something else leaves the confirmation waiting', async ({ page }) => {
+const lastSpoken = async (learner: VoiceLearner) => (await learner.spoken()).at(-1)
+
+for (const between of ['what is evaporation?', 'give me a hint', 'scroll down', 'read the question']) {
+  test(`a "yes" after "${between}" reads the choice back, and only the next one submits`, async ({ page }) => {
+    const learner = await chooseAndSubmit(page)
+    await learner.say(between)
+    await learner.say('yes')
+    await expect.poll(() => lastSpoken(learner)).toContain('You chose option B')
+    await learner.ready()
+    expect(learner.answerPosts).toHaveLength(0)
+    await learner.say('yes')
+    await expect.poll(() => learner.attempts()).toBe(1)
+    expect(learner.answerPosts).toHaveLength(1)
+  })
+}
+
+test('a "yes" after the microphone was off reads the choice back first', async ({ page }) => {
   const learner = await chooseAndSubmit(page)
-  await learner.say('what is evaporation?')
-  await expect.poll(async () => (await learner.spoken()).at(-1)).not.toContain('Say yes to submit')
+  await page.getByRole('button', { name: 'Stop voice control' }).click()
+  await page.getByRole('button', { name: 'Start voice control' }).click()
+  await learner.say('yes')
+  await expect.poll(() => lastSpoken(learner)).toContain('You chose option B')
+  await learner.ready()
   expect(learner.answerPosts).toHaveLength(0)
-  await expect(note(page)).toContainText('Say yes to submit it')
+  await learner.say('yes')
+  await expect.poll(() => learner.attempts()).toBe(1)
+})
+
+test('"yes", then "no, wait" while the yes is being checked, submits nothing', async ({ page }) => {
+  const learner = await chooseAndSubmit(page)
+  let calls = 0
+  await page.route('**/api/voice/interpret', async route => {
+    if (calls++ === 0) await new Promise(resolve => setTimeout(resolve, 2000))
+    await route.continue().catch(() => undefined)
+  })
+  await learner.transcripts([{ text: 'Yes.' }, { text: 'No, wait.' }])
+  await learner.ready()
+  const asked = page.waitForRequest('**/api/voice/interpret')
+  await learner.tone()
+  await asked
+  await learner.tone()
+  await expect.poll(async () => (await learner.spoken()).join('|')).toContain('I heard more, so I did not submit')
+  await learner.ready()
+  await page.waitForTimeout(1500)
+  expect(learner.answerPosts).toHaveLength(0)
+  expect(await learner.attempts()).toBe(0)
+})
+
+test('"yes no wait" in one breath submits nothing', async ({ page }) => {
+  const learner = await chooseAndSubmit(page)
+  await learner.say('yes no wait')
+  await learner.ready()
+  expect(learner.answerPosts).toHaveLength(0)
+})
+
+test('an unclear reply repeats the whole choice', async ({ page }) => {
+  const learner = await chooseAndSubmit(page)
+  await learner.say('purple elephants')
+  await expect.poll(() => lastSpoken(learner)).toMatch(/Nothing was submitted\. You chose option B: .+ Say yes to submit it/)
+  // The choice was just read again, so this "yes" follows it directly.
   await learner.say('yes')
   await expect.poll(() => learner.attempts()).toBe(1)
 })

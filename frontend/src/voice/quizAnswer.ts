@@ -1,3 +1,5 @@
+import type { AnswerResult } from '../types'
+
 /**
  * Turns a spoken quiz response into one of the choices on screen.
  *
@@ -297,7 +299,7 @@ const YES = new Set([
 ])
 const NO = new Set([
   'no', 'nope', 'no thank you', 'no thanks', 'not yet', 'no change it', 'change it', 'change answer',
-  'change my answer', 'no change my answer', "don't submit", 'do not submit', 'cancel', 'wait', 'go back',
+  'change my answer', 'no change my answer', 'no wait', 'wait no', 'no stop', 'stop', "don't submit", 'do not submit', 'cancel', 'wait', 'go back',
 ])
 
 /** The reply to "Say yes to submit". Anything else is null and submits nothing. */
@@ -312,6 +314,17 @@ export function isNavigationRequest(spoken: string): boolean {
   const text = normalise(spoken)
   return /^(?:please )?(?:open|go to|take me to|show|start)\b/.test(text) || /\b(?:unit|chapter) \d+\b/.test(text)
 }
+
+/** The result as it is said when the answer comes back, and again for "repeat that". */
+export function resultSpeech(result: AnswerResult): string {
+  if (result.duplicate_submission) return `You already answered this question. ${recordedAnswer(result)}`
+  if (result.correct) return `Correct! You earned ${result.points_awarded} points.`
+  return `Not quite. ${result.explanation || result.message || 'Review the lesson and keep practicing!'}`
+}
+
+/** For a question that was answered earlier, perhaps in another tab. */
+export const recordedAnswer = (result: AnswerResult) =>
+  `Your first answer, “${result.recorded_answer}”, ${result.correct ? 'was right' : 'was not right'}. The answer you just gave was not counted, and your points did not change.`
 
 export function questionSpeech(prompt: string, choices: string[]): string {
   const options = choices.map(
