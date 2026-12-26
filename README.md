@@ -2,6 +2,8 @@
 
 Voice2Learn is a voice-first adaptive learning assistant for children with mobility challenges.
 
+By default nothing leaves the computer: no cloud recognition, no cloud model and no downloads. `docs/OFFLINE_READINESS.md` says what has to be installed first, and `docs/HOSTING.md` how to serve the built app from one address.
+
 ## Backend setup (Windows PowerShell)
 
 From the project root, create and activate a virtual environment:

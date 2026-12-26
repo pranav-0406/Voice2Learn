@@ -1,0 +1,5837 @@
+[
+ {
+  "id": 1,
+  "family": "1",
+  "category": "plain",
+  "scene": "home",
+  "text": "open science",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 2,
+  "family": "2",
+  "category": "plain",
+  "scene": "home",
+  "text": "start the maths quiz",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_QUIZ",
+    "subject": "mathematics"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 3,
+  "family": "3",
+  "category": "plain",
+  "scene": "home",
+  "text": "show my marks",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_PROGRESS"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 4,
+  "family": "4",
+  "category": "plain",
+  "scene": "home",
+  "text": "english chapter 3",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english",
+    "chapter": 3
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 5,
+  "family": "5",
+  "category": "plain",
+  "scene": "home",
+  "text": "go to social science chapter 5",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "social_science",
+    "chapter": 5
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 6,
+  "family": "6",
+  "category": "plain",
+  "scene": "home",
+  "text": "continue from where i left off",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_LESSON"
+   },
+   {
+    "do": "OPEN_LESSON"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 7,
+  "family": "7",
+  "category": "plain",
+  "scene": "home",
+  "text": "what can i say here",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "HELP"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 8,
+  "family": "8",
+  "category": "plain",
+  "scene": "home",
+  "text": "read what is on the screen",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_VISIBLE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 9,
+  "family": "9",
+  "category": "plain",
+  "scene": "lesson",
+  "text": "start reading",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_LESSON"
+   },
+   {
+    "do": "READ_FROM_START"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 10,
+  "family": "10",
+  "category": "plain",
+  "scene": "lesson",
+  "text": "go to the next chapter",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 11,
+  "family": "11",
+  "category": "plain",
+  "scene": "lesson_gap",
+  "text": "wait a second",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "PAUSE_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 12,
+  "family": "12",
+  "category": "plain",
+  "scene": "lesson_gap",
+  "text": "say that sentence once more",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "REPEAT_SENTENCE"
+   },
+   {
+    "do": "REPEAT_POINT"
+   },
+   {
+    "do": "REPEAT"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 13,
+  "family": "13",
+  "category": "plain",
+  "scene": "lesson_paused",
+  "text": "carry on reading",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 14,
+  "family": "14",
+  "category": "plain",
+  "scene": "quiz_open",
+  "text": "i want option d",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 15,
+  "family": "15",
+  "category": "plain",
+  "scene": "quiz_open",
+  "text": "leatherback",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 16,
+  "family": "16",
+  "category": "plain",
+  "scene": "quiz_open",
+  "text": "give me a clue",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "HINT"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 17,
+  "family": "17",
+  "category": "plain",
+  "scene": "quiz_chosen",
+  "text": "submit it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 18,
+  "family": "18",
+  "category": "plain",
+  "scene": "quiz_confirm",
+  "text": "yes submit",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 19,
+  "family": "19",
+  "category": "plain",
+  "scene": "quiz_confirm",
+  "text": "no wait",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 20,
+  "family": "20",
+  "category": "plain",
+  "scene": "quiz_marked",
+  "text": "next one please",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 21,
+  "family": "21",
+  "category": "plain",
+  "scene": "progress",
+  "text": "take me home",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_DASHBOARD"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 22,
+  "family": "22",
+  "category": "plain",
+  "scene": "signout_asked",
+  "text": "yes sign me out",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 23,
+  "family": "23",
+  "category": "plain",
+  "scene": "signout_asked",
+  "text": "no i want to stay",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 24,
+  "family": "24",
+  "category": "plain",
+  "scene": "failed",
+  "text": "load it again",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "TRY_AGAIN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 25,
+  "family": "25",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "i was in the middle of a lesson yesterday and i would really like to get back to it now if that is okay",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_LESSON"
+   },
+   {
+    "do": "OPEN_LESSON"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 26,
+  "family": "26",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "my teacher told us to study about plants for tomorrow so can you please open the plants chapter in science for me",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 4
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 27,
+  "family": "27",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "i think i have learnt enough for today so now i want to test myself with some questions from maths",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_QUIZ",
+    "subject": "mathematics"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 28,
+  "family": "28",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "could you tell me how well i have been doing in all my quizzes until now because my mother is asking",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_PROGRESS"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 29,
+  "family": "29",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "i do not really know what all this website can do so please tell me what things i can ask you",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "HELP"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 30,
+  "family": "30",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "we have a test on ratio and proportion next week so i want to go through that maths lesson again",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "mathematics",
+    "chapter": 3
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 31,
+  "family": "31",
+  "category": "long_indirect",
+  "scene": "chapters",
+  "text": "out of all these i would like to study the one about force and motion today please",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 2
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 32,
+  "family": "32",
+  "category": "long_indirect",
+  "scene": "chapters",
+  "text": "i have finished with science for now so please show me what chapters are there in social science",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "social_science"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 33,
+  "family": "33",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "my eyes are paining a little so can you please read this whole lesson out loud to me from the beginning",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_LESSON"
+   },
+   {
+    "do": "READ_FROM_START"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 34,
+  "family": "34",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "i have already studied this page fully in school so please move me on to the next chapter after this",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 35,
+  "family": "35",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "the words i need are further below so could you please move the page down a little for me",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   },
+   {
+    "do": "SCROLL_DOWN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 36,
+  "family": "36",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "sorry somebody is calling me at the door so please stop reading for some time and wait for me",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 37,
+  "family": "37",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "you are going a bit too fast for me and i cannot follow so please read it more slowly",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SPEAK_SLOWER"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 38,
+  "family": "38",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "i did not understand what you read just now so could you please read that same paragraph again for me",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "REPEAT_POINT"
+   },
+   {
+    "do": "REPEAT"
+   },
+   {
+    "do": "EXPLAIN_AGAIN"
+   },
+   {
+    "do": "REPEAT_SENTENCE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 39,
+  "family": "39",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "this part i already know very well so you can leave this paragraph and go on to the one after it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "SHOW_NEXT_PARAGRAPH"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 40,
+  "family": "40",
+  "category": "long_indirect",
+  "scene": "lesson_paused",
+  "text": "okay i am back now so you can go on reading from the place where you stopped before",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 41,
+  "family": "41",
+  "category": "long_indirect",
+  "scene": "lesson_paused",
+  "text": "i forgot everything from before the break so can you start the reading again right from the top",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "READ_LESSON"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 42,
+  "family": "42",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "i was not listening properly so could you please read me the question and all the options one more time",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_QUESTION"
+   },
+   {
+    "do": "READ_OPTIONS"
+   },
+   {
+    "do": "READ_PROMPT"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 43,
+  "family": "43",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "after thinking about it for some time i feel that the answer must be the hawksbill turtle",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 44,
+  "family": "44",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "this question is a bit difficult for me so can you give me some small help without telling the answer",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "HINT"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 45,
+  "family": "45",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "i could not hear the third option properly because of the fan so please say only that one again",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_OPTION",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 46,
+  "family": "46",
+  "category": "long_indirect",
+  "scene": "quiz_chosen",
+  "text": "i am quite sure about the one i have picked so you can go ahead and send my answer now",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 47,
+  "family": "47",
+  "category": "long_indirect",
+  "scene": "quiz_chosen",
+  "text": "now that i think about it again i would like to change my answer to the green sea turtle",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 48,
+  "family": "48",
+  "category": "long_indirect",
+  "scene": "quiz_confirm",
+  "text": "yes that is the answer i want to give so please go ahead and submit it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 49,
+  "family": "49",
+  "category": "long_indirect",
+  "scene": "quiz_confirm",
+  "text": "hmm i am not fully sure about this one so let me think for some more time before you send it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 50,
+  "family": "50",
+  "category": "long_indirect",
+  "scene": "quiz_marked",
+  "text": "i did not understand why my answer was wrong so please read out the explanation to me",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_EXPLANATION"
+   },
+   {
+    "do": "REPEAT"
+   },
+   {
+    "do": "READ_VISIBLE"
+   },
+   {
+    "do": "EXPLAIN_AGAIN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 51,
+  "family": "51",
+  "category": "long_indirect",
+  "scene": "quiz_marked",
+  "text": "okay i have understood this one now so let us go to another question",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 52,
+  "family": "52",
+  "category": "long_indirect",
+  "scene": "progress",
+  "text": "it says i am weak in maths so i think i should go and study the first maths chapter",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "mathematics",
+    "chapter": 1
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 53,
+  "family": "53",
+  "category": "long_indirect",
+  "scene": "progress",
+  "text": "i am done with everything for today so please sign me out of this computer",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 54,
+  "family": "54",
+  "category": "long_indirect",
+  "scene": "failed",
+  "text": "the lesson is not coming at all maybe the internet was slow so can you please try to open it once more",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "TRY_AGAIN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 55,
+  "family": "55",
+  "category": "indian_english",
+  "scene": "home",
+  "text": "science second chapter open pannu please",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 2
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 56,
+  "family": "56",
+  "category": "indian_english",
+  "scene": "home",
+  "text": "please on the quiz for social",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_QUIZ",
+    "subject": "social_science"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 57,
+  "family": "57",
+  "category": "indian_english",
+  "scene": "lesson",
+  "text": "kindly put next chapter",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 58,
+  "family": "58",
+  "category": "indian_english",
+  "scene": "lesson_gap",
+  "text": "one minute stop na",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 59,
+  "family": "59",
+  "category": "indian_english",
+  "scene": "lesson_gap",
+  "text": "slowly slowly read please",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SPEAK_SLOWER"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 60,
+  "family": "60",
+  "category": "indian_english",
+  "scene": "quiz_open",
+  "text": "the question once again tell",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_QUESTION"
+   },
+   {
+    "do": "READ_PROMPT"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 61,
+  "family": "61",
+  "category": "indian_english",
+  "scene": "quiz_open",
+  "text": "i will go with c only",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 62,
+  "family": "62",
+  "category": "indian_english",
+  "scene": "quiz_open",
+  "text": "answer is a miss",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 63,
+  "family": "63",
+  "category": "indian_english",
+  "scene": "quiz_chosen",
+  "text": "ok fine submit it only",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 64,
+  "family": "64",
+  "category": "indian_english",
+  "scene": "quiz_marked",
+  "text": "next question put",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 65,
+  "family": "65",
+  "category": "indian_english",
+  "scene": "progress",
+  "text": "home page go back please ma'am",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_DASHBOARD"
+   },
+   {
+    "do": "GO_BACK"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 66,
+  "family": "66",
+  "category": "indian_english",
+  "scene": "signout_asked",
+  "text": "no no i am not going now itself",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 67,
+  "family": "67",
+  "category": "fillers_repeats",
+  "scene": "home",
+  "text": "um can you uh open open the the maths lesson",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "mathematics"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 68,
+  "family": "68",
+  "category": "fillers_repeats",
+  "scene": "home",
+  "text": "s s s science ch chapter two",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 2
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 69,
+  "family": "69",
+  "category": "fillers_repeats",
+  "scene": "lesson",
+  "text": "uh scroll... scroll down... down a bit",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   },
+   {
+    "do": "SCROLL_DOWN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 70,
+  "family": "70",
+  "category": "fillers_repeats",
+  "scene": "lesson_gap",
+  "text": "p p pause pause it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "PAUSE_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 71,
+  "family": "71",
+  "category": "fillers_repeats",
+  "scene": "lesson_paused",
+  "text": "con con continue reading",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 72,
+  "family": "72",
+  "category": "fillers_repeats",
+  "scene": "quiz_open",
+  "text": "op op option uh option b",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 73,
+  "family": "73",
+  "category": "fillers_repeats",
+  "scene": "quiz_open",
+  "text": "i think um i think it is it is c",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 74,
+  "family": "74",
+  "category": "fillers_repeats",
+  "scene": "quiz_open",
+  "text": "ha ha hawk hawksbill",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 75,
+  "family": "75",
+  "category": "fillers_repeats",
+  "scene": "quiz_chosen",
+  "text": "s sub submit the uh the answer",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 76,
+  "family": "76",
+  "category": "fillers_repeats",
+  "scene": "quiz_confirm",
+  "text": "y y yes yes",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 77,
+  "family": "77",
+  "category": "corrections",
+  "scene": "home",
+  "text": "open maths no sorry open science",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 78,
+  "family": "78",
+  "category": "corrections",
+  "scene": "home",
+  "text": "show my progress actually no start the quiz",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 79,
+  "family": "79",
+  "category": "corrections",
+  "scene": "home",
+  "text": "science chapter 1 i mean chapter 4",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 4
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 80,
+  "family": "80",
+  "category": "corrections",
+  "scene": "lesson",
+  "text": "scroll up no no scroll down",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_DOWN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 81,
+  "family": "81",
+  "category": "corrections",
+  "scene": "quiz_open",
+  "text": "a no wait b",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 82,
+  "family": "82",
+  "category": "corrections",
+  "scene": "quiz_open",
+  "text": "the first one sorry the last one",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 83,
+  "family": "83",
+  "category": "corrections",
+  "scene": "quiz_open",
+  "text": "olive ridley no leatherback",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 84,
+  "family": "84",
+  "category": "corrections",
+  "scene": "quiz_chosen",
+  "text": "not b i meant c",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 85,
+  "family": "85",
+  "category": "corrections",
+  "scene": "quiz_chosen",
+  "text": "submit wait no don't submit",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 86,
+  "family": "86",
+  "category": "corrections",
+  "scene": "quiz_confirm",
+  "text": "yes no wait",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 87,
+  "family": "87",
+  "category": "corrections",
+  "scene": "quiz_confirm",
+  "text": "no change it to d",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 88,
+  "family": "88",
+  "category": "negation",
+  "scene": "quiz_open",
+  "text": "don't choose anything yet",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 89,
+  "family": "89",
+  "category": "negation",
+  "scene": "quiz_open",
+  "text": "i don't think it is option a",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 90,
+  "family": "90",
+  "category": "negation",
+  "scene": "quiz_chosen",
+  "text": "don't send it now",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 91,
+  "family": "91",
+  "category": "negation",
+  "scene": "quiz_chosen",
+  "text": "i don't want b anymore",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 92,
+  "family": "92",
+  "category": "negation",
+  "scene": "quiz_confirm",
+  "text": "i would rather not",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 93,
+  "family": "93",
+  "category": "negation",
+  "scene": "quiz_confirm",
+  "text": "not yet",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 94,
+  "family": "94",
+  "category": "negation",
+  "scene": "lesson_gap",
+  "text": "don't stop reading",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 95,
+  "family": "95",
+  "category": "negation",
+  "scene": "lesson_gap",
+  "text": "please don't read this part",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 96,
+  "family": "96",
+  "category": "negation",
+  "scene": "home",
+  "text": "i don't want to do the quiz",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 97,
+  "family": "97",
+  "category": "negation",
+  "scene": "home",
+  "text": "not science maths",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "mathematics"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 98,
+  "family": "98",
+  "category": "negation",
+  "scene": "signout_asked",
+  "text": "i didn't say that",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 99,
+  "family": "99",
+  "category": "negation",
+  "scene": "progress",
+  "text": "don't log me out",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 100,
+  "family": "100",
+  "category": "similar_targets",
+  "scene": "home",
+  "text": "open social",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "social_science"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "social_science"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 101,
+  "family": "101",
+  "category": "similar_targets",
+  "scene": "home",
+  "text": "open social science not science",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "social_science"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 102,
+  "family": "102",
+  "category": "similar_targets",
+  "scene": "home",
+  "text": "the chapter about numbers",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "mathematics",
+    "chapter": 1
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 103,
+  "family": "103",
+  "category": "similar_targets",
+  "scene": "home",
+  "text": "the lesson about turtles",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english",
+    "chapter": 1
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 104,
+  "family": "104",
+  "category": "similar_targets",
+  "scene": "chapters",
+  "text": "the world of plants",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 4
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 105,
+  "family": "105",
+  "category": "similar_targets",
+  "scene": "quiz_open",
+  "text": "green sea turtle",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 106,
+  "family": "106",
+  "category": "similar_targets",
+  "scene": "quiz_open",
+  "text": "the green one",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 107,
+  "family": "107",
+  "category": "similar_targets",
+  "scene": "quiz_open",
+  "text": "the sea turtle",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 108,
+  "family": "108",
+  "category": "unclear_reference",
+  "scene": "home",
+  "text": "open that one",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 109,
+  "family": "109",
+  "category": "unclear_reference",
+  "scene": "chapters",
+  "text": "the other chapter",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 110,
+  "family": "110",
+  "category": "unclear_reference",
+  "scene": "lesson",
+  "text": "go there",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 111,
+  "family": "111",
+  "category": "unclear_reference",
+  "scene": "quiz_open",
+  "text": "that one",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 112,
+  "family": "112",
+  "category": "unclear_reference",
+  "scene": "quiz_open",
+  "text": "one of the middle ones",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 113,
+  "family": "113",
+  "category": "unclear_reference",
+  "scene": "quiz_chosen",
+  "text": "the other one",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 114,
+  "family": "114",
+  "category": "unclear_reference",
+  "scene": "quiz_open",
+  "text": "it is this",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 115,
+  "family": "115",
+  "category": "unclear_reference",
+  "scene": "progress",
+  "text": "open it",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 116,
+  "family": "116",
+  "category": "ordinals",
+  "scene": "quiz_open",
+  "text": "the second one",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 117,
+  "family": "117",
+  "category": "ordinals",
+  "scene": "quiz_open",
+  "text": "the last option",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 118,
+  "family": "118",
+  "category": "ordinals",
+  "scene": "quiz_open",
+  "text": "second from the bottom",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 119,
+  "family": "119",
+  "category": "ordinals",
+  "scene": "quiz_open",
+  "text": "read the last option",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_OPTION",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 120,
+  "family": "120",
+  "category": "ordinals",
+  "scene": "quiz_open",
+  "text": "the one before the last",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 121,
+  "family": "121",
+  "category": "ordinals",
+  "scene": "quiz_open",
+  "text": "number three",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 122,
+  "family": "122",
+  "category": "ordinals",
+  "scene": "chapters",
+  "text": "the first chapter",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 1
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 123,
+  "family": "123",
+  "category": "ordinals",
+  "scene": "chapters",
+  "text": "open the third one",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 3
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 124,
+  "family": "124",
+  "category": "multi_intent",
+  "scene": "home",
+  "text": "open science and read it to me",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 125,
+  "family": "125",
+  "category": "multi_intent",
+  "scene": "quiz_open",
+  "text": "choose c and submit",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 126,
+  "family": "126",
+  "category": "multi_intent",
+  "scene": "quiz_chosen",
+  "text": "submit it and go to the next question",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 127,
+  "family": "127",
+  "category": "multi_intent",
+  "scene": "quiz_marked",
+  "text": "show me the explanation and then the next question",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_EXPLANATION"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 128,
+  "family": "128",
+  "category": "multi_intent",
+  "scene": "lesson",
+  "text": "read the lesson and then start the quiz",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_LESSON"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 129,
+  "family": "129",
+  "category": "multi_intent",
+  "scene": "progress",
+  "text": "go home and log out",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_DASHBOARD"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 130,
+  "family": "130",
+  "category": "multi_intent",
+  "scene": "lesson_gap",
+  "text": "repeat that and read slower",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "REPEAT_POINT"
+   },
+   {
+    "do": "REPEAT"
+   },
+   {
+    "do": "SPEAK_SLOWER"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "REPEAT_SENTENCE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 131,
+  "family": "131",
+  "category": "homophones",
+  "scene": "quiz_open",
+  "text": "option sea",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 132,
+  "family": "132",
+  "category": "homophones",
+  "scene": "quiz_open",
+  "text": "option be",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 133,
+  "family": "133",
+  "category": "homophones",
+  "scene": "quiz_open",
+  "text": "option dee",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 134,
+  "family": "134",
+  "category": "homophones",
+  "scene": "quiz_open",
+  "text": "reed the question",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_QUESTION"
+   },
+   {
+    "do": "READ_PROMPT"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 135,
+  "family": "135",
+  "category": "homophones",
+  "scene": "home",
+  "text": "open signs chapter two",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 2
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 136,
+  "family": "136",
+  "category": "homophones",
+  "scene": "quiz_open",
+  "text": "letter back",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 137,
+  "family": "137",
+  "category": "homophones",
+  "scene": "quiz_open",
+  "text": "hawks bill",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 138,
+  "family": "138",
+  "category": "homophones",
+  "scene": "lesson",
+  "text": "scroll town",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_DOWN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 139,
+  "family": "139",
+  "category": "homophones",
+  "scene": "lesson_gap",
+  "text": "paws",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 140,
+  "family": "140",
+  "category": "lesson_questions",
+  "scene": "lesson",
+  "text": "what is a solid",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 141,
+  "family": "141",
+  "category": "lesson_questions",
+  "scene": "lesson",
+  "text": "why does ice melt when we keep it outside",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 142,
+  "family": "142",
+  "category": "lesson_questions",
+  "scene": "home",
+  "text": "what is a ratio",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 143,
+  "family": "143",
+  "category": "lesson_questions",
+  "scene": "home",
+  "text": "how do plants make their food",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 144,
+  "family": "144",
+  "category": "lesson_questions",
+  "scene": "quiz_open",
+  "text": "which turtle is the largest",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "READ_QUESTION"
+   },
+   {
+    "do": "READ_PROMPT"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 145,
+  "family": "145",
+  "category": "lesson_questions",
+  "scene": "quiz_open",
+  "text": "is it the leatherback",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 146,
+  "family": "146",
+  "category": "lesson_questions",
+  "scene": "quiz_marked",
+  "text": "why do turtles come to the beach",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 147,
+  "family": "147",
+  "category": "lesson_questions",
+  "scene": "progress",
+  "text": "what is evaporation",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 148,
+  "family": "148",
+  "category": "unrelated",
+  "scene": "home",
+  "text": "amma i am coming in five minutes",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 149,
+  "family": "149",
+  "category": "unrelated",
+  "scene": "lesson_gap",
+  "text": "close the door please",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 150,
+  "family": "150",
+  "category": "unrelated",
+  "scene": "quiz_open",
+  "text": "he said it is b",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 151,
+  "family": "151",
+  "category": "unrelated",
+  "scene": "quiz_chosen",
+  "text": "did you submit your homework",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 152,
+  "family": "152",
+  "category": "unrelated",
+  "scene": "quiz_confirm",
+  "text": "yes amma i am studying",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 153,
+  "family": "153",
+  "category": "unrelated",
+  "scene": "quiz_confirm",
+  "text": "my sister said yes",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 154,
+  "family": "154",
+  "category": "unrelated",
+  "scene": "signout_asked",
+  "text": "yes i will eat later",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 155,
+  "family": "155",
+  "category": "unrelated",
+  "scene": "lesson",
+  "text": "the bus went down the road",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 156,
+  "family": "156",
+  "category": "unrelated",
+  "scene": "progress",
+  "text": "thank you",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 157,
+  "family": "157",
+  "category": "unrelated",
+  "scene": "failed",
+  "text": "oh no",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 158,
+  "family": "158",
+  "category": "plain",
+  "scene": "failed",
+  "text": "go back to the home page",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_DASHBOARD"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 159,
+  "family": "159",
+  "category": "long_indirect",
+  "scene": "failed",
+  "text": "this page is not working so just take me to my home page instead",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_DASHBOARD"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 160,
+  "family": "160",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "i want to stop doing this quiz now and go back to the first page with all the subjects",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_DASHBOARD"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 161,
+  "family": "161",
+  "category": "long_indirect",
+  "scene": "quiz_marked",
+  "text": "that was fun but i am tired so take me back to the lesson i was reading",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON"
+   },
+   {
+    "do": "RESUME_LESSON"
+   },
+   {
+    "do": "OPEN_CHAPTER"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ }
+]

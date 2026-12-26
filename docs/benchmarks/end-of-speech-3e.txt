@@ -1,0 +1,95 @@
+
+Ordinary and loud voices
+rules                     speech to text  whole     early  nothing  last word  wrong  twice  decided p50/p95  visible p50/p95  checks
+fixed 950 ms              instant         131/228   95     2        208/228    36     0      942/9187         1048/9294        319
+fixed 950 ms              typical         131/228   94     3        136/228    24     0      942/9187         4046/12127       245
+fixed 950 ms              slow            131/228   94     3        135/228    24     0      942/9187         9729/17714       232
+fixed 2000 ms             instant         177/228   49     2        214/228    14     0      1993/9020        2099/9126        279
+fixed 2000 ms             typical         177/228   49     2        183/228    10     0      1993/9020        5056/11734       244
+fixed 2000 ms             slow            177/228   49     2        183/228    10     0      1993/9020        10689/17076      232
+before (eacdcfc)          instant         190/228   36     2        223/228    25     0      1603/6831        1643/6871        356
+before (eacdcfc)          typical         211/228   6      11       217/228    0      0      4054/5387        4094/5427        899
+before (eacdcfc)          slow            211/228   6      11       217/228    0      0      10370/16819      10410/16859      894
+after                     instant         215/228   12     1        227/228    12     0      1051/2432        1091/2472        319
+after                     typical         227/228   0      1        227/228    0      0      4049/4959        4089/4999        319
+after                     slow            228/228   0      0        228/228    0      0      10465/16740      10505/16780      320
+after, preview 600        instant         215/228   12     1        227/228    12     0      991/2432         1031/2472        360
+after, preview 600        typical         227/228   0      1        227/228    0      0      3825/5575        3865/5615        360
+after, preview 600        slow            222/228   0      6        222/228    0      0      11641/16960      11681/17000      361
+after, preview 750        instant         215/228   12     1        227/228    12     0      991/2432         1031/2472        351
+after, preview 750        typical         227/228   0      1        227/228    0      0      3984/5307        4024/5347        351
+after, preview 750        slow            226/228   0      2        226/228    0      0      11217/17067      11257/17107      352
+after, complete 1600      instant         217/228   10     1        227/228    10     0      1631/2432        1671/2472        319
+after, complete 1600      typical         227/228   0      1        227/228    0      0      4049/4959        4089/4999        319
+after, complete 1600      slow            228/228   0      0        228/228    0      0      10465/16740      10505/16780      320
+after, complete 2000      instant         219/228   8      1        227/228    8      0      2031/2432        2071/2472        319
+after, complete 2000      typical         227/228   0      1        227/228    0      0      4049/4959        4089/4999        319
+after, complete 2000      slow            228/228   0      0        228/228    0      0      10465/16740      10505/16780      320
+after, unknown 1600       instant         209/228   18     1        227/228    18     0      1051/1632        1091/1672        319
+after, unknown 1600       typical         227/228   0      1        227/228    0      0      4049/4959        4089/4999        319
+after, unknown 1600       slow            228/228   0      0        228/228    0      0      10465/16740      10505/16780      320
+after, unknown 2000       instant         215/228   12     1        227/228    12     0      1051/2032        1091/2072        319
+after, unknown 2000       typical         227/228   0      1        227/228    0      0      4049/4959        4089/4999        319
+after, unknown 2000       slow            228/228   0      0        228/228    0      0      10465/16740      10505/16780      320
+after, unknown 3000       instant         221/228   6      1        227/228    6      0      1051/3032        1091/3072        319
+after, unknown 3000       typical         227/228   0      1        227/228    0      0      4049/4959        4089/4999        319
+after, unknown 3000       slow            228/228   0      0        228/228    0      0      10465/16740      10505/16780      320
+
+Soft voice
+rules                     speech to text  whole     early  nothing  last word  wrong  twice  decided p50/p95  visible p50/p95  checks
+fixed 950 ms              instant         1/96      1      94       1/96       0      0      875/875          982/982          3
+fixed 950 ms              typical         1/96      1      94       1/96       0      0      875/875          3882/3882        2
+fixed 950 ms              slow            1/96      1      94       1/96       0      0      875/875          9448/9448        2
+fixed 2000 ms             instant         2/96      0      94       2/96       0      0      1925/1961        2032/2068        2
+fixed 2000 ms             typical         2/96      0      94       2/96       0      0      1925/1961        4932/5301        2
+fixed 2000 ms             slow            2/96      0      94       2/96       0      0      1925/1961        10498/11301      2
+before (eacdcfc)          instant         2/96      0      94       2/96       0      0      1578/3942        1618/3982        5
+before (eacdcfc)          typical         2/96      0      94       2/96       0      0      3942/8511        3982/8551        5
+before (eacdcfc)          slow            2/96      0      94       2/96       0      0      9425/30728       9465/30768       5
+after                     instant         90/96     6      0        96/96      6      0      1036/2420        1076/2460        146
+after                     typical         96/96     0      0        96/96      0      0      4266/6032        4306/6072        146
+after                     slow            96/96     0      0        96/96      0      0      13357/18006      13397/18046      146
+after, preview 600        instant         89/96     7      0        96/96      7      0      976/2420         1016/2460        154
+after, preview 600        typical         96/96     0      0        96/96      0      0      3920/5722        3960/5762        154
+after, preview 600        slow            93/96     0      3        93/96      0      0      13268/17646      13308/17686      154
+after, preview 750        instant         89/96     7      0        96/96      7      0      976/2420         1016/2460        150
+after, preview 750        typical         96/96     0      0        96/96      0      0      4070/5843        4110/5883        150
+after, preview 750        slow            95/96     0      1        95/96      0      0      13428/17806      13468/17846      150
+after, complete 1600      instant         91/96     5      0        96/96      5      0      1617/2420        1657/2460        146
+after, complete 1600      typical         96/96     0      0        96/96      0      0      4266/6032        4306/6072        146
+after, complete 1600      slow            96/96     0      0        96/96      0      0      13357/18006      13397/18046      146
+after, complete 2000      instant         91/96     5      0        96/96      5      0      2017/2420        2057/2460        146
+after, complete 2000      typical         96/96     0      0        96/96      0      0      4266/6032        4306/6072        146
+after, complete 2000      slow            96/96     0      0        96/96      0      0      13357/18006      13397/18046      146
+after, unknown 1600       instant         87/96     9      0        96/96      9      0      1037/1618        1077/1658        146
+after, unknown 1600       typical         96/96     0      0        96/96      0      0      4266/6032        4306/6072        146
+after, unknown 1600       slow            96/96     0      0        96/96      0      0      13357/18006      13397/18046      146
+after, unknown 2000       instant         87/96     9      0        96/96      9      0      1037/2018        1077/2058        146
+after, unknown 2000       typical         96/96     0      0        96/96      0      0      4266/6032        4306/6072        146
+after, unknown 2000       slow            96/96     0      0        96/96      0      0      13357/18006      13397/18046      146
+after, unknown 3000       instant         90/96     6      0        96/96      6      0      1036/3020        1076/3060        146
+after, unknown 3000       typical         96/96     0      0        96/96      0      0      4266/6032        4306/6072        146
+after, unknown 3000       slow            96/96     0      0        96/96      0      0      13357/18006      13397/18046      146
+
+Heard as one complete request, by kind of sentence (typical speech to text)
+                        fixed 950 ms        fixed 2000 ms       before (eacdcfc)    after
+pause 200               23/36               23/36               23/36               36/36
+pause 500               24/36               24/36               24/36               36/36
+pause 950               2/36                23/36               23/36               36/36
+pause 1500              0/36                23/36               23/36               36/36
+pause 2000              0/36                2/36                22/36               36/36
+pause 3000              1/36                1/36                24/36               36/36
+no pause, quiet         18/27               18/27               18/27               27/27
+no pause, room          18/27               18/27               18/27               27/27
+no pause, fan           16/18               16/18               16/18               18/18
+strong fan              18/18               18/18               9/18                17/18
+repeated sound          4/6                 4/6                 4/6                 6/6
+slow speaker            4/6                 5/6                 5/6                 6/6
+breath in the pause     2/3                 2/3                 2/3                 3/3
+door in the pause       2/3                 2/3                 2/3                 3/3
+nobody speaks           2/8 checked         2/8 checked         2/8 checked         3/8 checked
+others talk             1/3 checked         1/3 checked         1/3 checked         2/3 checked
+
+real	0m13.945s
+user	0m0.000s
+sys	0m0.031s

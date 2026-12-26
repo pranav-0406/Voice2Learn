@@ -1,10 +1,12 @@
 # Handoff
 
-Updated 25 December 2026, at the end of Sprint 3D. The work is on the local branch `feat/voice-interaction-and-quiz-engine`, started from the Sprint 3C commit `faf76da`. It is not pushed. Sprint 3E continues on its own local branch. Research, recordings and testing with people are paused, and the application work does not wait for them.
+Updated 26 December 2026. Sprint 3E is on the local branch `feat/hands-free-offline-journey`, started from the Sprint 3D commit `61ec988`. It is not pushed. `docs/SPRINT_3E.md` has the results, the failures and the commands. Research, recordings and testing with people are paused.
 
 | Read this | For |
 |---|---|
-| `docs/SPRINT_3D.md` | Option order, spoken commands, scrolling and reading, latest test results and limits |
+| `docs/SPRINT_3E.md` | Hands-free session, offline by default, understanding of requests, latest results and limits |
+| `docs/HOSTING.md` | Serving the built app from one address |
+| `docs/SPRINT_3D.md` | Option order, spoken commands, scrolling and reading |
 | `docs/SPRINT_3C.md` | Lost quiz results and two tabs |
 | `docs/SPRINT_3B.md` | Voice messages on phones, "try again" and gaps |
 | `docs/SPRINT_3A.md` | Voice navigation and route checks |

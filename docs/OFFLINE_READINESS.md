@@ -1,52 +1,80 @@
-# Offline readiness
+# Running Voice2Learn without internet
 
-Sprint 2.5, 23 December 2026.
+Sprint 3E, 25 December 2026. This replaces the Sprint 2.5 version.
 
-## Result
+**After setup, the whole learner path runs on one laptop without internet:** sign-in, lessons, reading aloud, voice, quiz, progress and sign-out. The internet is needed once, during setup.
 
-**After setup, the learner's whole path runs without internet:** sign-in, dashboard, lessons, quiz, voice commands, spoken feedback, progress and restart. Setup needs internet once.
+## Set up once, with internet
 
-## What needs internet
+From the project folder, in PowerShell:
 
-| Part | Fully offline | Internet once, at setup | Internet all the time |
-|---|---|---|---|
-| Sign-in, lessons, quiz, progress | ✓ | | |
-| Curriculum answers | ✓ word matching in local text | | Only if a Groq key is set |
-| Speech recognition | ✓ | Whisper `small`, about 464 MB | Only with `STT_PROVIDER=groq` |
-| Spoken feedback | ✓ with a voice installed on the computer | A Windows voice, if none is installed | Only if the computer has no English voice |
-| Assistant for free requests | ✓ simple rules | | Only if a Groq key is set |
-| Local language model (optional) | ✓ | Ollama and its model | |
-| Python and npm packages | ✓ | ✓ | |
-| Analytics, tracking, external scripts | None found | | |
+```powershell
+cd backend; python -m venv .venv
+```
 
-## Found and fixed
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-stt.txt
+```
 
-| Accidental dependency | Effect | Fix |
-|---|---|---|
-| `styles.css` imported a font from Google | A request on every page load, and a possible delay in drawing the page on a bad connection | Import removed. The page uses the computer's own font |
-| Whisper asked `huggingface.co` about the model every time it was loaded, although it was already on the disk | A connection attempt on each start | The local copy is tried first. It downloads only if the model is missing |
-| The voice picker preferred cloud voices | Spoken feedback silent offline | A voice on the computer is preferred |
+```powershell
+cd ..\frontend; npm ci
+```
 
-**Visible change:** Manrope was the intended typeface. Without internet it was already replaced by the system font, and now that is always the case. To bring it back offline, add the font files to `frontend/public` with an `@font-face` rule. That needs a download, so it is left for the owner to decide.
+Download the speech model. The app never does this by itself. It is Whisper `small`, about 464 MB:
+
+```powershell
+cd ..\backend; .\.venv\Scripts\python.exe -c "from faster_whisper import download_model; download_model('small')"
+```
+
+Check that Windows has an English voice: Settings, Time & language, Speech.
+
+## Start the demo, without internet
+
+```powershell
+cd frontend; npm run build
+```
+
+```powershell
+cd ..\backend; .\.venv\Scripts\python.exe -m app.tools.check_demo
+```
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Then open `http://127.0.0.1:8000`. One server gives both the pages and the API. Build again only after the pages change. `check_demo` says so when the built pages are older than the source.
+
+`check_demo` changes nothing and refuses every internet connection while it runs. It checks that cloud services are off, that the model loads and handles one second of silence, that the lessons are in the database, that the pages are built and that the port is free.
+
+## What makes offline the default
+
+| Path that could reach the internet | Now |
+|---|---|
+| Speech recognition | Faster-Whisper from the disk. `VOICE2LEARN_STT_PROVIDER=groq` and any Groq key are ignored unless `VOICE2LEARN_CLOUD_AI=true` |
+| Assistant and lesson answers | Rules and word matching in local text. A Groq key is ignored in the same way |
+| Ollama | Optional. Only an address on this computer, and only a model that runs on it. Models with names such as `gpt-oss:120b-cloud` are run by a company, so they count as cloud |
+| First start | A missing model gives a clear message, and never a download |
+| Reading aloud | Only voices installed on the computer. A browser voice that needs the internet is never used, even when there is no other. The sign-in page then says that answers will be written |
+| Fonts, analytics, tracking | None |
+| The built page | Its security policy lets the browser talk to its own server only |
+
+The gate is in one place, `backend/app/core/config.py`. Before Sprint 3E, a Groq key left in `backend/.env` was enough to send every recording to Groq.
+
+`GET /api/health` reports what is true now: which parts are configured, available on the disk, loaded, or unknown. It never starts a download, and never shows keys or folders.
+
+## Word matching is not vector search
+
+Lesson questions are answered by matching words in the local lesson text (SQLite FTS), with the source shown. There are no embeddings. When the lessons do not cover a question, the app says so.
 
 ## How it was tested
 
-- **Browser** (`frontend/e2e/offline.spec.ts`): every request to anything except `localhost` and `127.0.0.1` is refused and recorded. A synthetic learner signs in, opens a lesson, answers by voice, confirms, opens progress and reloads. Attempts recorded: none.
-- **Server** (`backend/tests/test_offline.py`): connections and name lookups for other computers raise an error. The same path runs, then the server starts again with the same database. Attempts recorded: none.
-- **Real speech model:** Whisper was loaded and transcribed a synthetic clip with outside lookups refused. Sprint 2 tried `huggingface.co`. This version tried nothing. Both returned "option B".
-
-The internet connection of the computer was not switched off, and nothing else on it was affected.
+- **Browser:** every request to another computer is refused and recorded, in the normal tests and against the built app. A whole session, from the sign-in button to signing out, ran by voice. Attempts recorded: none.
+- **Server:** the same journey runs with every outside connection and name lookup refused, while the settings hold an old cloud setup with fake keys. Attempts recorded: none.
+- **Real model:** `check_demo` loaded the installed `small` model in 1.6 s on this laptop and handled one second of sound in 1.4 s, with the internet refused.
 
 ## Not tested
 
-- A computer that has never had the model or packages installed.
-- Really audible speech from a Windows voice with the network cable out. The tests check which voice is chosen, not the sound.
-- Other browsers. Chrome was used. Chrome's cloud voices are the ones that need internet.
-
-## Preparing a computer for offline use
-
-1. Install the packages while online.
-2. Start the app and say one command, so that Whisper is downloaded.
-3. Check that Windows has an English voice under Settings, Time & language, Speech.
-4. Leave the Groq key empty. `docs/PRIVACY_AUDIT.md` has a command that shows whether one is set.
-5. Set `HF_HUB_OFFLINE=1` if you want a missing model to give an error instead of a download.
+- A laptop with its network really switched off. Connections were refused inside the browser and the server.
+- A new computer that has never had these packages.
+- How a Windows voice sounds. The tests check which voice is chosen.
+- Browsers other than Chrome.

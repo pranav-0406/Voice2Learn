@@ -27,19 +27,21 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
 ### 2.1 System & Health
 
 #### `GET /api/health`
-* **Purpose:** System readiness, provider status check, and runtime health.
+* **Purpose:** What the server can do right now. The check loads, downloads and contacts nothing.
 * **Request:** None.
 * **Response (200 OK):**
 ```json
 {
   "status": "ok",
-  "message": "Voice2Learn backend is running",
-  "stt_backend": "not_configured",
-  "llm_backend": "not_configured",
-  "retrieval_ready": false
+  "message": "...",
+  "offline": true,
+  "speech": {"provider": "local", "state": "loaded"},
+  "language_model": {"provider": "none", "state": "not_configured"},
+  "lessons": "ready"
 }
 ```
-* **Database Operations:** None.
+* `offline` is true when no part of the app may send words or recordings to another company. `status` is `degraded` when speech is unavailable or there are no lessons.
+* **Database Operations:** One read, to see whether there are lessons.
 * **Calling Frontend:** Used during service verification and diagnostics.
 
 ---
@@ -360,6 +362,10 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
 
 ### 2.8 Voice Processing & Agent
 
+#### `POST /api/voice/prepare`
+* **Purpose:** Load the speech model, so that the browser opens the microphone only when speech can be understood.
+* **Response:** `{"provider": "local", "state": "loaded"}`, or 503 when the model is not installed. It never downloads one.
+
 #### `POST /api/voice/transcribe`
 * **Purpose:** Transcribe short audio recordings without server-side retention.
 * **Calling Frontend:** `frontend/src/useVoice.ts` (`transcribeAudio`)
@@ -368,14 +374,17 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
 ```json
 {
   "text": "open science unit two",
+  "turn": "complete",
   "metadata": {
     "language": "en",
     "duration_seconds": 2.1,
-    "model": "whisper-large-v3-turbo",
-    "device": "groq"
+    "model": "...",
+    "device": "cpu"
   }
 }
 ```
+* `turn` says whether the words sound finished. The rules are in `backend/app/voice/turns.py`.
+* The server works on a limited number of recordings at a time and refuses more than its queue holds.
 
 #### `POST /api/voice/interpret`
 * **Purpose:** Classify transcribed text into an application command or educational question.
@@ -407,10 +416,11 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
 ```
 * `request` has the words the command came from, without what the learner took back. "Go to science, no, maths" gives only the maths request.
 * `category: "clarification"` with a `response` and no `command` means that nothing should happen and `response` is spoken. Refusals, two requests at once and "what does submit mean?" are answered this way.
-* The commands, their wording and their help are in `backend/app/voice/intents.py`.
+* The commands, their wording and their help are in `backend/app/voice/intents.py`. Longer sentences are read by `backend/app/voice/meaning.py`, together with what is on the screen. See `docs/SPRINT_3E.md`.
 
 #### `POST /api/agent/run`
-* **Purpose:** Execute multi-step AI browser agent reasoning loop (`openai/gpt-oss-120b`).
+* **Purpose:** Find the page that a request names. Built-in rules do this without a language model. A cloud model is used only when `VOICE2LEARN_CLOUD_AI=true` and a key is set.
+* A sentence with neither a command nor a place in it opens nothing, and the reply asks for other words.
 * **Request Body:** `AgentRunRequest` (prompt, context, max_steps).
 * **Subject on screen:** `context.current_url` may hold a query, such as `/quiz?subject=english`. It decides what "chapter 2" means. See `docs/SPRINT_3A.md`.
 * **Response (200 OK):** `AgentRunResponse` (run_id, status, steps, final_message, target_url).

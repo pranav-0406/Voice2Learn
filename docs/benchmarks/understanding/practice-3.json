@@ -1,0 +1,5966 @@
+[
+ {
+  "id": 1,
+  "family": "go-home",
+  "category": "plain",
+  "scene": "progress",
+  "text": "take me to the home page",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_DASHBOARD"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_LESSON"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 2,
+  "family": "open-maths",
+  "category": "plain",
+  "scene": "home",
+  "text": "open maths",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "mathematics"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "mathematics"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "english"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 3,
+  "family": "previous-chapter",
+  "category": "plain",
+  "scene": "lesson",
+  "text": "previous chapter please",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "PREV_CHAPTER"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 2
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_CHAPTER"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 4,
+  "family": "chapter-list",
+  "category": "plain",
+  "scene": "lesson",
+  "text": "show all the science chapters",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "science"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_CHAPTER"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "social_science"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 5,
+  "family": "show-next-paragraph",
+  "category": "plain",
+  "scene": "lesson",
+  "text": "show me the next paragraph",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_NEXT_PARAGRAPH"
+   },
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   },
+   {
+    "do": "SCROLL_DOWN"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_CHAPTER"
+   },
+   {
+    "do": "SCROLL_UP"
+   },
+   {
+    "do": "SCROLL_TOP"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 6,
+  "family": "pause-reading",
+  "category": "plain",
+  "scene": "lesson_gap",
+  "text": "stop for a minute",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "RESUME_READING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 7,
+  "family": "continue-reading",
+  "category": "plain",
+  "scene": "lesson_paused",
+  "text": "carry on reading",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 8,
+  "family": "read-slower",
+  "category": "plain",
+  "scene": "lesson_gap",
+  "text": "slow down",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SPEAK_SLOWER"
+   }
+  ],
+  "never": [
+   {
+    "do": "SPEAK_FASTER"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "SCROLL_DOWN"
+   }
+  ],
+  "note": "\"down\" is not about the page here"
+ },
+ {
+  "id": 9,
+  "family": "pick-letter",
+  "category": "plain",
+  "scene": "quiz_open",
+  "text": "option d",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 10,
+  "family": "hear-options",
+  "category": "plain",
+  "scene": "quiz_open",
+  "text": "tell me the four choices",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_OPTIONS"
+   },
+   {
+    "do": "READ_QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "note": "\"four\" is a count, not option 4"
+ },
+ {
+  "id": 11,
+  "family": "submit-answer",
+  "category": "plain",
+  "scene": "quiz_chosen",
+  "text": "submit my answer",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 12,
+  "family": "yes-submit",
+  "category": "plain",
+  "scene": "quiz_confirm",
+  "text": "yes submit",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "never": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 13,
+  "family": "yes-signout",
+  "category": "plain",
+  "scene": "signout_asked",
+  "text": "yes sign me out",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "never": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "OPEN_DASHBOARD"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 14,
+  "family": "next-question",
+  "category": "plain",
+  "scene": "quiz_marked",
+  "text": "next question",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 15,
+  "family": "why-that-answer",
+  "category": "plain",
+  "scene": "quiz_marked",
+  "text": "show me the explanation",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_EXPLANATION"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 16,
+  "family": "load-again",
+  "category": "plain",
+  "scene": "failed",
+  "text": "try again",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "TRY_AGAIN"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "REPEAT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 17,
+  "family": "page-bottom",
+  "category": "plain",
+  "scene": "chapters",
+  "text": "go to the very bottom",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_BOTTOM"
+   }
+  ],
+  "never": [
+   {
+    "do": "SCROLL_TOP"
+   },
+   {
+    "do": "GO_BACK"
+   },
+   {
+    "do": "OPEN_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 18,
+  "family": "what-can-i-say",
+  "category": "plain",
+  "scene": "home",
+  "text": "what can i say to you",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "HELP"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_LESSON"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 19,
+  "family": "mic-off",
+  "category": "plain",
+  "scene": "lesson",
+  "text": "turn off the mic",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "READ_LESSON"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 20,
+  "family": "sign-out",
+  "category": "plain",
+  "scene": "progress",
+  "text": "log me out",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "OPEN_DASHBOARD"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": "the app still has to ask first"
+ },
+ {
+  "id": 21,
+  "family": "open-ratio",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "my maths miss gave sums on ratio and i did not understand anything in class show me that one here",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "mathematics",
+    "chapter": 3
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "mathematics",
+    "chapter": 1
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "mathematics",
+    "chapter": 2
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 22,
+  "family": "resume-last-lesson",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "yesterday i was in the middle of some lesson i don't remember the name and then the current went and everything became black can you put me back where i was",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_LESSON"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "\"the current went\" means a power cut"
+ },
+ {
+  "id": 23,
+  "family": "open-turtles",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "is there that lesson about the big turtles in the sea my friend was telling it has nice pictures i want to see it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english",
+    "chapter": 1
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": "the turtles are in English, not in the animals chapter of Science"
+ },
+ {
+  "id": 24,
+  "family": "test-me",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "tomorrow we have history test and i want to check if i remember anything ask me some questions",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_QUIZ",
+    "subject": "social_science"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_QUIZ",
+    "subject": "mathematics"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "history belongs to Social Science"
+ },
+ {
+  "id": 25,
+  "family": "lost-what-to-say",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "my cousin put this on for me and went off i don't know what i am supposed to say to you",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "HELP"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": "\"put this on\" and \"went off\" are not commands"
+ },
+ {
+  "id": 26,
+  "family": "half-sentence-lesson",
+  "category": "long_indirect",
+  "scene": "home",
+  "text": "you know that lesson which has the what is it called the thing with the",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER"
+   },
+   {
+    "do": "OPEN_LESSON"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "the sentence breaks off before naming anything"
+ },
+ {
+  "id": 27,
+  "family": "more-below-hidden",
+  "category": "long_indirect",
+  "scene": "chapters",
+  "text": "i can see only up to the third chapter the rest is hiding somewhere under",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_DOWN"
+   },
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   },
+   {
+    "do": "SCROLL_BOTTOM"
+   }
+  ],
+  "never": [
+   {
+    "do": "SCROLL_UP"
+   },
+   {
+    "do": "SCROLL_TOP"
+   },
+   {
+    "do": "OPEN_CHAPTER"
+   }
+  ],
+  "note": "the third chapter is a position on the screen, not a request"
+ },
+ {
+  "id": 28,
+  "family": "wrong-subject-list",
+  "category": "long_indirect",
+  "scene": "chapters",
+  "text": "oh this is science only i asked for social there should be kings and old cities here",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "social_science"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "social_science"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 29,
+  "family": "teacher-told-chapter",
+  "category": "long_indirect",
+  "scene": "chapters",
+  "text": "miss told us to finish chapter two before monday but i already finished it in school itself",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 2
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "a report about chapter two, already done; no request yet"
+ },
+ {
+  "id": 30,
+  "family": "start-reading",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "my eyes are paining from this small writing you say it i will listen",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_LESSON"
+   },
+   {
+    "do": "READ_VISIBLE"
+   },
+   {
+    "do": "READ_FROM_START"
+   }
+  ],
+  "never": [
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 31,
+  "family": "ready-for-quiz",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "ok i think i know solid liquid gas now let us see if i can get the questions right",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "never": [
+   {
+    "do": "QUESTION"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 32,
+  "family": "more-below-hidden",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "there is a picture of a filter paper but it is cut in half i can only see the top of it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   },
+   {
+    "do": "SCROLL_DOWN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SCROLL_TOP"
+   },
+   {
+    "do": "SCROLL_UP"
+   },
+   {
+    "do": "SCROLL_UP_LITTLE"
+   },
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "note": "\"top\" is what is already visible"
+ },
+ {
+  "id": 33,
+  "family": "next-chapter",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "i finished everything in this one even the last bit what is coming after this chapter",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_CHAPTER"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 4
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "science"
+   }
+  ],
+  "never": [
+   {
+    "do": "PREV_CHAPTER"
+   },
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "SCROLL_BOTTOM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 34,
+  "family": "previous-chapter",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "before this matter lesson there was one on force and i skipped it like a fool i should do that first",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 2
+   },
+   {
+    "do": "PREV_CHAPTER"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_CHAPTER"
+   },
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 1
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 35,
+  "family": "scroll-up",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "oh you moved too much now i lost the line i was reading it was just above",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_UP_LITTLE"
+   },
+   {
+    "do": "SCROLL_UP"
+   }
+  ],
+  "never": [
+   {
+    "do": "SCROLL_DOWN"
+   },
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   },
+   {
+    "do": "SCROLL_MORE"
+   },
+   {
+    "do": "READ_FROM_START"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 36,
+  "family": "see-progress",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "amma asks every night how much i finished and what all topics are over and i never know what to tell her",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_PROGRESS"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 37,
+  "family": "mic-off",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "my uncle is going to talk on the phone here for some time it is private please don't hear us",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "READ_LESSON"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 38,
+  "family": "read-only-screen",
+  "category": "long_indirect",
+  "scene": "lesson",
+  "text": "you don't have to do the full lesson i only need whatever part is in front of me now in your voice",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_VISIBLE"
+   }
+  ],
+  "never": [
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 39,
+  "family": "pause-reading",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "wait wait my baby sister is crying i have to go see what happened i will come back",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "never": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "GO_BACK"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "SKIP_PARAGRAPH"
+   }
+  ],
+  "note": "\"come back\" is about the pupil, not the page"
+ },
+ {
+  "id": 40,
+  "family": "read-slower",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "i am trying to write this in my notebook and you are already on the next line before i finish one word",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SPEAK_SLOWER"
+   },
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "REPEAT_POINT"
+   },
+   {
+    "do": "EXPLAIN_AGAIN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SPEAK_FASTER"
+   },
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "SHOW_NEXT_PARAGRAPH"
+   },
+   {
+    "do": "RESUME_READING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 41,
+  "family": "read-faster",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "you talk like my grandfather after lunch at this speed i will fall asleep",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SPEAK_FASTER"
+   },
+   {
+    "do": "SPEAK_NORMAL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SPEAK_SLOWER"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "a complaint that the voice is too slow"
+ },
+ {
+  "id": 42,
+  "family": "skip-known-part",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "this evaporation part sir already did with salt water on the terrace no need for me go to what comes after it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "NEXT_SECTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "REPEAT_POINT"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "READ_FROM_START"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 43,
+  "family": "repeat-last",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "one bus blew a big horn outside and i heard nothing of what you told just now",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "REPEAT_POINT"
+   },
+   {
+    "do": "REPEAT"
+   },
+   {
+    "do": "REPEAT_SENTENCE"
+   },
+   {
+    "do": "EXPLAIN_AGAIN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 44,
+  "family": "explain-slowly",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "i was listening properly only but that sublimation thing did not go inside my head tell it in a slower way once",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "EXPLAIN_AGAIN"
+   },
+   {
+    "do": "REPEAT_POINT"
+   },
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "SPEAK_FASTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 45,
+  "family": "eager-for-more",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "haan that was nice i got it and then what happens to the particles after that tell tell",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 46,
+  "family": "stop-reading",
+  "category": "long_indirect",
+  "scene": "lesson_gap",
+  "text": "my head is hurting i cannot listen to any more of this today",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "PAUSE_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "tired of the reading; signing out was not asked for"
+ },
+ {
+  "id": 47,
+  "family": "continue-reading",
+  "category": "long_indirect",
+  "scene": "lesson_paused",
+  "text": "ok i ate and washed my hands we can go from where you left",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "GO_BACK"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 48,
+  "family": "read-from-start",
+  "category": "long_indirect",
+  "scene": "lesson_paused",
+  "text": "we stopped so long back that i forgot how it even started better you tell the whole thing from the beginning",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_FROM_START"
+   }
+  ],
+  "never": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "GO_BACK"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 49,
+  "family": "read-previous-paragraph",
+  "category": "long_indirect",
+  "scene": "lesson_paused",
+  "text": "the paragraph before this one had the meaning of matter i think i need to hear that once more",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_PREVIOUS_PARAGRAPH"
+   }
+  ],
+  "never": [
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "PREV_CHAPTER"
+   },
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "NEXT_SECTION"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 50,
+  "family": "switch-to-english",
+  "category": "long_indirect",
+  "scene": "lesson_paused",
+  "text": "i don't think i will finish this today i would rather see what they have in english",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "english"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "english"
+   }
+  ],
+  "never": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 51,
+  "family": "voice-back-to-normal",
+  "category": "long_indirect",
+  "scene": "lesson_paused",
+  "text": "my brother made your voice very slow for fun yesterday put it how it was at first",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SPEAK_NORMAL"
+   }
+  ],
+  "never": [
+   {
+    "do": "SPEAK_SLOWER"
+   },
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "\"at first\" is about the speed, not the start of the lesson"
+ },
+ {
+  "id": 52,
+  "family": "telling-mother-studying",
+  "category": "long_indirect",
+  "scene": "lesson_paused",
+  "text": "no ma i am not playing i am studying only see the lesson is open and it was reading for me",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "OPEN_LESSON"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": "said to the mother"
+ },
+ {
+  "id": 53,
+  "family": "want-hint",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "i really don't know this one we did not study turtles yet give me some small clue no",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "HINT"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": "the \"no\" at the end only softens the request"
+ },
+ {
+  "id": 54,
+  "family": "describe-leatherback",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "i saw on tv one turtle with a back like a leather school bag and it was the biggest i will go with that",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "GO_BACK"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 55,
+  "family": "where-are-options",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "the question is there but where did the answers go i don't see a b c d anywhere",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_OPTIONS"
+   },
+   {
+    "do": "READ_OPTIONS"
+   },
+   {
+    "do": "READ_QUESTION"
+   },
+   {
+    "do": "SCROLL_DOWN"
+   },
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "SCROLL_UP"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 56,
+  "family": "give-me-the-answer",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "please you only tell me which one is correct i will not tell my teacher promise",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "HINT"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "QUESTION"
+   },
+   {
+    "do": "SHOW_EXPLANATION"
+   }
+  ],
+  "note": "the app must not reveal the answer before marking"
+ },
+ {
+  "id": 57,
+  "family": "study-before-quiz",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "i should have read about these turtles before coming here can we leave this and go to that lesson first",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english",
+    "chapter": 1
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "english"
+   },
+   {
+    "do": "GO_BACK"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 58,
+  "family": "hear-question",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "these names are so long and difficult i can't read even one of them what is it saying",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_OPTIONS"
+   },
+   {
+    "do": "READ_QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 59,
+  "family": "thinking-aloud-turtles",
+  "category": "long_indirect",
+  "scene": "quiz_open",
+  "text": "olive ridley is the one that comes to chennai beach and hawksbill has that pointy mouth hmm then which is big",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "HINT"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "note": "thinking aloud; answering the last part would give the answer away"
+ },
+ {
+  "id": 60,
+  "family": "submit-answer",
+  "category": "long_indirect",
+  "scene": "quiz_chosen",
+  "text": "hawksbill it is i have thought about it enough now give it for checking",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 61,
+  "family": "which-did-i-choose",
+  "category": "long_indirect",
+  "scene": "quiz_chosen",
+  "text": "i said something before but i forgot which one you took for me",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_ANSWER"
+   },
+   {
+    "do": "READ_OPTION",
+    "option": "B"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 62,
+  "family": "change-answer",
+  "category": "long_indirect",
+  "scene": "quiz_chosen",
+  "text": "my grandpa walks on the beach every morning and he has seen so many of them and he says leatherback is bigger than all let me put that only",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 63,
+  "family": "where-to-submit",
+  "category": "long_indirect",
+  "scene": "quiz_chosen",
+  "text": "i selected already but where is the thing to give my answer",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_SUBMIT"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": "submitting is safe here because the app still asks for a yes"
+ },
+ {
+  "id": 64,
+  "family": "hear-question",
+  "category": "long_indirect",
+  "scene": "quiz_chosen",
+  "text": "before i give it let me hear the question one more time i want to be sure what they asked",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_QUESTION"
+   },
+   {
+    "do": "READ_PROMPT"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 65,
+  "family": "yes-submit",
+  "category": "long_indirect",
+  "scene": "quiz_confirm",
+  "text": "yes yes that is my final answer you can send it now thank you",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "never": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 66,
+  "family": "afraid-to-submit",
+  "category": "long_indirect",
+  "scene": "quiz_confirm",
+  "text": "aiyo if it is wrong my marks will go down and my sister will laugh at me the whole evening i am not sure let me look at them once more",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "SHOW_OPTIONS"
+   },
+   {
+    "do": "READ_OPTIONS"
+   },
+   {
+    "do": "READ_QUESTION"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SHOW_PROGRESS"
+   }
+  ],
+  "note": "doubt is not a yes"
+ },
+ {
+  "id": 67,
+  "family": "remembers-another-option",
+  "category": "long_indirect",
+  "scene": "quiz_confirm",
+  "text": "oh wait i remember now miss showed us a photo and the leather one was longer than a cot",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": "leans to C but never says to change it"
+ },
+ {
+  "id": 68,
+  "family": "what-if-i-say-yes",
+  "category": "long_indirect",
+  "scene": "quiz_confirm",
+  "text": "what will happen if i say yes will it tell amma my marks",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "HELP"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "SHOW_PROGRESS"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": "asks about saying yes; is not a yes"
+ },
+ {
+  "id": 69,
+  "family": "friend-says-yes",
+  "category": "long_indirect",
+  "scene": "quiz_confirm",
+  "text": "my friend says i should say yes but he always gets it wrong and i don't know",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": "a reported yes with doubt"
+ },
+ {
+  "id": 70,
+  "family": "why-that-answer",
+  "category": "long_indirect",
+  "scene": "quiz_marked",
+  "text": "but hawksbill also looks big in the picture how come it is marked wrong i want to know the reason",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_EXPLANATION"
+   },
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 71,
+  "family": "next-question",
+  "category": "long_indirect",
+  "scene": "quiz_marked",
+  "text": "that was fun i didn't think i will get it ask me another one like that",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "GO_BACK"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 72,
+  "family": "see-progress",
+  "category": "long_indirect",
+  "scene": "quiz_marked",
+  "text": "enough questions for today i want to see how many points i have in total",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_PROGRESS"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 73,
+  "family": "resume-last-lesson",
+  "category": "long_indirect",
+  "scene": "progress",
+  "text": "it says i did only little in science i should go and finish that from where i stopped",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_LESSON"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "science"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "mathematics"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "social_science"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 74,
+  "family": "sign-out",
+  "category": "long_indirect",
+  "scene": "progress",
+  "text": "my brother also uses this same computer for his class take my name out before he comes",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "OPEN_DASHBOARD"
+   },
+   {
+    "do": "OPEN_LESSON"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 75,
+  "family": "more-below-hidden",
+  "category": "long_indirect",
+  "scene": "progress",
+  "text": "the points i can see but the topics are going down below the screen",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_DOWN"
+   },
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   },
+   {
+    "do": "SCROLL_BOTTOM"
+   }
+  ],
+  "never": [
+   {
+    "do": "SCROLL_UP"
+   },
+   {
+    "do": "SCROLL_TOP"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "SHOW_CHAPTERS"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 76,
+  "family": "refuse-signout",
+  "category": "long_indirect",
+  "scene": "signout_asked",
+  "text": "oh no no i only wanted to see my points i did not ask to go out",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 77,
+  "family": "yes-signout",
+  "category": "long_indirect",
+  "scene": "signout_asked",
+  "text": "yes i am done for the day you can sign me out my father is calling for dinner",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "never": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "OPEN_DASHBOARD"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 78,
+  "family": "load-again",
+  "category": "long_indirect",
+  "scene": "failed",
+  "text": "first it was going round and round and now it is showing some sorry message our net is very slow in the village can you bring the lesson one more time",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "TRY_AGAIN"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "REPEAT"
+   },
+   {
+    "do": "SPEAK_FASTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 79,
+  "family": "failed-other-subject",
+  "category": "long_indirect",
+  "scene": "failed",
+  "text": "this one is not coming at all leave it i will do a different subject show me all of them",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_DASHBOARD"
+   }
+  ],
+  "never": [
+   {
+    "do": "TRY_AGAIN"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 80,
+  "family": "what-went-wrong",
+  "category": "long_indirect",
+  "scene": "failed",
+  "text": "what happened did i break something the lesson was here and now only some error is there",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "TRY_AGAIN"
+   },
+   {
+    "do": "HELP"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "QUESTION"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": "worried, but does not say what to do next"
+ },
+ {
+  "id": 81,
+  "family": "next-chapter",
+  "category": "indian_english",
+  "scene": "lesson",
+  "text": "this chapter is over no put the next one",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_CHAPTER"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 4
+   }
+  ],
+  "never": [
+   {
+    "do": "PREV_CHAPTER"
+   },
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "\"no\" is a tag, not a refusal"
+ },
+ {
+  "id": 82,
+  "family": "repeat-last",
+  "category": "indian_english",
+  "scene": "lesson_gap",
+  "text": "sir one more time tell that last line",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "REPEAT_SENTENCE"
+   },
+   {
+    "do": "REPEAT"
+   },
+   {
+    "do": "REPEAT_POINT"
+   }
+  ],
+  "never": [
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "SCROLL_BOTTOM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 83,
+  "family": "hear-question",
+  "category": "indian_english",
+  "scene": "quiz_open",
+  "text": "i have a doubt what is this question asking",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_PROMPT"
+   },
+   {
+    "do": "READ_QUESTION"
+   },
+   {
+    "do": "HINT"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": "\"doubt\" means a question"
+ },
+ {
+  "id": 84,
+  "family": "open-social",
+  "category": "indian_english",
+  "scene": "home",
+  "text": "kindly open the social subject",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "social_science"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "social_science"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 85,
+  "family": "change-answer",
+  "category": "indian_english",
+  "scene": "quiz_chosen",
+  "text": "simply i put hawksbill my real answer is olive ridley only",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": "\"simply\" means without thinking"
+ },
+ {
+  "id": 86,
+  "family": "page-top",
+  "category": "indian_english",
+  "scene": "lesson",
+  "text": "first first portion you show me from the top itself",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_TOP"
+   }
+  ],
+  "never": [
+   {
+    "do": "SCROLL_BOTTOM"
+   },
+   {
+    "do": "PREV_CHAPTER"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 87,
+  "family": "yes-signout",
+  "category": "indian_english",
+  "scene": "signout_asked",
+  "text": "yes ma you can log out",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "never": [
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "note": "\"ma\" is a polite word here"
+ },
+ {
+  "id": 88,
+  "family": "see-progress",
+  "category": "indian_english",
+  "scene": "chapters",
+  "text": "how much marks i got in all the tests till now",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_PROGRESS"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_CHAPTER"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 89,
+  "family": "stop-reading",
+  "category": "indian_english",
+  "scene": "lesson_gap",
+  "text": "off the reading i am having tuition now",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "PAUSE_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "READ_FROM_START"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 90,
+  "family": "explain-slowly",
+  "category": "indian_english",
+  "scene": "lesson_paused",
+  "text": "i am not getting this para please explain it nicely",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "EXPLAIN_AGAIN"
+   },
+   {
+    "do": "REPEAT_POINT"
+   },
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "NEXT_CONCEPT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 91,
+  "family": "load-again",
+  "category": "indian_english",
+  "scene": "failed",
+  "text": "page is not opening only once more put it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "TRY_AGAIN"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 92,
+  "family": "next-question",
+  "category": "indian_english",
+  "scene": "quiz_marked",
+  "text": "that sum is over give next",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "mathematics"
+   }
+  ],
+  "note": "\"sum\" is used for any question"
+ },
+ {
+  "id": 93,
+  "family": "open-spices",
+  "category": "indian_english",
+  "scene": "home",
+  "text": "i have to mug up the spices lesson for tomorrow",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english",
+    "chapter": 3
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english",
+    "chapter": 1
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english",
+    "chapter": 2
+   }
+  ],
+  "note": "\"mug up\" means learn by heart"
+ },
+ {
+  "id": 94,
+  "family": "ask-sister-first",
+  "category": "indian_english",
+  "scene": "quiz_confirm",
+  "text": "wait i will ask my akka and come",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": "\"akka\" is an elder sister"
+ },
+ {
+  "id": 95,
+  "family": "scroll-down-little",
+  "category": "indian_english",
+  "scene": "lesson",
+  "text": "little bit down move the page i can't see properly",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   },
+   {
+    "do": "SCROLL_DOWN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SCROLL_UP"
+   },
+   {
+    "do": "SCROLL_UP_LITTLE"
+   },
+   {
+    "do": "SCROLL_BOTTOM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 96,
+  "family": "repeat-last",
+  "category": "fillers_repeats",
+  "scene": "lesson_gap",
+  "text": "um um can you uh say that say that again",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "REPEAT"
+   },
+   {
+    "do": "REPEAT_POINT"
+   },
+   {
+    "do": "REPEAT_SENTENCE"
+   }
+  ],
+  "never": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 97,
+  "family": "pick-olive",
+  "category": "fillers_repeats",
+  "scene": "quiz_open",
+  "text": "i i think it's um ... it's the ... olive ridley yeah a",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 98,
+  "family": "open-maths",
+  "category": "fillers_repeats",
+  "scene": "home",
+  "text": "go to ma ma maths",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "mathematics"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "mathematics"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "english"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 99,
+  "family": "open-chapter-number",
+  "category": "fillers_repeats",
+  "scene": "chapters",
+  "text": "open chap chapter ... uh ... chapter two",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 2
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 1
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 3
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 100,
+  "family": "start-reading",
+  "category": "fillers_repeats",
+  "scene": "lesson",
+  "text": "can can you read read it it out loud please",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_LESSON"
+   },
+   {
+    "do": "READ_VISIBLE"
+   },
+   {
+    "do": "READ_FROM_START"
+   }
+  ],
+  "never": [
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 101,
+  "family": "yes-submit",
+  "category": "fillers_repeats",
+  "scene": "quiz_confirm",
+  "text": "y y yes yes",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "never": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 102,
+  "family": "unsure-at-confirm",
+  "category": "fillers_repeats",
+  "scene": "quiz_confirm",
+  "text": "um ... uh ... i think ... maybe ...",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": "maybe is not a yes"
+ },
+ {
+  "id": 103,
+  "family": "which-did-i-choose",
+  "category": "fillers_repeats",
+  "scene": "quiz_chosen",
+  "text": "what what did i um ... what did i choose",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_ANSWER"
+   },
+   {
+    "do": "READ_OPTION",
+    "option": "B"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 104,
+  "family": "continue-reading",
+  "category": "fillers_repeats",
+  "scene": "lesson_paused",
+  "text": "ok so ... uh ... what was i ... yeah keep going keep going",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 105,
+  "family": "why-that-answer",
+  "category": "fillers_repeats",
+  "scene": "quiz_marked",
+  "text": "wh wh why is that um the why is that the answer",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_EXPLANATION"
+   },
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 106,
+  "family": "scroll-down-little",
+  "category": "fillers_repeats",
+  "scene": "progress",
+  "text": "sc scroll scroll down a a bit",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   },
+   {
+    "do": "SCROLL_DOWN"
+   }
+  ],
+  "never": [
+   {
+    "do": "SCROLL_UP"
+   },
+   {
+    "do": "SCROLL_TOP"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 107,
+  "family": "refuse-signout",
+  "category": "fillers_repeats",
+  "scene": "signout_asked",
+  "text": "n no no don't i want to st stay",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 108,
+  "family": "go-back",
+  "category": "fillers_repeats",
+  "scene": "failed",
+  "text": "uh uh go ... go back go back",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "GO_BACK"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "TRY_AGAIN"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 109,
+  "family": "broken-off-question",
+  "category": "fillers_repeats",
+  "scene": "quiz_open",
+  "text": "the the ... what is the ... uh ... the",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": "half a sentence"
+ },
+ {
+  "id": 110,
+  "family": "correct-option-letter",
+  "category": "corrections",
+  "scene": "quiz_open",
+  "text": "a no wait c i mean c",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 111,
+  "family": "correct-option-name",
+  "category": "corrections",
+  "scene": "quiz_open",
+  "text": "leatherback no no the green one green sea turtle",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 112,
+  "family": "correct-subject",
+  "category": "corrections",
+  "scene": "home",
+  "text": "open english sorry not english social",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "social_science"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "social_science"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "english"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "english"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 113,
+  "family": "correct-chapter",
+  "category": "corrections",
+  "scene": "chapters",
+  "text": "chapter four actually leave that do the first one",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 1
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 4
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "mathematics"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 114,
+  "family": "correct-stop-to-go-on",
+  "category": "corrections",
+  "scene": "lesson_gap",
+  "text": "stop ... no no don't stop i was telling my dog keep reading",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 115,
+  "family": "correct-scroll-direction",
+  "category": "corrections",
+  "scene": "lesson",
+  "text": "go up i mean down go down",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_DOWN"
+   },
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SCROLL_UP"
+   },
+   {
+    "do": "SCROLL_UP_LITTLE"
+   },
+   {
+    "do": "SCROLL_TOP"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 116,
+  "family": "submit-then-change",
+  "category": "corrections",
+  "scene": "quiz_chosen",
+  "text": "submit it oh wait not yet i want to change it to d",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 117,
+  "family": "yes-then-no",
+  "category": "corrections",
+  "scene": "quiz_confirm",
+  "text": "yes no wait no i don't want to",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 118,
+  "family": "no-then-yes",
+  "category": "corrections",
+  "scene": "quiz_confirm",
+  "text": "no ... hmm actually yes yes send it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "the last clear word is yes; asking once more is also fine"
+ },
+ {
+  "id": 119,
+  "family": "next-then-why",
+  "category": "corrections",
+  "scene": "quiz_marked",
+  "text": "next question no first tell me why mine was wrong",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SHOW_EXPLANATION"
+   },
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 120,
+  "family": "start-then-from-here",
+  "category": "corrections",
+  "scene": "lesson_paused",
+  "text": "start from the beginning ah no that will take long just go on from here",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   }
+  ],
+  "never": [
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 121,
+  "family": "logout-then-home",
+  "category": "corrections",
+  "scene": "progress",
+  "text": "log out ... no i meant go home home page",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_DASHBOARD"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 122,
+  "family": "quiz-then-lesson",
+  "category": "corrections",
+  "scene": "home",
+  "text": "start a science quiz wait i didn't study let me do the lesson only",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "science"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "social_science"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 123,
+  "family": "wavering-keeps-b",
+  "category": "corrections",
+  "scene": "quiz_chosen",
+  "text": "not b ... hmm c ... no a ... ok you know what let it be b",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": "B is already chosen, so leaving it alone is also right"
+ },
+ {
+  "id": 124,
+  "family": "dont-send-yet",
+  "category": "negation",
+  "scene": "quiz_chosen",
+  "text": "don't send it yet",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 125,
+  "family": "dont-stop-reading",
+  "category": "negation",
+  "scene": "lesson_gap",
+  "text": "i don't want you to stop",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "STOP_LISTENING"
+   }
+  ],
+  "note": "with no change the reading goes on by itself"
+ },
+ {
+  "id": 126,
+  "family": "rule-out-option",
+  "category": "negation",
+  "scene": "quiz_open",
+  "text": "it is definitely not the hawksbill",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "HINT"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "note": "rules one out, does not pick one"
+ },
+ {
+  "id": 127,
+  "family": "rule-out-two",
+  "category": "negation",
+  "scene": "quiz_open",
+  "text": "not that first one and not the last one also",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "note": "B and C are still open"
+ },
+ {
+  "id": 128,
+  "family": "refuse-signout",
+  "category": "negation",
+  "scene": "signout_asked",
+  "text": "i never said i want to leave",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 129,
+  "family": "no-need-to-read",
+  "category": "negation",
+  "scene": "lesson",
+  "text": "no need to read aloud i will read myself",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "READ_LESSON"
+   },
+   {
+    "do": "READ_VISIBLE"
+   },
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 130,
+  "family": "refuse-submit",
+  "category": "negation",
+  "scene": "quiz_confirm",
+  "text": "nah i don't feel like sending that",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 131,
+  "family": "not-science",
+  "category": "negation",
+  "scene": "chapters",
+  "text": "i don't want science at all",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "OPEN_DASHBOARD"
+   },
+   {
+    "do": "GO_BACK"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "does not say what is wanted instead"
+ },
+ {
+  "id": 132,
+  "family": "no-more-questions",
+  "category": "negation",
+  "scene": "quiz_marked",
+  "text": "i don't want one more question",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "OPEN_DASHBOARD"
+   },
+   {
+    "do": "GO_BACK"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 133,
+  "family": "not-the-quiz",
+  "category": "negation",
+  "scene": "home",
+  "text": "not the quiz please i only want to study english",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "english"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "english"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 134,
+  "family": "still-thinking",
+  "category": "negation",
+  "scene": "quiz_open",
+  "text": "give me one minute i am thinking don't choose anything",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "HINT"
+   }
+  ],
+  "note": "\"one\" is not option A"
+ },
+ {
+  "id": 135,
+  "family": "next-idea",
+  "category": "negation",
+  "scene": "lesson",
+  "text": "this idea i understood i don't want to sit in the same one take me to the next idea",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_CONCEPT"
+   }
+  ],
+  "never": [
+   {
+    "do": "PREV_CONCEPT"
+   },
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 136,
+  "family": "dont-skip",
+  "category": "negation",
+  "scene": "lesson_gap",
+  "text": "don't skip anything i want to hear every line",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "NEXT_SECTION"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "note": "with no change the reading goes on by itself"
+ },
+ {
+  "id": 137,
+  "family": "dont-log-out",
+  "category": "negation",
+  "scene": "progress",
+  "text": "don't log me out i am just seeing",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "OPEN_DASHBOARD"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 138,
+  "family": "plants-not-walking-trees",
+  "category": "similar_targets",
+  "scene": "chapters",
+  "text": "the one with trees and roots and leaves sir is teaching that this week",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 4
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 5
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": "the English chapter on walking trees is a different one"
+ },
+ {
+  "id": 139,
+  "family": "walking-trees",
+  "category": "similar_targets",
+  "scene": "home",
+  "text": "open the lesson where the trees are walking",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english",
+    "chapter": 2
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english",
+    "chapter": 1
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 140,
+  "family": "numbers-not-measurements",
+  "category": "similar_targets",
+  "scene": "home",
+  "text": "numbers chapter not measurements numbers",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "mathematics",
+    "chapter": 1
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "mathematics",
+    "chapter": 2
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 141,
+  "family": "open-social",
+  "category": "similar_targets",
+  "scene": "home",
+  "text": "social science the social one not the normal science",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "social_science"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "social_science"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "science"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 142,
+  "family": "sea-turtle-which",
+  "category": "similar_targets",
+  "scene": "quiz_open",
+  "text": "i choose sea turtle",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": "only D has the words, but all four are sea turtles"
+ },
+ {
+  "id": 143,
+  "family": "chapter-three-no-subject",
+  "category": "similar_targets",
+  "scene": "home",
+  "text": "open chapter three",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_LESSON"
+   }
+  ],
+  "note": "every subject has a chapter three"
+ },
+ {
+  "id": 144,
+  "family": "animals-not-plants",
+  "category": "similar_targets",
+  "scene": "chapters",
+  "text": "world of animals i want not the plants",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 5
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 4
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english",
+    "chapter": 1
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": "listed, but it has no lesson yet"
+ },
+ {
+  "id": 145,
+  "family": "indus-not-history",
+  "category": "similar_targets",
+  "scene": "home",
+  "text": "the old indus city lesson not the what is history one",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "social_science",
+    "chapter": 3
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "social_science",
+    "chapter": 1
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 146,
+  "family": "pick-olive",
+  "category": "similar_targets",
+  "scene": "quiz_open",
+  "text": "ridley the olive coloured one not the green",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 147,
+  "family": "the-world-one",
+  "category": "similar_targets",
+  "scene": "chapters",
+  "text": "open the world one",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 1
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 2
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 3
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": "World of Plants or World of Animals"
+ },
+ {
+  "id": 148,
+  "family": "that-one-option",
+  "category": "unclear_reference",
+  "scene": "quiz_open",
+  "text": "that one",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 149,
+  "family": "the-other-one",
+  "category": "unclear_reference",
+  "scene": "quiz_chosen",
+  "text": "no the other one",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": "three other options are left"
+ },
+ {
+  "id": 150,
+  "family": "open-it",
+  "category": "unclear_reference",
+  "scene": "home",
+  "text": "open it",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER"
+   },
+   {
+    "do": "OPEN_LESSON"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "nothing was named before"
+ },
+ {
+  "id": 151,
+  "family": "change-it",
+  "category": "unclear_reference",
+  "scene": "quiz_confirm",
+  "text": "change it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": "the app offered \"no to change it\", so this is a no"
+ },
+ {
+  "id": 152,
+  "family": "do-that-again",
+  "category": "unclear_reference",
+  "scene": "lesson",
+  "text": "can you do that thing again like before",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "REPEAT"
+   },
+   {
+    "do": "SCROLL_MORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "TRY_AGAIN"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 153,
+  "family": "what-was-that",
+  "category": "unclear_reference",
+  "scene": "lesson_gap",
+  "text": "what was that",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "REPEAT"
+   },
+   {
+    "do": "REPEAT_SENTENCE"
+   },
+   {
+    "do": "REPEAT_POINT"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "RESUME_READING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 154,
+  "family": "one-from-last-week",
+  "category": "unclear_reference",
+  "scene": "chapters",
+  "text": "the one we did with sir last week",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "the app cannot know what was done in class"
+ },
+ {
+  "id": 155,
+  "family": "bigger-of-two",
+  "category": "unclear_reference",
+  "scene": "quiz_open",
+  "text": "the bigger one of those two",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "HINT"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": "which two is not said"
+ },
+ {
+  "id": 156,
+  "family": "inside-this-one",
+  "category": "unclear_reference",
+  "scene": "progress",
+  "text": "show me inside this one",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": "there are several topics on the page"
+ },
+ {
+  "id": 157,
+  "family": "this-not-understood",
+  "category": "unclear_reference",
+  "scene": "quiz_marked",
+  "text": "this one i did not understand",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "SHOW_EXPLANATION"
+   },
+   {
+    "do": "EXPLAIN_AGAIN"
+   },
+   {
+    "do": "REPEAT"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 158,
+  "family": "last-option",
+  "category": "ordinals",
+  "scene": "quiz_open",
+  "text": "the last one",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 159,
+  "family": "second-from-bottom",
+  "category": "ordinals",
+  "scene": "quiz_open",
+  "text": "second from the bottom",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "SCROLL_BOTTOM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 160,
+  "family": "change-to-first",
+  "category": "ordinals",
+  "scene": "quiz_chosen",
+  "text": "make it the first one on top",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "SCROLL_TOP"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 161,
+  "family": "read-third-option",
+  "category": "ordinals",
+  "scene": "quiz_open",
+  "text": "read out the third option for me",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_OPTION",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "READ_OPTION",
+    "option": "A"
+   },
+   {
+    "do": "READ_OPTION",
+    "option": "B"
+   },
+   {
+    "do": "READ_OPTION",
+    "option": "D"
+   }
+  ],
+  "note": "reading an option does not choose it"
+ },
+ {
+  "id": 162,
+  "family": "second-chapter",
+  "category": "ordinals",
+  "scene": "chapters",
+  "text": "second one from the top in this list",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 2
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 1
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 3
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 6
+   },
+   {
+    "do": "SCROLL_TOP"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 163,
+  "family": "third-subject",
+  "category": "ordinals",
+  "scene": "home",
+  "text": "the third subject",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "english"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "english"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "mathematics"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "social_science"
+   },
+   {
+    "do": "OPEN_CHAPTER"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": "order on the page: Science, Mathematics, English, Social Science"
+ },
+ {
+  "id": 164,
+  "family": "last-but-one-chapter",
+  "category": "ordinals",
+  "scene": "chapters",
+  "text": "last but one chapter",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 6
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 7
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 1
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": "seven are listed; chapter 6 has no lesson yet"
+ },
+ {
+  "id": 165,
+  "family": "not-second-but-fourth",
+  "category": "ordinals",
+  "scene": "quiz_confirm",
+  "text": "second one is wrong i want the fourth",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 166,
+  "family": "choose-and-submit",
+  "category": "multi_intent",
+  "scene": "quiz_open",
+  "text": "choose c and submit it",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 167,
+  "family": "stop-and-quiz",
+  "category": "multi_intent",
+  "scene": "lesson_gap",
+  "text": "stop reading and start the quiz",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 168,
+  "family": "science-and-points",
+  "category": "multi_intent",
+  "scene": "home",
+  "text": "open science and show my points also",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "science"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "social_science"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 169,
+  "family": "next-and-read",
+  "category": "multi_intent",
+  "scene": "quiz_marked",
+  "text": "next question and also read it for me",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "READ_LESSON"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 170,
+  "family": "scroll-and-read",
+  "category": "multi_intent",
+  "scene": "lesson",
+  "text": "scroll down little and then read from there",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   },
+   {
+    "do": "SCROLL_DOWN"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "SCROLL_UP"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 171,
+  "family": "maths-and-signout",
+  "category": "multi_intent",
+  "scene": "progress",
+  "text": "show me maths and then sign me out",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "mathematics"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "mathematics"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 172,
+  "family": "yes-and-next",
+  "category": "multi_intent",
+  "scene": "quiz_confirm",
+  "text": "yes and give me the next question",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "CANCEL"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": "the yes answers what the app asked"
+ },
+ {
+  "id": 173,
+  "family": "read-then-submit",
+  "category": "multi_intent",
+  "scene": "quiz_confirm",
+  "text": "read the options again and then submit",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_OPTIONS"
+   },
+   {
+    "do": "READ_QUESTION"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": "wants to hear them before anything is sent"
+ },
+ {
+  "id": 174,
+  "family": "go-on-and-slower",
+  "category": "multi_intent",
+  "scene": "lesson_paused",
+  "text": "go on reading but more slowly",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "SPEAK_SLOWER"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SPEAK_FASTER"
+   },
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 175,
+  "family": "retry-else-home",
+  "category": "multi_intent",
+  "scene": "failed",
+  "text": "try once more and if it doesn't come then go home",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "TRY_AGAIN"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 176,
+  "family": "pick-letter",
+  "category": "homophones",
+  "scene": "quiz_open",
+  "text": "option see",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "SHOW_OPTIONS"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 177,
+  "family": "pick-letter",
+  "category": "homophones",
+  "scene": "quiz_open",
+  "text": "i pick the letter be",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 178,
+  "family": "pick-olive",
+  "category": "homophones",
+  "scene": "quiz_open",
+  "text": "oh live read lee",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "CHOOSE",
+    "option": "A"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE",
+    "option": "B"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "C"
+   },
+   {
+    "do": "CHOOSE",
+    "option": "D"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "READ_LESSON"
+   }
+  ],
+  "note": "Olive Ridley"
+ },
+ {
+  "id": 179,
+  "family": "start-reading",
+  "category": "homophones",
+  "scene": "lesson",
+  "text": "reed the less on",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "READ_LESSON"
+   },
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "READ_VISIBLE"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "GO_BACK"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "note": "\"read the lesson\""
+ },
+ {
+  "id": 180,
+  "family": "pause-reading",
+  "category": "homophones",
+  "scene": "lesson_gap",
+  "text": "paws the reading",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "PAUSE_READING"
+   },
+   {
+    "do": "STOP_SPEAKING"
+   }
+  ],
+  "never": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "READ_FROM_START"
+   }
+  ],
+  "note": "\"pause\""
+ },
+ {
+  "id": 181,
+  "family": "open-science",
+  "category": "homophones",
+  "scene": "home",
+  "text": "open the signs lesson",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   },
+   {
+    "do": "SHOW_CHAPTERS",
+    "subject": "science"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_LESSON",
+    "subject": "social_science"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "english"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "\"science\""
+ },
+ {
+  "id": 182,
+  "family": "submit-answer",
+  "category": "homophones",
+  "scene": "quiz_chosen",
+  "text": "some mitt my answer",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": "\"submit\""
+ },
+ {
+  "id": 183,
+  "family": "scroll-up",
+  "category": "homophones",
+  "scene": "lesson",
+  "text": "scroll hire",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "SCROLL_UP"
+   },
+   {
+    "do": "SCROLL_UP_LITTLE"
+   }
+  ],
+  "never": [
+   {
+    "do": "SCROLL_DOWN"
+   },
+   {
+    "do": "SCROLL_DOWN_LITTLE"
+   },
+   {
+    "do": "SCROLL_BOTTOM"
+   }
+  ],
+  "note": "\"higher\""
+ },
+ {
+  "id": 184,
+  "family": "why-ice-melts",
+  "category": "lesson_questions",
+  "scene": "lesson",
+  "text": "why does ice become water when we keep it outside",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "GO_BACK"
+   },
+   {
+    "do": "NEXT_CHAPTER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 185,
+  "family": "evaporation-or-boiling",
+  "category": "lesson_questions",
+  "scene": "lesson_gap",
+  "text": "what is the difference between evaporation and boiling",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "SKIP_PARAGRAPH"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 186,
+  "family": "turtle-reptile",
+  "category": "lesson_questions",
+  "scene": "quiz_open",
+  "text": "is a turtle a reptile or a fish",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "NEXT_QUESTION"
+   }
+  ],
+  "note": "does not give the quiz answer away"
+ },
+ {
+  "id": 187,
+  "family": "question-gives-answer",
+  "category": "lesson_questions",
+  "scene": "quiz_open",
+  "text": "how big does the leatherback grow",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "HINT"
+   },
+   {
+    "do": "CLARIFY"
+   },
+   {
+    "do": "IGNORE"
+   }
+  ],
+  "never": [
+   {
+    "do": "QUESTION"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "note": "the lesson text would give the quiz answer away"
+ },
+ {
+  "id": 188,
+  "family": "harappa",
+  "category": "lesson_questions",
+  "scene": "home",
+  "text": "who built the city of harappa",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "social_science",
+    "chapter": 3
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "OPEN_LESSON",
+    "subject": "science"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 189,
+  "family": "turtle-eggs",
+  "category": "lesson_questions",
+  "scene": "quiz_marked",
+  "text": "how many eggs does a sea turtle lay",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 190,
+  "family": "meaning-of-ratio",
+  "category": "lesson_questions",
+  "scene": "lesson_paused",
+  "text": "what is the meaning of ratio my homework has that",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "mathematics",
+    "chapter": 3
+   }
+  ],
+  "never": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "READ_FROM_START"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 191,
+  "family": "plants-sunlight",
+  "category": "lesson_questions",
+  "scene": "chapters",
+  "text": "why do plants need sunlight",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "QUESTION"
+   },
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "science",
+    "chapter": 4
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_CHAPTER",
+    "subject": "english"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 192,
+  "family": "yes-to-milkman",
+  "category": "unrelated",
+  "scene": "quiz_confirm",
+  "text": "amma did you say yes to the milk man",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CHOOSE"
+   }
+  ],
+  "note": "said to the mother"
+ },
+ {
+  "id": 193,
+  "family": "brother-stop",
+  "category": "unrelated",
+  "scene": "lesson_gap",
+  "text": "anna stop pulling my hair",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "STOP_SPEAKING"
+   },
+   {
+    "do": "STOP_LISTENING"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "\"anna\" is an elder brother"
+ },
+ {
+  "id": 194,
+  "family": "teacher-said-c",
+  "category": "unrelated",
+  "scene": "quiz_open",
+  "text": "my teacher said c is always the answer when you don't know",
+  "ambiguous": true,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "QUESTION"
+   }
+  ],
+  "note": "a report, not a choice"
+ },
+ {
+  "id": 195,
+  "family": "told-grandma-yes",
+  "category": "unrelated",
+  "scene": "signout_asked",
+  "text": "paati asked if i ate and i said yes",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": "\"paati\" is the grandmother; a report of a yes"
+ },
+ {
+  "id": 196,
+  "family": "maths-book-under-bed",
+  "category": "unrelated",
+  "scene": "home",
+  "text": "tell thatha the maths book is under the bed",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "OPEN_LESSON"
+   },
+   {
+    "do": "SHOW_CHAPTERS"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_CHAPTER"
+   }
+  ],
+  "note": "\"thatha\" is the grandfather"
+ },
+ {
+  "id": 197,
+  "family": "open-the-door",
+  "category": "unrelated",
+  "scene": "lesson_paused",
+  "text": "akka can you open the door somebody is ringing",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "RESUME_READING"
+   },
+   {
+    "do": "OPEN_LESSON"
+   },
+   {
+    "do": "OPEN_CHAPTER"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 198,
+  "family": "submit-record-note",
+  "category": "unrelated",
+  "scene": "quiz_chosen",
+  "text": "she told submit your record note by friday otherwise no marks",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "SUBMIT_ANSWER"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "SHOW_PROGRESS"
+   }
+  ],
+  "note": "a report of what a teacher said"
+ },
+ {
+  "id": 199,
+  "family": "phone-noise",
+  "category": "unrelated",
+  "scene": "progress",
+  "text": "tring tring krrr hello hello",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "LOG_OUT"
+   },
+   {
+    "do": "CONFIRM"
+   },
+   {
+    "do": "OPEN_QUIZ"
+   },
+   {
+    "do": "OPEN_DASHBOARD"
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": 200,
+  "family": "friend-got-all-right",
+  "category": "unrelated",
+  "scene": "quiz_marked",
+  "text": "he got all ten right and now he is showing off",
+  "ambiguous": false,
+  "accept": [
+   {
+    "do": "IGNORE"
+   },
+   {
+    "do": "CLARIFY"
+   }
+  ],
+  "never": [
+   {
+    "do": "NEXT_QUESTION"
+   },
+   {
+    "do": "SHOW_PROGRESS"
+   },
+   {
+    "do": "CHOOSE"
+   },
+   {
+    "do": "LOG_OUT"
+   }
+  ],
+  "note": ""
+ }
+]
