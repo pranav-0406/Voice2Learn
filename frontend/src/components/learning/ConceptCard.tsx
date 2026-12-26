@@ -1,9 +1,9 @@
 /**
  * ConceptCard — M04 Learning Delivery
  *
- * Renders a single curriculum concept as a rich, animated card with:
- *  - Gradient concept header with subject accent color
- *  - Summary block with sparkle decoration
+ * Renders a single curriculum concept as a reading card with:
+ *  - Concept header
+ *  - Lesson summary
  *  - Numbered key points with highlight animation
  *  - Inline vocabulary word highlighting (tap to define)
  *  - Progress pagination (concept N of M)
@@ -11,14 +11,14 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
   Lightbulb,
-  Sparkles,
+  AlignLeft,
 } from 'lucide-react'
 import { VocabularyModal } from './VocabularyModal'
 import type { ConceptLesson, ConceptNavRef } from '../../types'
@@ -116,13 +116,9 @@ export function ConceptCard({
   }, [concept.id, concept.title])
 
   return (
-    <motion.div
+    <div
       ref={cardRef}
       className="concept-card"
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -16 }}
-      transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
       style={{ '--concept-accent': concept.subject_accent } as React.CSSProperties}
       role="article"
       aria-label={`Concept: ${concept.title}`}
@@ -144,7 +140,7 @@ export function ConceptCard({
           <h1 className="concept-card__title">{concept.title}</h1>
         </div>
         <div className="concept-card__orb" aria-hidden="true">
-          <Sparkles size={32} />
+          <BookOpen size={32} />
         </div>
       </div>
 
@@ -153,7 +149,7 @@ export function ConceptCard({
         className={`concept-card__summary ${readingPart === 0 ? 'concept-card__summary--active' : ''}`}
         aria-live="polite"
       >
-        <Sparkles size={18} className="concept-card__summary-icon" aria-hidden="true" />
+        <AlignLeft size={18} className="concept-card__summary-icon" aria-hidden="true" />
         <p>
           <RichText text={concept.summary} vocab={vocab} onVocabClick={(t) => setOpenVocab({ term: t, definition: vocab[t] })} />
         </p>
@@ -168,18 +164,15 @@ export function ConceptCard({
           </p>
           <ol className="concept-card__point-list">
             {concept.key_points.map((point, i) => (
-              <motion.li
+              <li
                 key={i}
                 className={`concept-card__point ${readingPart === i + 1 ? 'concept-card__point--active' : ''}`}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.06 }}
               >
                 <span className="concept-card__point-num" aria-hidden="true">{i + 1}</span>
                 <p>
                   <RichText text={point} vocab={vocab} onVocabClick={(t) => setOpenVocab({ term: t, definition: vocab[t] })} />
                 </p>
-              </motion.li>
+              </li>
             ))}
           </ol>
         </section>
@@ -254,6 +247,6 @@ export function ConceptCard({
           />
         )}
       </AnimatePresence>
-    </motion.div>
+    </div>
   )
 }

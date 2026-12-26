@@ -163,13 +163,7 @@ export function AuthModal({ onSuccess, initialMode = 'login', returningNickname 
       </div>
 
       <header className="auth-header">
-        <p className="eyebrow">
-          {mode === 'login' ? 'WELCOME BACK' : 'START LEARNING'}
-        </p>
         <h2>{mode === 'login' ? 'Sign in to Voice2Learn' : 'Create your student profile'}</h2>
-        <p className="muted">
-          Class 6 · Tamil Nadu State Board (English-medium)
-        </p>
       </header>
 
       {returningNickname && !error && (

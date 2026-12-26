@@ -9,7 +9,7 @@ import {
   Flame,
   Globe,
   Mic,
-  Sparkles,
+  BookOpenText,
   Star,
   Target,
 } from 'lucide-react'
@@ -181,7 +181,7 @@ export function Dashboard({ learner }: { learner: Learner }) {
           </Button>
         </div>
         <div className="hero-orb" aria-hidden="true">
-          <Sparkles size={42} />
+          <BookOpenText size={42} />
         </div>
       </section>
 
@@ -190,7 +190,7 @@ export function Dashboard({ learner }: { learner: Learner }) {
           <div className="section-title">
             <div>
               <p className="eyebrow">QUICK START</p>
-              <h2>Learn your way</h2>
+              <h2>Practice and questions</h2>
             </div>
           </div>
           <button
@@ -204,7 +204,7 @@ export function Dashboard({ learner }: { learner: Learner }) {
             </span>
             <span>
               <b>Ask with voice</b>
-              <small>Speak or type any question in English</small>
+              <small>Ask a question about your lesson</small>
             </span>
             <ChevronRight aria-hidden="true" />
           </button>
