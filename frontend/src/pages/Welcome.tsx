@@ -8,7 +8,7 @@ export function Welcome({
   onReady,
   returningNickname,
 }: {
-  onReady: (learner: Learner) => void
+  onReady: (learner: Learner, withVoice: boolean) => void
   returningNickname?: string
 }) {
   return (

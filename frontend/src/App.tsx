@@ -13,7 +13,6 @@ import { QuizView } from './pages/QuizView'
 import { ProgressView } from './pages/ProgressView'
 import { getProgress, logoutStudent, SESSION_ENDED_EVENT } from './api'
 import type { Learner } from './types'
-import { VoiceProvider } from './voice'
 
 // ─── Storage helpers ─────────────────────────────────────────────────────────
 
@@ -44,11 +43,13 @@ function AuthenticatedShell({
   onLogout,
   highContrast,
   onToggleHighContrast,
+  startVoice,
 }: {
   learner: Learner
   onLogout: () => void
   highContrast: boolean
   onToggleHighContrast: () => void
+  startVoice: boolean
 }) {
   return (
     <div className={`app-shell ${highContrast ? 'high-contrast' : ''}`}>
@@ -74,7 +75,7 @@ function AuthenticatedShell({
       </main>
 
       {/* Persistent voice control bar — always accessible from all screens */}
-      <VoiceStatusBar onSignOut={onLogout} />
+      <VoiceStatusBar onSignOut={onLogout} startNow={startVoice} />
 
       {/* Mobile bottom nav */}
       <MobileNav onLogout={onLogout} />
@@ -90,6 +91,9 @@ function Shell() {
   const [highContrast, setHighContrast] = useState(loadHighContrast)
   // Set when a session ends by itself, so the learner can carry on after signing in.
   const [returning, setReturning] = useState<Learner | null>(null)
+  // Only the sign-in button can set this. A session that is still open from yesterday, perhaps
+  // on a shared computer, never starts the microphone.
+  const [startVoice, setStartVoice] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -98,6 +102,7 @@ function Shell() {
       // Several requests can fail together. Only the first still finds the learner.
       const ended = loadLearner()
       if (ended) setReturning(ended)
+      setStartVoice(false)
       removeLearner()
       setLearner(null)
     }
@@ -128,8 +133,26 @@ function Shell() {
       .finally(() => setStorageChecked(true))
   }, [])
 
-  function handleLearnerReady(l: Learner) {
+  // Another tab has signed out, or somebody else has signed in there. All tabs share one session,
+  // so this one must not go on listening for the learner who has left.
+  useEffect(() => {
+    if (!learner) return
+    const handleOtherTab = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== 'v2l-learner') return
+      const stored = loadLearner()
+      if (stored?.id === learner.id) return
+      window.dispatchEvent(new Event('voice-stop'))
+      setStartVoice(false)
+      setLearner(stored)
+      navigate(stored ? '/dashboard' : '/', { replace: true })
+    }
+    window.addEventListener('storage', handleOtherTab)
+    return () => window.removeEventListener('storage', handleOtherTab)
+  }, [learner, navigate])
+
+  function handleLearnerReady(l: Learner, withVoice: boolean) {
     saveLearner(l)
+    setStartVoice(withVoice)
     setLearner(l)
     // The same learner continues on the page they were on.
     if (returning?.id !== l.id) navigate('/dashboard', { replace: true })
@@ -140,6 +163,7 @@ function Shell() {
     window.dispatchEvent(new Event('voice-stop'))
     logoutStudent()
     removeLearner()
+    setStartVoice(false)
     setLearner(null)
     setReturning(null)
     navigate('/', { replace: true })
@@ -167,10 +191,12 @@ function Shell() {
 
   return (
     <AuthenticatedShell
+      key={learner.id}
       learner={learner}
       onLogout={handleLogout}
       highContrast={highContrast}
       onToggleHighContrast={toggleHighContrast}
+      startVoice={startVoice}
     />
   )
 }
@@ -180,11 +206,9 @@ function Shell() {
 export default function App() {
   return (
     <BrowserRouter>
-      <VoiceProvider>
-        <MotionConfig reducedMotion="user">
-          <Shell />
-        </MotionConfig>
-      </VoiceProvider>
+      <MotionConfig reducedMotion="user">
+        <Shell />
+      </MotionConfig>
     </BrowserRouter>
   )
 }

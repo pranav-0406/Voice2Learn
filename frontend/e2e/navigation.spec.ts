@@ -155,8 +155,10 @@ test('a slow lesson does not replace or overwrite the one opened after it', asyn
   page.on('request', request => {
     if (request.url().endsWith('/progress/position')) saved.push(request.postDataJSON().concept_id)
   })
+  let release = () => {}
+  const held = new Promise<void>(resolve => (release = resolve))
   await page.route('**/concepts/sci-ch01-c01/lesson', async route => {
-    await new Promise(resolve => setTimeout(resolve, 2500))
+    await held
     await route.continue().catch(() => undefined)
   })
   await page.locator('#subject-item-science').click()
@@ -164,6 +166,7 @@ test('a slow lesson does not replace or overwrite the one opened after it', asyn
   const slow = page.waitForResponse('**/concepts/sci-ch01-c01/lesson')
   await learner.say('maths chapter 2')
   await expect(page).toHaveURL(/math-ch02-c01$/)
+  release()
   await slow
   await page.waitForTimeout(400)
   await expect(page.locator('.concept-viewer__topbar-meta')).toContainText('Mathematics')

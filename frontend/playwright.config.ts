@@ -35,7 +35,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `"${python}" -m uvicorn app.main:app --host 127.0.0.1 --port ${API_PORT}`,
+      command: `"${python}" -m uvicorn tests.e2e_app:app --host 127.0.0.1 --port ${API_PORT}`,
       cwd: backendDir,
       url: `${API_URL}/api/health`,
       reuseExistingServer: false,
@@ -44,12 +44,13 @@ export default defineConfig({
         PYTHONUTF8: '1',
         VOICE2LEARN_DATABASE_PATH: databasePath,
         VOICE2LEARN_CORS_ORIGINS: WEB_URL,
-        // Local only: blank values take precedence over backend/.env.
-        VOICE2LEARN_STT_PROVIDER: 'local',
-        GROQ_API_KEY: '',
-        VOICE2LEARN_GROQ_API_KEY: '',
-        VOICE2LEARN_OLLAMA_MODEL: '',
-        HF_HUB_OFFLINE: '1',
+        // These take precedence over backend/.env. They look like an old cloud setup, with keys
+        // that are not real, and none of it may be used while cloud services are not allowed.
+        VOICE2LEARN_CLOUD_AI: 'false',
+        VOICE2LEARN_STT_PROVIDER: 'groq',
+        GROQ_API_KEY: 'fake-key-for-tests',
+        VOICE2LEARN_GROQ_API_KEY: 'fake-key-for-tests',
+        VOICE2LEARN_OLLAMA_MODEL: 'gpt-oss:120b-cloud',
       },
     },
     {

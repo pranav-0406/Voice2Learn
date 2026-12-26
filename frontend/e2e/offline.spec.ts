@@ -60,7 +60,7 @@ const CLOUD_NATURAL = { name: 'Microsoft Neerja Online (Natural)', lang: 'en-IN'
 
 for (const [title, voices, expected] of [
   ['a voice on this computer is used even when cloud voices rank higher', [CLOUD, CLOUD_NATURAL, LOCAL], LOCAL.name],
-  ['a cloud voice is the last resort, so the app is not silent', [CLOUD], CLOUD.name],
+  ['a cloud voice is never used, even when there is no other', [CLOUD, CLOUD_NATURAL], undefined],
 ] as const) {
   test(title, async ({ page }) => {
     await page.addInitScript(list => {
@@ -82,9 +82,9 @@ for (const [title, voices, expected] of [
     await page.goto('/')
     const used = await page.evaluate(async () => {
       const { speakText } = await import(/* @vite-ignore */ `${location.origin}/src/speech.ts`)
-      speakText('I heard: option B.')
-      return (window as unknown as { __voices: string[] }).__voices
+      const spoken = speakText('I heard: option B.')
+      return { spoken, voices: (window as unknown as { __voices: string[] }).__voices }
     })
-    expect(used).toEqual([expected])
+    expect(used).toEqual({ spoken: Boolean(expected), voices: expected ? [expected] : [] })
   })
 }

@@ -32,7 +32,7 @@ export const optionLetter = (index: number) => String.fromCharCode(65 + index)
 
 // Spellings a recogniser produces for a letter. Trusted only right after "option".
 const LETTER_SOUNDS: Record<string, string> = {
-  ay: 'a', be: 'b', bee: 'b', see: 'c', sea: 'c', dee: 'd',
+  ay: 'a', hay: 'a', be: 'b', bee: 'b', see: 'c', sea: 'c', dee: 'd',
 }
 
 const FILLERS = /\b(?:um+|uh+|er+|erm|hmm+|ah)\b/g

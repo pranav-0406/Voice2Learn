@@ -53,7 +53,7 @@ test('the browser console never shows what a learner said, answered or is called
     expect(all.toLowerCase()).not.toContain(secret.toLowerCase())
   }
   // Timings are still there for a developer.
-  expect(all).toContain('[voice] recording-start')
+  expect(all).toContain('[voice] turn-finished')
 })
 
 test('signing out leaves nothing about the learner except pause lengths under a random id', async ({ page }) => {

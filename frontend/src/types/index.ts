@@ -71,11 +71,19 @@ export interface Progress {
 
 export interface VoiceContext {
   active_quiz?: boolean
+  /** A question is on screen and its answer is not submitted. A lesson must not give it away. */
+  question_open?: boolean
+  /** What the app has just asked, so that "yes" and "no" have a meaning. */
+  asked?: 'submit' | 'sign_out' | null
+  /** Whether a lesson is being read aloud. */
+  reading?: 'idle' | 'speaking' | 'listening' | 'paused'
+  /** Something on the page did not load, and "try again" would load it. */
+  failed?: boolean
   screen?: string
   lesson_topic?: string | null
   question?: string | null
   recent_turns?: string[]
-  /** The choices on screen. Used in the browser to tell whether an answer is finished. */
+  /** The choices on screen. They tell whether an answer is finished, and which one is meant. */
   choices?: string[]
   /** Changes with every question, selection and step, so a late transcript can be recognised. */
   revision?: string
@@ -95,8 +103,10 @@ export interface Interpretation {
   confidence: number
   command: string | null
   answer: string | null
-  /** The words the command came from, without what the learner took back. */
+  /** What was asked for: the words of the command, or a plain wording of a longer request. */
   request?: string | null
+  /** The quiz option that a longer sentence settles on. The quiz decides whether to choose it. */
+  option?: string | null
   category?: 'application' | 'learning' | 'follow_up' | 'clarification' | 'unsupported' | null
   response?: string | null
   clarification?: string | null

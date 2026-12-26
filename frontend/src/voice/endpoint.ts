@@ -8,47 +8,37 @@ import { matchQuizChoice, normalise, yesOrNo } from './quizAnswer'
  * far is transcribed while the microphone stays open (a "preview"):
  *  - the words make sense on their own: accept them
  *  - the words stop part-way, like "option" or "the answer is": wait longer
- *  - the learner speaks again: drop the preview and keep recording
+ *  - the learner speaks again: drop the preview and keep listening
  * Transcribing takes seconds on a laptop CPU, so most of this waiting is time the
  * learner was already spending.
+ *
+ * Silence is evidence and not proof. A learner who pauses for longer than these limits is
+ * still cut off, and what they say next becomes a new request.
  */
 export type Completeness = 'complete' | 'unknown' | 'incomplete'
 
-const COMPLETE_COMMANDS = new Set([
-  'submit', 'submit answer', 'submit my answer', 'next', 'next question', 'hint', 'give me a hint',
-  'repeat', 'repeat that', 'read question', 'read the question', 'read lesson', 'help', 'cancel', 'stop',
-  'stop speaking', 'stop listening', 'go back', 'open quiz', 'open dashboard', 'open lesson',
-  'show progress', 'show my progress', 'open progress', 'next section', 'next concept', 'previous concept',
-])
-
-// Nobody ends a command or an answer with one of these words.
-const UNFINISHED_WORDS = new Set([
-  'option', 'letter', 'the', 'an', 'second', 'first', 'third', 'fourth', 'last', 'would', 'will', "i'm", 'but', 'is', "it's", 'its', "that's", 'my', 'and', 'or', 'to', 'of', 'in', 'for',
-  'with', 'not', 'open', 'select', 'choose', 'pick', 'show', 'read', 'go', 'change', 'answer is', 'think',
-  'sorry', 'mean', 'actually', 'wait', 'um', 'uh', 'er', 'erm', 'hmm', 'please', "i'd", "i'll",
-])
-
-/** True when the words stop part-way through, such as "option" or "the answer is". */
-export function isUnfinished(spoken: string): boolean {
-  const text = normalise(spoken)
-  if (!text || /^o+p?$/.test(text)) return true
-  if (/(?:\.{2,}|…|[-–—,])\s*$/.test(spoken)) return true
-  return UNFINISHED_WORDS.has(text.split(' ').pop() ?? '')
-}
-
-export function completeness(spoken: string, choices: string[] = []): Completeness {
-  const text = normalise(spoken)
-  // "option B, um": something is still coming.
-  if (/(?:^| )(?:um+|uh+|er+|erm|hmm+)$/.test(text)) return 'incomplete'
-  if (COMPLETE_COMMANDS.has(text) || yesOrNo(spoken) !== null) return 'complete'
+/**
+ * Whether the words heard so far are finished.
+ *
+ * `state` comes from the server with the transcript. It is made from the same phrases that run
+ * the commands, so it knows every one of them. The browser adds only what the server is not
+ * told: the options on screen.
+ */
+export function completeness(spoken: string, state: Completeness, choices: string[] = []): Completeness {
+  // "Option B, um" and "option B, sorry" have a choice in them, and more to come.
+  if (state === 'incomplete' && /[,…–—-]\s*$|\.{2,}\s*$|\b(?:u+m+|u+h+|e+r+m*|h+m+|sorry|wait|actually|mean|meant)\W*$/i.test(spoken)) {
+    return 'incomplete'
+  }
+  if (yesOrNo(spoken) !== null) return 'complete'
   const options = choices.map(normalise)
+  const text = normalise(spoken)
   const index = matchQuizChoice(spoken, choices)
   if (index !== null) {
     // "Solid" may be the start of "Solid and liquid".
     return options.some(option => option.startsWith(`${options[index]} `)) ? 'unknown' : 'complete'
   }
-  if (isUnfinished(spoken) || options.some(option => option.startsWith(`${text} `))) return 'incomplete'
-  return 'unknown'
+  if (text && options.some(option => option.startsWith(`${text} `))) return 'incomplete'
+  return state
 }
 
 /** Silence, in milliseconds, before each decision. */
@@ -60,6 +50,12 @@ export interface Timing {
 }
 
 const PREVIEW_MS = 950
+/**
+ * Words that may or may not be finished, such as "open science", which can go on with "chapter
+ * two". With local Whisper this wait costs nothing, because the transcript arrives later than this.
+ * The measurements behind it are in docs/SPRINT_3E.md.
+ */
+const UNKNOWN_MS = 2400
 const LONGEST_PACE_MS = 3000
 const EXTRA_TIME_PACE_MS = 2500
 
@@ -67,7 +63,7 @@ export function timingFor(paceMs = 0): Timing {
   return {
     preview: PREVIEW_MS,
     complete: Math.max(PREVIEW_MS, paceMs),
-    unknown: Math.max(1600, paceMs + 400),
+    unknown: Math.max(UNKNOWN_MS, paceMs + 400),
     incomplete: Math.min(8000, Math.max(4000, paceMs * 2)),
   }
 }
@@ -139,35 +135,44 @@ export function learnPace(
   return { ...profile, longestPauses: [...profile.longestPauses, Math.max(0, ...sentence.pauses)] }
 }
 
-const SPEECH_CONFIRMATION_MS = 180
+/** Sound for this long is speech, or at least worth checking. A knock on the table is shorter. */
+const ONSET_MS = 140
 const RESUME_MS = 100
 const PAUSE_WORTH_LEARNING_MS = 300
-const MIN_UTTERANCE_MS = 700
-/** Without a silence, for example next to a fan, preview at this interval anyway. */
-const CONTINUOUS_SPEECH_MS = 6500
-const NO_SPEECH_MS = 6500
-const LONGEST_UTTERANCE_MS = 15_000
+/** Next to other voices there may never be a silence. The turn then ends here, and nothing is done. */
+export const LONGEST_TURN_MS = 20_000
 
-export type EndpointAction = 'preview' | 'resume' | 'commit' | 'restart' | null
+/**
+ * Where a turn is. A turn moves from left to right, and may go back from "pausing" to
+ * "speaking" any number of times. "Finished" is final: the next words belong to a new turn.
+ */
+export type TurnPhase = 'waiting' | 'starting' | 'speaking' | 'pausing' | 'finished'
 
-/** The timing rules, without a microphone or a clock, so they can be tested exactly. */
+export type EndpointAction = 'preview' | 'resume' | 'commit' | null
+
+/**
+ * The timing rules, without a microphone or a clock, so they can be tested exactly.
+ *
+ * `now` is the time in the sound itself. A slow transcription is never mistaken for a pause.
+ */
 export class Endpointer {
-  /** Pauses the learner made inside this utterance. */
+  /** Pauses the learner made inside this turn. */
   readonly pauses: number[] = []
-  /** False when a time limit or steady sound ended the utterance. */
+  /** False when the time limit ended the turn. */
   endedInSilence = false
-  private readonly startedAt: number
+  /** True when the learner was still speaking at the time limit. The words stop part-way. */
+  cutShort = false
+  /** When the first sound of this turn began. */
+  startedAt: number | null = null
   private lastStepAt: number
   private heardSpeech = false
-  private loudSince: number | null = null
   private loudMs = 0
-  private speakingSince = 0
   private silentSince: number | null = null
-  private preview: 'none' | 'running' | 'continuous' = 'none'
+  private preview: 'none' | 'running' | 'last' = 'none'
   private verdict: Completeness | null = null
+  private finished = false
 
   constructor(now: number, public timing: Timing) {
-    this.startedAt = now
     this.lastStepAt = now
   }
 
@@ -176,21 +181,28 @@ export class Endpointer {
     return this.heardSpeech
   }
 
+  get phase(): TurnPhase {
+    if (this.finished) return 'finished'
+    if (!this.heardSpeech) return this.loudMs > 0 ? 'starting' : 'waiting'
+    return this.silentSince === null ? 'speaking' : 'pausing'
+  }
+
   step(now: number, loud: boolean): EndpointAction {
+    if (this.finished) return null
     const passed = Math.min(100, now - this.lastStepAt)
     this.lastStepAt = now
     // Rises with sound and falls with silence, so one click does not count as speech.
     this.loudMs = Math.min(150, Math.max(0, this.loudMs + (loud ? passed : -passed)))
-    const elapsed = now - this.startedAt
 
     if (!this.heardSpeech) {
-      this.loudSince = loud ? this.loudSince ?? now : null
-      if (this.loudSince !== null && now - this.loudSince >= SPEECH_CONFIRMATION_MS) {
-        this.heardSpeech = true
-        this.speakingSince = this.loudSince
-      }
-      return !this.heardSpeech && elapsed >= NO_SPEECH_MS ? 'restart' : null
+      if (this.loudMs === 0) this.startedAt = null
+      else this.startedAt ??= now
+      if (this.loudMs >= ONSET_MS) this.heardSpeech = true
+      return null
     }
+
+    // The last check is running. Nothing said after it can be added to this turn.
+    if (this.preview === 'last') return null
 
     if (!loud) {
       this.silentSince ??= now
@@ -198,7 +210,6 @@ export class Endpointer {
       const pause = now - this.silentSince - this.loudMs
       if (pause >= PAUSE_WORTH_LEARNING_MS) this.pauses.push(Math.round(pause))
       this.silentSince = null
-      this.speakingSince = now
       if (this.preview === 'running' || this.verdict) {
         this.preview = 'none'
         this.verdict = null
@@ -207,38 +218,37 @@ export class Endpointer {
     }
 
     const silence = this.silentSince === null ? 0 : now - this.silentSince
-    const outOfTime = elapsed >= LONGEST_UTTERANCE_MS
     // A sound has just begun. It becomes "resume" after RESUME_MS, or fades if it was
     // a click. Deciding now could act on a transcript that misses the new words.
     const soundJustBegan = this.silentSince !== null && this.loudMs > 0
     if (this.verdict) {
-      if (outOfTime) return 'commit'
       if (soundJustBegan || silence < this.timing[this.verdict]) return null
       this.endedInSilence = true
-      return 'commit'
+      return this.finish()
     }
-    if (this.preview !== 'none') return null
-    if (outOfTime || (!soundJustBegan && silence >= this.timing.preview && elapsed >= MIN_UTTERANCE_MS)) {
-      this.preview = 'running'
+    if (this.silentSince === null && now - (this.startedAt ?? now) >= LONGEST_TURN_MS) {
+      this.preview = 'last'
+      this.cutShort = true
       return 'preview'
     }
-    if (this.silentSince === null && now - this.speakingSince >= CONTINUOUS_SPEECH_MS) {
-      this.preview = 'continuous'
-      return 'preview'
-    }
-    return null
+    if (this.preview !== 'none' || soundJustBegan || silence < this.timing.preview) return null
+    this.preview = 'running'
+    return 'preview'
   }
 
-  /** Reports what a preview said. Returns true when the utterance should end now. */
+  /** Reports what a preview said. Returns true when the turn should end now. */
   finishPreview(verdict: Completeness): boolean {
-    const wasContinuous = this.preview === 'continuous'
-    this.preview = 'none'
-    if (!wasContinuous) {
-      this.verdict = verdict
-      return false
+    if (this.preview === 'last') {
+      this.finish()
+      return true
     }
-    // Sound never stopped, so this transcript may be missing the latest words.
-    this.speakingSince = this.lastStepAt
-    return verdict === 'complete' && this.silentSince === null
+    if (this.preview === 'running') this.verdict = verdict
+    this.preview = 'none'
+    return false
+  }
+
+  private finish(): 'commit' {
+    this.finished = true
+    return 'commit'
   }
 }

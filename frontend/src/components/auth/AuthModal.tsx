@@ -1,10 +1,76 @@
-import { useState } from 'react'
-import { Check, Delete, Eye, EyeOff, KeyRound, Lock, LogIn, Sparkles, User, UserPlus } from 'lucide-react'
-import { loginStudent, registerStudent } from '../../api'
+import { useEffect, useState } from 'react'
+import { Check, Delete, Eye, EyeOff, KeyRound, Lock, LogIn, Mic, Sparkles, User, UserPlus } from 'lucide-react'
+import { getHealth, loginStudent, registerStudent, remoteHost, type Health } from '../../api'
+import { hasOnlyOnlineVoices } from '../../speech'
+import { canRecord } from '../../voice/microphone'
 import type { GradeBand, StudentProfile } from '../../types'
 
+/** While the server does not answer, it is asked again after this long. */
+const ASK_AGAIN_MS = 3000
+
+/**
+ * Says what starting voice means, before the learner chooses it. Nothing here opens the
+ * microphone: that happens only after the PIN was right.
+ */
+function voiceChoice(health: Health | null | 'unreachable'): { ready: boolean; text: string } {
+  if (!canRecord()) {
+    return {
+      ready: false,
+      text: window.isSecureContext
+        ? 'This browser cannot use a microphone, so voice is not available.'
+        : 'Voice needs an address that starts with https, so it is not available here.',
+    }
+  }
+  if (health === 'unreachable') {
+    return { ready: false, text: 'I cannot reach Voice2Learn. Check that it is running. I will keep trying.' }
+  }
+  if (!health) return { ready: false, text: 'Checking whether voice is ready.' }
+  const host = remoteHost()
+  if (health.speech.state === 'unavailable') {
+    return { ready: false, text: `Voice is not set up on ${host ?? 'this computer'}. Everything else works without it.` }
+  }
+  const where =
+    health.speech.provider !== 'local'
+      ? `Your voice is sent over the internet to ${health.speech.provider}, a company that turns speech into words.`
+      : host
+        ? `Your voice is sent to ${host}, which turns it into words. It keeps no recording.`
+        : 'This computer turns your voice into words. No recording is kept or sent anywhere.'
+  const silent = hasOnlyOnlineVoices()
+    ? ' This computer has no English voice of its own, so I will write my answers and not say them.'
+    : ''
+  return {
+    ready: true,
+    text: `With voice, the microphone listens until you say “stop listening” or sign out. ${where} Your browser may ask you to allow the microphone.${silent}`,
+  }
+}
+
+function useHealth() {
+  const [health, setHealth] = useState<Health | null | 'unreachable'>(null)
+  useEffect(() => {
+    let timer = 0
+    let closed = false
+    const ask = () =>
+      getHealth().then(
+        found => {
+          if (!closed) setHealth(found)
+        },
+        () => {
+          if (closed) return
+          setHealth('unreachable')
+          timer = window.setTimeout(ask, ASK_AGAIN_MS)
+        }
+      )
+    void ask()
+    return () => {
+      closed = true
+      window.clearTimeout(timer)
+    }
+  }, [])
+  return health
+}
+
 interface AuthModalProps {
-  onSuccess: (student: StudentProfile) => void
+  onSuccess: (student: StudentProfile, withVoice: boolean) => void
   initialMode?: 'login' | 'register'
   /** Set when a session ended and this learner has to enter the PIN again. */
   returningNickname?: string
@@ -18,6 +84,7 @@ export function AuthModal({ onSuccess, initialMode = 'login', returningNickname 
   const [gradeBand, setGradeBand] = useState<GradeBand>('6-7')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const voice = voiceChoice(useHealth())
 
   const handleKeypadPress = (digit: string) => {
     if (pin.length < 6) {
@@ -31,9 +98,11 @@ export function AuthModal({ onSuccess, initialMode = 'login', returningNickname 
     setError(null)
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError(null)
+    // Enter and the keypad sign in without voice. Only its own button asks for the microphone.
+    const withVoice = (e.nativeEvent as SubmitEvent).submitter?.id === 'btn-auth-voice'
 
     if (!nickname.trim()) {
       setError('Please enter your nickname')
@@ -48,10 +117,10 @@ export function AuthModal({ onSuccess, initialMode = 'login', returningNickname 
     try {
       if (mode === 'register') {
         const res = await registerStudent(nickname.trim(), pin, gradeBand)
-        onSuccess(res.student)
+        onSuccess(res.student, withVoice)
       } else {
         const res = await loginStudent(nickname.trim(), pin)
-        onSuccess(res.student)
+        onSuccess(res.student, withVoice)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed')
@@ -242,9 +311,21 @@ export function AuthModal({ onSuccess, initialMode = 'login', returningNickname 
           </div>
         </div>
 
+        <p className="auth-voice-help" id="auth-voice-help">
+          {voice.text}
+        </p>
         <button
           type="submit"
           className="button primary full-width"
+          id="btn-auth-voice"
+          aria-describedby="auth-voice-help"
+          disabled={!voice.ready || loading || !nickname.trim() || pin.length < 4}
+        >
+          {mode === 'login' ? 'Sign in and start voice' : 'Start learning with voice'} <Mic size={16} aria-hidden="true" />
+        </button>
+        <button
+          type="submit"
+          className="button secondary full-width"
           id="btn-auth-submit"
           disabled={loading || !nickname.trim() || pin.length < 4}
         >

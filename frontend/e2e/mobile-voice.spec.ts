@@ -215,7 +215,7 @@ test.describe('on a phone', () => {
     await learner.start('/progress')
     await page.evaluate(() => { window.speechSynthesis.speak = () => undefined })
     await learner.say('help')
-    await expect(message(page)).toContainText('You can say')
+    await expect(message(page)).toContainText('To move around, say')
     await learner.say('go home')
     await expect(page).toHaveURL(/\/dashboard$/)
   })

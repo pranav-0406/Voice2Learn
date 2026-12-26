@@ -5,6 +5,7 @@ import { currentLearnerId, useVoice } from '../../useVoice'
 import { isSpeaking, lastSpokenText, normalizeEducationalText, repeatableText, speakText, stopSpeaking } from '../../speech'
 import { isOwnSpeech } from '../../voice/narration'
 import { controlReading, KEEPS_READING, narrator, useNarration } from '../../voice/reading'
+import { somethingFailed } from '../../voice/retry'
 import { moveScreen, visibleText, type ScreenReply } from '../../voice/scroll'
 import { voiceDiagnostic } from '../../voiceDiagnostics'
 import { getActivePosition, runAgent } from '../../api'
@@ -14,15 +15,35 @@ import { isNavigationRequest, yesOrNo } from '../../voice/quizAnswer'
 import { MicSensitivityModal } from './MicSensitivityModal'
 import type { Interpretation, VoiceContext } from '../../types'
 
-const HELP_GUIDANCE =
-  'You can say: go home, show subjects, open and a subject name, show chapters, Science chapter 2, next idea, next chapter, read lesson, start quiz, option A, B, C or D, submit answer, next question, scroll down, scroll up, go to the top, read what is visible, speak slower, speak faster, show my progress, go back, repeat that, try again when a page does not load, stop listening, log out, and help. You can also ask any question about your lessons.'
-/** What helps most on this screen is said first. */
+/**
+ * Help is said in short parts. The microphone is closed while the app speaks, so one long list
+ * would keep a learner who already knows what to say waiting for most of a minute.
+ */
+const HELP = [
+  'To move around, say: go home, show subjects, open science, science chapter 2, next chapter, show my progress, or go back.',
+  'To learn, say: read lesson, or ask a question about your lessons. To practise, say: start quiz.',
+  'To look around a page, say: scroll down, scroll up, go to the top, or read what is visible. If a page does not load, say: try again.',
+  'To change how I speak, say: speak slower, speak faster, or repeat that. To finish, say: stop listening, or log out.',
+]
+/** What is going on at the moment that the learner's words are interpreted. */
+const situation = () => {
+  const { status } = narrator.state()
+  return {
+    reading: status === 'speaking' || status === 'listening' || status === 'paused' ? status : ('idle' as const),
+    failed: somethingFailed(),
+  }
+}
+
+/** What helps most on this screen comes first. */
 const helpFor = (path: string) =>
   path === '/quiz'
-    ? `In a quiz you can say: read the question, read the options, read option B, show my answer, hint, or the option you choose. ${HELP_GUIDANCE}`
+    ? ['In a quiz, say: read the question, read the options, option B, show my answer, hint, submit answer, or next question.', ...HELP]
     : /^\/(?:concept|lesson)\//.test(path)
-      ? `In a lesson you can say: read lesson, pause, continue, repeat the last sentence, previous paragraph, skip this paragraph, speak slower, or explain this again. While I read, I stop after each paragraph to listen. ${HELP_GUIDANCE}`
-      : HELP_GUIDANCE
+      ? [
+          'In a lesson, say: read lesson, pause, continue, repeat the last sentence, skip this paragraph, explain this again, next idea, or show chapters. I stop after each paragraph to listen.',
+          ...HELP,
+        ]
+      : HELP
 
 /** How long the app waits for the learner after each paragraph, once the microphone is open. */
 const LISTEN_MS = 2500
@@ -34,6 +55,8 @@ const LISTEN_LIMIT_MS = 15_000
 
 const READING_FAILED = 'I could not read that aloud. The words are on the screen. Say continue to try again.'
 
+const WELCOME =
+  'Voice is on. You can say: continue my lesson, show subjects, start quiz, or show my progress. Say help to hear more.'
 const SUBJECT_GUIDANCE =
   'Your subjects are Science, Mathematics, English and Social Science. Say open, and then a subject.'
 const SIGN_OUT_QUESTION =
@@ -42,10 +65,18 @@ const SIGN_OUT_QUESTION =
 interface HeardRequest {
   text: string
   interpretation: Interpretation
+  /** The words stop part-way, such as "the answer is". */
+  unfinished?: boolean
   startedAt?: number
 }
 
-export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
+interface VoiceStatusBarProps {
+  onSignOut: () => void
+  /** The learner has just chosen "Sign in and start voice". */
+  startNow?: boolean
+}
+
+export function VoiceStatusBar({ onSignOut, startNow = false }: VoiceStatusBarProps) {
   const navigate = useNavigate()
   const location = useLocation()
   // What a page reports about itself holds for that page only.
@@ -60,6 +91,8 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
   const handledResult = useRef<unknown>(null)
   // What "repeat" says on a page that has nothing of its own to repeat.
   const lastSaid = useRef('')
+  /** How many parts of the help have been said since the last other request. */
+  const helpSaid = useRef(0)
   // Set by any note, so "Command completed" does not replace what a page has just said.
   const noted = useRef(false)
   const bar = useRef<HTMLDivElement>(null)
@@ -73,12 +106,13 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
       ...(contextDetails.path === location.pathname ? contextDetails.details : {}),
       screen: location.pathname,
       active_quiz: location.pathname === '/quiz',
+      ...(askingSignOut && { asked: 'sign_out' as const }),
     }),
-    [contextDetails, location.pathname]
+    [contextDetails, location.pathname, askingSignOut]
   )
 
-  const voice = useVoice(context)
-  const { stop: stopVoice } = voice
+  const voice = useVoice(context, situation)
+  const { start: startVoice, stop: stopVoice } = voice
 
   /** Offers a command to the page. True when the page has dealt with it. */
   const dispatch = (action: string) =>
@@ -146,6 +180,7 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
       // A question or answer from the page before must not stay on screen.
       setMessage((shown) => (shown.startsWith('Command completed') ? shown : ''))
     }
+    helpSaid.current = 0
     return () => stopSpeaking()
   }, [location.pathname])
 
@@ -206,6 +241,19 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
     return () => window.removeEventListener('voice-context', handler)
   }, [])
 
+  // The sign-in button was the learner's decision, so no second button is needed here.
+  const welcome = useRef(startNow)
+  useEffect(() => {
+    if (startNow) void startVoice()
+  }, [startNow, startVoice])
+  useEffect(() => {
+    if (!welcome.current || voice.state !== 'recording') return
+    welcome.current = false
+    lastSaid.current = WELCOME
+    setMessage(WELCOME)
+    speakText(WELCOME)
+  }, [voice.state])
+
   // Notes from the pages. They stay readable when speech is off or fails.
   const listening = useRef(voice.enabled)
   listening.current = voice.enabled
@@ -224,9 +272,12 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
     return () => window.removeEventListener('voice-note', handler)
   }, [])
 
-  // The microphone restarts at once after an error, so the reason is kept as a message.
+  // Listening goes on after most errors, so the reason is kept as a message. It is also spoken,
+  // once until something works again, for a learner who is not looking at the bar.
   useEffect(() => {
-    if (voice.error) setMessage(voice.error)
+    if (!voice.error) return
+    setMessage(voice.error)
+    speakText(voice.error, undefined, { aside: true })
   }, [voice.error])
 
   // Tells the page how much of the bottom edge is covered, so nothing is hidden behind it.
@@ -264,6 +315,7 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
     noted.current = false
     const { text: transcript, startedAt } = result
     const { command, response, clarification, intent, category } = result.interpretation
+    if (command !== 'HELP') helpSaid.current = 0
     // "Go to science, no, maths" is a request for maths only.
     const requested = result.interpretation.request ?? transcript
     const requestId = speechRequestId.current
@@ -322,6 +374,8 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
       const isLessonQuestion = intent === 'question' && Boolean(response)
       // The rules understood enough to answer, for example "I did nothing" after "don't submit".
       const isReply = category === 'clarification' && Boolean(response)
+      // A longer sentence, for example "science chapter 4" from "we had plants today, so open that".
+      const asksForPlace = intent === 'unknown' && Boolean(result.interpretation.request)
 
       // 1. In a quiz, unrecognised speech is an answer first. The quiz cancels the
       // event once it has dealt with it. A choice can look like a lesson question,
@@ -333,8 +387,10 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
             detail: {
               action: 'ANSWER_TEXT',
               text: transcript,
-              isRequest: isLessonQuestion || isReply || isNavigationRequest(transcript),
+              option: result.interpretation.option,
+              isRequest: isLessonQuestion || isReply || asksForPlace || isNavigationRequest(transcript),
               isReply,
+              unfinished: result.unfinished,
             },
           })
         )
@@ -356,7 +412,7 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
         }
         try {
           setMessage('Working on it…')
-          const agentResp = await runAgent(transcript, {
+          const agentResp = await runAgent(requested, {
             learner_id: learnerId,
             // The subject in the address tells the server what "chapter 2" means.
             current_url: pageAddress,
@@ -464,7 +520,10 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
         tell('Cancelled. I am still listening.')
       },
       HELP: () => {
-        tell(helpFor(location.pathname))
+        const parts = helpFor(location.pathname)
+        const part = helpSaid.current % parts.length
+        helpSaid.current = part + 1
+        tell(`${parts[part]} ${part + 1 < parts.length ? 'Say help again to hear more.' : 'That is all the help I have.'}`)
         return false
       },
       REPEAT: repeat,
@@ -555,6 +614,8 @@ export function VoiceStatusBar({ onSignOut }: { onSignOut: () => void }) {
     ? 'Listening… speak clearly'
     : voice.state === 'processing'
     ? 'Processing speech…'
+    : voice.state === 'preparing'
+    ? 'Getting voice ready…'
     : voice.enabled && voice.state === 'error'
     ? 'Retrying…'
     : voice.enabled

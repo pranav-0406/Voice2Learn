@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef } from 'react'
 import { showNote } from '../speech'
 import { currentLearnerId } from '../useVoice'
 
+/** How many pages or parts of a page are showing "Try again" now. */
+let failures = 0
+export const somethingFailed = () => failures > 0
+
 const RETRY_WORDS = /^(?:please )?(?:try (?:that |it |loading )?again|retry|reload(?: the)?(?: page)?)(?: please| now)?$/
 
 /** True for "try again" and its close forms, and false for "don't try again". */
@@ -38,7 +42,11 @@ export function useRetryOnce(onRetry: () => void) {
       retry()
     }
     window.addEventListener('voice-command', handler)
-    return () => window.removeEventListener('voice-command', handler)
+    failures += 1
+    return () => {
+      window.removeEventListener('voice-command', handler)
+      failures -= 1
+    }
   }, [retry])
 
   return retry

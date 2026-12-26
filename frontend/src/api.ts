@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import type { Completeness } from './voice/endpoint'
 import { voiceDiagnostic } from './voiceDiagnostics'
 
 export type {
@@ -38,7 +39,14 @@ import type {
   LearnerPositionResponse,
 } from './types'
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+/** The built pages come from the same address as the API. Only `npm run dev` uses two. */
+const baseUrl: string = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '')
+
+/** The computer that recognises speech. Null when it is the one that the learner is using. */
+export function remoteHost(): string | null {
+  const { hostname } = new URL(baseUrl || '/', window.location.href)
+  return ['localhost', '127.0.0.1', '[::1]'].includes(hostname) ? null : hostname
+}
 
 const TOKEN_KEY = 'voice2learn_auth_token'
 export const getAuthToken = (): string | null => localStorage.getItem(TOKEN_KEY)
@@ -81,6 +89,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return response.json() as Promise<T>
 }
+
+/** What the server can do. It says so before anybody has signed in. */
+export interface Health {
+  speech: { provider: string; state: 'loaded' | 'available' | 'unavailable' | 'unknown' }
+}
+export const getHealth = () => request<Health>('/api/health', { signal: AbortSignal.timeout(5000) })
+/** Loads the speech model, which can take a few seconds. Fails when there is none. */
+export const prepareVoice = () =>
+  request('/api/voice/prepare', { method: 'POST', signal: AbortSignal.timeout(60_000) })
+
 export const getSubjects = () => request<{ subjects: Subject[] }>('/api/subjects')
 export const getLesson = (id: string) => request<Lesson>(`/api/lessons/${encodeURIComponent(id)}`)
 export const getProgress = (learnerId: string) => request<Progress>(`/api/progress/${encodeURIComponent(learnerId)}`)
@@ -179,17 +197,31 @@ export async function getActivePosition(learner_id: string, subject_id?: string)
   const query = subject_id ? `?subject_id=${encodeURIComponent(subject_id)}` : ''
   return request<LearnerPositionResponse | null>(`/api/progress/${encodeURIComponent(learner_id)}/position${query}`)
 }
-export async function transcribeAudio(audio: Blob, signal?: AbortSignal) {
+/**
+ * Turns one recording into words. `turn` says whether the words are a finished request.
+ *
+ * Nothing is saved by this request, so a busy server gets the same recording again until the
+ * caller gives up.
+ */
+export async function transcribeAudio(audio: Blob, signal: AbortSignal): Promise<{ text: string; turn?: Completeness }> {
   const form = new FormData()
-  const mime = audio.type === 'audio/wav' ? 'audio/wav' : 'audio/webm'
-  form.append('audio', new File([audio], mime === 'audio/wav' ? 'voice-note.wav' : 'voice-note.webm', { type: mime }))
+  form.append('audio', new File([audio], 'speech.wav', { type: 'audio/wav' }))
   const uploadStartedAt = voiceDiagnostic('audio-upload-start')
   const path = '/api/voice/transcribe'
   const token = getAuthToken()
   const response = await fetch(`${baseUrl}${path}`, { method: 'POST', body: form, headers: authHeader(token), signal })
   noticeEndedSession(path, response, token)
-  if (!response.ok) { const body = await response.json().catch(() => null); throw new Error(body?.detail || 'Could not transcribe audio.') }
-  const result = await response.json() as { text: string }
+  if (response.status === 429) {
+    const seconds = Number(response.headers.get('Retry-After')) || 1
+    await new Promise(resolve => setTimeout(resolve, Math.min(5, seconds) * 1000))
+    signal.throwIfAborted()
+    return transcribeAudio(audio, signal)
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new RequestError(body?.detail || 'I could not recognise that. Please say it again.', response.status)
+  }
+  const result = await response.json() as { text: string; turn?: Completeness }
   voiceDiagnostic('transcription-complete', uploadStartedAt)
   return result
 }

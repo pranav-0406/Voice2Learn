@@ -11,27 +11,33 @@ import {
 
 const STATES = ['Solid', 'Liquid', 'Gas', 'Solid and liquid']
 
-const words: Array<[string, Completeness]> = [
-  ['option B', 'complete'],
-  ['Liquid.', 'complete'],
-  ['submit answer', 'complete'],
-  ['Yes.', 'complete'],
-  ['option', 'incomplete'],
-  ['Option...', 'incomplete'],
-  ['OO', 'incomplete'],
-  ['the answer is', 'incomplete'],
-  ['option B, sorry', 'incomplete'],
-  ['submit my', 'incomplete'],
-  ['option B, um', 'incomplete'],
-  ['solid and', 'incomplete'],
+/** The words, what the server says about them, and what they are with these options on screen. */
+const words: Array<[string, Completeness, Completeness]> = [
+  ['option B', 'unknown', 'complete'],
+  ['Liquid.', 'unknown', 'complete'],
+  ['submit answer', 'complete', 'complete'],
+  ['Read the last option.', 'complete', 'complete'],
+  ['Yes.', 'unknown', 'complete'],
+  ['option', 'incomplete', 'incomplete'],
+  ['Option...', 'incomplete', 'incomplete'],
+  ['OO', 'incomplete', 'incomplete'],
+  ['the answer is', 'incomplete', 'incomplete'],
+  ['option B, sorry', 'incomplete', 'incomplete'],
+  ['no, I meant', 'incomplete', 'incomplete'],
+  ['submit my', 'incomplete', 'incomplete'],
+  ['option B, um', 'incomplete', 'incomplete'],
+  ['solid and', 'incomplete', 'incomplete'],
+  ['the last', 'incomplete', 'incomplete'],
+  // The server cannot know how many options there are.
+  ['the last one', 'unknown', 'complete'],
   // May be the start of "Solid and liquid"
-  ['solid', 'unknown'],
-  ['anything except liquid', 'unknown'],
-  ['purple elephants', 'unknown'],
+  ['solid', 'unknown', 'unknown'],
+  ['anything except liquid', 'unknown', 'unknown'],
+  ['purple elephants', 'unknown', 'unknown'],
 ]
-for (const [spoken, expected] of words) {
+for (const [spoken, state, expected] of words) {
   test(`"${spoken}" is ${expected}`, () => {
-    expect(completeness(spoken, STATES)).toBe(expected)
+    expect(completeness(spoken, state, STATES)).toBe(expected)
   })
 }
 
@@ -59,7 +65,7 @@ function run(
     if (action) log.push([action, Math.round(now)])
     if (action === 'preview') readyAt = now + previewTakes
     if (action === 'resume') readyAt = null
-    if (action === 'commit' || action === 'restart') break
+    if (action === 'commit') break
   }
   return { log, actions: log.map(([action]) => action), end: log[log.length - 1]?.[1], endpointer }
 }
@@ -73,7 +79,7 @@ test('a finished command is accepted as soon as its transcript is ready', () => 
 
 test('a fast recogniser still leaves the minimum silence', () => {
   expect(run([800], ['complete'], { previewTakes: 50 }).end).toBeLessThan(800 + 950 + 120)
-  expect(run([800], ['unknown'], { previewTakes: 50 }).end).toBeGreaterThanOrEqual(800 + 1600)
+  expect(run([800], ['unknown'], { previewTakes: 50 }).end).toBeGreaterThanOrEqual(800 + 2400)
 })
 
 for (const pause of [1000, 1500, 2000, 3000, 3600]) {
@@ -134,16 +140,36 @@ test('a click delays the decision by at most its own length twice over', () => {
   }
 })
 
-test('steady noise cannot hold the microphone open', () => {
-  const understood = run([60_000], ['complete'])
-  expect(understood.actions).toEqual(['preview', 'commit'])
-  const notUnderstood = run([60_000], [])
-  expect(notUnderstood.actions.at(-1)).toBe('commit')
-  expect(notUnderstood.end).toBeLessThan(15_000 + 2 * 2800 + 100)
+for (const heard of ['complete', 'unknown'] as const) {
+  test(`steady sound cannot hold a turn open (${heard} words)`, () => {
+    const { actions, end, endpointer } = run([60_000], [heard])
+    expect(actions).toEqual(['preview', 'commit'])
+    expect(end).toBeLessThan(20_000 + 2800 + 100)
+    // The learner may still have been speaking, so not even complete words can be trusted.
+    expect(endpointer.cutShort).toBe(true)
+    expect(endpointer.endedInSilence).toBe(false)
+  })
+}
+
+test('a sound too short to be speech is never checked', () => {
+  const { actions, endpointer } = run([100], [])
+  expect(actions).toEqual([])
+  expect(endpointer.phase).toBe('waiting')
 })
 
-test('a segment without speech restarts', () => {
-  expect(run([100], []).actions).toEqual(['restart'])
+test('a turn moves through its phases and ends once', () => {
+  const endpointer = new Endpointer(0, timingFor())
+  const phases: string[] = []
+  let commits = 0
+  for (let now = 20; now <= 9000; now += 20) {
+    // Speech, a pause of 1.5 s, and speech again.
+    const action = endpointer.step(now, (now > 200 && now <= 800) || (now > 2300 && now <= 2900))
+    if (action === 'preview') endpointer.finishPreview('unknown')
+    if (action === 'commit') commits++
+    if (endpointer.phase !== phases.at(-1)) phases.push(endpointer.phase)
+  }
+  expect(phases).toEqual(['waiting', 'starting', 'speaking', 'pausing', 'speaking', 'pausing', 'finished'])
+  expect(commits).toBe(1)
 })
 
 test('learned pauses only ever add time, within limits', () => {

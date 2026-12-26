@@ -28,7 +28,6 @@ import { QuizFeedback } from '../components/quiz/QuizFeedback'
 import { findSavedAnswer, getAuthToken, getNextQuestion, newAttemptId, RequestError, submitAnswer } from '../api'
 import { showNote, speakText, speechSupported, stopSpeaking } from '../speech'
 import { matchQuizChoice, optionLetter, questionSpeech, whyUnclear, yesOrNo, type UnclearAnswer } from '../voice/quizAnswer'
-import { isUnfinished } from '../voice/endpoint'
 import type { AnswerResult, Learner, Question } from '../types'
 
 interface QuizViewProps {
@@ -236,6 +235,8 @@ export function QuizView({ learner }: QuizViewProps) {
           detail: {
             screen: 'quiz',
             active_quiz: true,
+            question_open: phase !== 'feedback',
+            asked: confirming ? 'submit' : null,
             subject: activeSubject.name,
             question: question.prompt,
             choices: question.choices,
@@ -252,6 +253,8 @@ export function QuizView({ learner }: QuizViewProps) {
           },
         })
       )
+    } else if (phase === 'finished') {
+      window.dispatchEvent(new CustomEvent('voice-context', { detail: { question_open: false } }))
     }
 
     // Shown and spoken together, so the learner can check what was understood.
@@ -291,7 +294,15 @@ export function QuizView({ learner }: QuizViewProps) {
 
     const handler = (event: Event) => {
       const detail = (
-        event as CustomEvent<{ action: string; text?: string; isRequest?: boolean; isReply?: boolean }>
+        event as CustomEvent<{
+          action: string
+          text?: string
+          /** The option that the server's rules found in a longer sentence. */
+          option?: string | null
+          isRequest?: boolean
+          isReply?: boolean
+          unfinished?: boolean
+        }>
       ).detail
       const action = detail?.action
       if (!action) return
@@ -308,7 +319,8 @@ export function QuizView({ learner }: QuizViewProps) {
         const spoken = detail.text ?? ''
         // A choice may itself be "No", so the reply is read as yes or no only while asking.
         const reply = confirming ? yesOrNo(spoken) : null
-        const index = reply === null ? matchQuizChoice(spoken, question.choices) : null
+        const named = reply === null ? matchQuizChoice(spoken, question.choices) : null
+        const index = named ?? (reply === null && detail.option ? detail.option.charCodeAt(0) - 65 : null)
         if (reply === null && index === null && detail.isRequest) {
           // "No, don't submit it" is answered by the voice bar. A later "yes" must not submit either,
           // so the card stops asking. A question about something else leaves it waiting.
@@ -323,7 +335,7 @@ export function QuizView({ learner }: QuizViewProps) {
         else if (reply === false) keepChoosing()
         else if (index !== null) selectByVoice(index)
         else if (confirming) tell(`I heard: ${showable(spoken)}. Nothing was submitted. Say yes to submit, or no to change your answer.`)
-        else if (isUnfinished(spoken)) tell(`I heard: ${showable(spoken)}. Which option? Say a letter, or the words of the option.`)
+        else if (detail.unfinished) tell(`I heard: ${showable(spoken)}. Which option? Say a letter, or the words of the option.`)
         else {
           const why = whyUnclear(spoken, question.choices)
           // "Not that one" does not say which one instead, so the earlier choice is named.

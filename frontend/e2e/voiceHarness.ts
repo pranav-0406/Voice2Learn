@@ -3,7 +3,7 @@ import path from 'node:path'
 import { expect, type Page } from '@playwright/test'
 
 /**
- * Drives the real capture code (getUserMedia -> MediaRecorder -> RMS detector)
+ * Drives the real capture code (getUserMedia -> audio worklet -> loudness -> turn listener)
  * with sound that the test plays into a synthetic microphone.
  *
  * Evidence level depends on `transcribe`:
@@ -59,13 +59,15 @@ function installBrowserFakes() {
   }
   ;(window as unknown as HarnessWindow).__v2l = harness
 
-  navigator.mediaDevices.getUserMedia = async () => {
+  const openMicrophone = async () => {
     await audio.resume()
     const microphone = audio.createMediaStreamDestination()
     mouth.connect(microphone)
     harness.streams.push(microphone.stream)
     return microphone.stream
   }
+  // The browser has no "mediaDevices" on an address without HTTPS.
+  if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = openMicrophone
 
   let timer = 0
   const synthesis = {
@@ -117,7 +119,9 @@ export class VoiceLearner {
   readonly heard: string[] = []
   learnerId = ''
   token = ''
+  nickname = ''
   private nextTranscript = ''
+  private readonly turns = new Map<string, string>()
 
   constructor(
     readonly page: Page,
@@ -125,14 +129,8 @@ export class VoiceLearner {
     private readonly api = API
   ) {}
 
-  /**
-   * Creates a synthetic learner through the API, signs in and turns the microphone on.
-   * `accept` picks a learner by the order of options that the server gives them.
-   */
-  async start(
-    address = '/dashboard',
-    { options = 'written', accept }: { options?: 'written' | 'served'; accept?: (shown: string[]) => boolean } = {}
-  ) {
+  /** Puts the synthetic microphone, voice and recogniser in place. Nobody is signed in. */
+  private async install(options: 'written' | 'served') {
     const { page } = this
     await page.addInitScript(installBrowserFakes)
     if (options === 'written') await page.context().addInitScript(showWrittenOrder, WRITTEN_OPTIONS)
@@ -150,10 +148,43 @@ export class VoiceLearner {
       }
     })
     if (this.transcribe === 'scripted') {
-      await page.route('**/api/voice/transcribe', route =>
-        route.fulfill({ json: { text: this.nextTranscript, metadata: {} } })
+      await page.route('**/api/voice/transcribe', async route =>
+        route.fulfill({ json: await this.recognised(this.nextTranscript) }).catch(() => undefined)
       )
+      // A scripted recogniser is always ready, also where the real model is not installed.
+      const speech = { provider: 'local', state: 'loaded' }
+      await page.route('**/api/voice/prepare', route => route.fulfill({ json: speech }))
+      await page.route('**/api/health', route => route.fulfill({ json: { speech } }))
     }
+  }
+
+  /** Opens the sign-in page for a new synthetic learner and types the nickname and PIN. */
+  async fillSignIn(pin = '1234', address = '/') {
+    await this.install('written')
+    const { student, access_token: token } = await this.register()
+    this.learnerId = student.id
+    this.token = token
+    await this.page.goto(address)
+    await this.page.getByLabel('Student Nickname').fill(this.nickname)
+    await this.page.getByLabel('4-Digit Secret PIN').fill(pin)
+  }
+
+  /** The way a learner starts: the last touch is the sign-in button. */
+  async signInWithVoice() {
+    await this.fillSignIn()
+    await this.page.getByRole('button', { name: 'Sign in and start voice' }).click()
+  }
+
+  /**
+   * Continues the session of a new synthetic learner and turns the microphone on.
+   * `accept` picks a learner by the order of options that the server gives them.
+   */
+  async start(
+    address = '/dashboard',
+    { options = 'written', accept }: { options?: 'written' | 'served'; accept?: (shown: string[]) => boolean } = {}
+  ) {
+    const { page } = this
+    await this.install(options)
 
     let { student, access_token: token } = await this.register()
     for (let tries = 0; accept && !accept(await this.served(student.id, token)); tries++) {
@@ -171,8 +202,17 @@ export class VoiceLearner {
     )
 
     await page.goto(address)
-    // Browsers require one user gesture before the microphone can start.
+    // An open session never starts the microphone by itself.
     await page.getByRole('button', { name: 'Start voice control' }).click()
+  }
+
+  /** A recogniser's reply for these words. The server's own rules say whether they are finished. */
+  async recognised(text: string) {
+    if (!this.turns.has(text)) {
+      const response = await this.page.request.get(`${this.api}/api/test/turn`, { params: { text } })
+      this.turns.set(text, (await response.json()).turn)
+    }
+    return { text, turn: this.turns.get(text), metadata: {} }
   }
 
   private async register() {
@@ -181,6 +221,7 @@ export class VoiceLearner {
       data: { nickname, pin: '1234', grade_band: '6-7' },
     })
     expect(response.ok()).toBeTruthy()
+    this.nickname = nickname
     return response.json()
   }
 
@@ -200,12 +241,13 @@ export class VoiceLearner {
   /** Waits until the microphone is open and calibrated. */
   async ready() {
     await expect(this.status()).toHaveText(/^Listening/, { timeout: 15_000 })
-    // Let the detector finish its 200 ms noise-floor sample.
+    // Let the detector hear the room first.
     await this.page.waitForTimeout(300)
   }
 
   /** Speaks one utterance and waits until the app has interpreted it. */
   async say(transcript: string) {
+    await this.recognised(transcript)
     this.nextTranscript = transcript
     await this.ready()
     const interpreted = this.page.waitForResponse('**/api/voice/interpret')
@@ -237,12 +279,14 @@ export class VoiceLearner {
   /** Answers successive transcription requests, each after an optional delay. */
   async transcripts(replies: Array<{ text?: string; delay?: number; status?: number }>) {
     let calls = 0
+    // Looked up now, so that no request is still under way when the test ends.
+    for (const { text } of replies) if (text !== undefined) await this.recognised(text)
     await this.page.route('**/api/voice/transcribe', async route => {
       const reply = replies[Math.min(calls++, replies.length - 1)]
       if (reply.delay) await new Promise(resolve => setTimeout(resolve, reply.delay))
       // The app cancels a request when the learner speaks again.
       await route
-        .fulfill({ status: reply.status ?? 200, json: { text: reply.text, metadata: {} } })
+        .fulfill({ status: reply.status ?? 200, json: reply.text === undefined ? {} : await this.recognised(reply.text) })
         .catch(() => undefined)
     })
     return () => calls
@@ -264,6 +308,11 @@ export class VoiceLearner {
     await this.page.evaluate(value => {
       (window as unknown as HarnessWindow).__v2l.speechMs = value
     }, ms)
+  }
+
+  /** How often the page has asked the browser for the microphone. */
+  microphoneRequests() {
+    return this.page.evaluate(() => (window as unknown as HarnessWindow).__v2l.streams.length)
   }
 
   liveMicrophones() {

@@ -3,10 +3,23 @@ import type { SpeechOutcome } from './voice/narration'
 
 let cachedVoice: SpeechSynthesisVoice | null | undefined = undefined // undefined = not yet resolved
 
-export const speechSupported = () =>
+const hasSpeech = () =>
   typeof window !== 'undefined' &&
   'speechSynthesis' in window &&
   'SpeechSynthesisUtterance' in window
+
+/**
+ * True when every voice of this browser belongs to an internet service. Such a voice sends each
+ * spoken sentence away, including "I heard..." with the learner's words, so none is ever used.
+ */
+export const hasOnlyOnlineVoices = () => {
+  if (!hasSpeech()) return false
+  const voices = window.speechSynthesis.getVoices()
+  return voices.length > 0 && selectBestVoice() === null
+}
+
+/** False when nothing can be read aloud on this device. The words are then only shown. */
+export const speechSupported = () => hasSpeech() && !hasOnlyOnlineVoices()
 
 // ─── Speech rate ──────────────────────────────────────────────────────────────
 
@@ -54,16 +67,14 @@ function scoreVoice(voice: SpeechSynthesisVoice): number {
   const name = voice.name.toLowerCase()
   const idx = PREFERRED_LOCALES.findIndex((loc) => lang.startsWith(loc.toLowerCase()))
   if (idx === -1) return -1 // non-English voice — skip
+  if (voice.localService === false) return -1
   let score = (PREFERRED_LOCALES.length - idx) * 10
   if (name.includes('natural') || name.includes('enhanced')) score += 3
-  // Other voices send every spoken sentence to an internet service, including "I heard..."
-  // with the learner's words, and are silent offline. Use one only if there is no choice.
-  if (voice.localService) score += 100
   return score
 }
 
 function selectBestVoice(): SpeechSynthesisVoice | null {
-  if (!speechSupported()) return null
+  if (!hasSpeech()) return null
   const voices = window.speechSynthesis.getVoices()
   if (!voices.length) return null
   let best: SpeechSynthesisVoice | null = null
@@ -226,7 +237,7 @@ function interruptSpeech() {
 
 /** Stops any speech. Does nothing when it is already quiet. */
 export function stopSpeaking() {
-  if (!speechSupported()) return
+  if (!hasSpeech()) return
   interruptSpeech()
   setGate(false)
 }

@@ -82,7 +82,7 @@
 .pin-display-row .pin-input{flex:1 1 180px;width:auto}
 .pin-visibility-btn{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border:1px solid #dcd9e7;border-radius:10px;background:#fff;color:#2c2847;font-size:.9rem;font-weight:700}
 .pin-visibility-btn:focus-visible{outline:3px solid #7464df;outline-offset:2px}
-.auth-pin-help{margin:0;font-size:.84rem;line-height:1.5;color:#595478}
+.auth-pin-help,.auth-voice-help{margin:0;font-size:.84rem;line-height:1.5;color:#595478}
 .pin-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
 .keypad-btn{min-height:50px;border:1px solid #e2dfea;border-radius:11px;background:#fff;font-size:1.25rem;font-weight:800;color:#2d2948;display:grid;place-items:center;transition:all .16s;cursor:pointer}
 .keypad-btn:hover:not(:disabled){background:#f6f4fd;border-color:#9e92eb;transform:scale(1.02)}
