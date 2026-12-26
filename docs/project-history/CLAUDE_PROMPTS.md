@@ -23,7 +23,7 @@ Yes, start Sprint 3F now. Forward all three reviews to Make Voice2Learn work han
 
 - **Date and destination** 26 December 2026 · Claude, Voice2Learn project coordinator
 - **Purpose** Integrate one scoped commit at a safe checkpoint.
-- **Delivery** Send action issued. Receipt and integration had not been independently verified at this snapshot.
+- **Delivery** Acknowledged by the coordinator on 26 December. Integration was planned after the scoped engineering commits.
 - **Evidence** `ade2f67` passed 35 focused browser checks on the isolated branch. The later CBSE commit `6c6d627` was outside this prompt.
 
 **Exact prompt**
@@ -31,6 +31,20 @@ Yes, start Sprint 3F now. Forward all three reviews to Make Voice2Learn work han
 ```text
 Forward to existing Sprint 3F engineering. At the next safe checkpoint after saving your scoped work, review and integrate local commit ade2f67 from feat/3f-interface-tools (UI, developer tools, microphone guide). Preserve unrelated work, never stage .codex or remove the worktree. No push. Build, lint, MCP and 35 focused browser tests passed in isolation. Retest combined app and report readiness for today's microphone test.
 ```
+
+## V2L-20261226-003 · Publish reviewed feature branches
+
+- **Date and destination** 26 December 2026, 20:12 IST · Claude, Voice2Learn project coordinator
+- **Purpose** Give engineering permission to publish verified work with focused commits while preserving main.
+- **Delivery** Sent and acknowledged at 20:13 IST.
+- **Prompt fidelity** Exact
+- **Attachments** None
+
+```text
+Pranav now authorizes GitHub feature-branch pushes for reviewed Voice2Learn changes, superseding the earlier no-push direction. Forward this to the existing engineering thread now. Finish the current Sprint 3F fixes, integrate ade2f67 as planned and retest. Review all outgoing commits and diffs for correctness, secrets, private data and unrelated files. Stage only intended files. Keep research, drafts, local settings, diagnostics, AGENTS.md and docs/project-history separate. Use focused commits with clear messages describing actual changes and why, mentioning test scope and limitations where relevant. Push verified engineering work to origin/feat/hands-free-offline-journey. Separately check and push the existing feat/3f-interface-tools branch at 6c6d627 as a CBSE practice preview if verified. Keep that preview separate from the microphone build. Do not push failing or unreviewed work, rewrite history, force-push, merge into main or deploy. Verify each remote SHA against its local commit. Report branch links, commits, checks, skips, withheld changes and any blockers. No need to wait for real microphone testing, but explicitly mark it pending.
+```
+
+- **Outcome** On 26 December the coordinator confirmed engineering will publish the two branches independently after review and checks. The CBSE preview stays separate from the microphone build. The server suite reportedly passed 984 tests. Browser fixes were in progress. Both remote commits and real microphone testing await verification.
 
 ## Entry format for future prompts
 
