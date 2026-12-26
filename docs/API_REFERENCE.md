@@ -278,9 +278,11 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
     "choices": ["Liquid", "Gas", "Solid", "Plasma"],
     "hint": "Think of ice or a stone."
   },
-  "message": "Question ready"
+  "message": "Question ready",
+  "on_topic": true
 }
 ```
+* `concept_id` also takes the id of a full lesson. `on_topic` is false when its questions have run out and this one is about the whole subject.
 *Note: Correct answers and ratings are never exposed in the question response.*
 
 #### `POST /api/quiz/answer`
@@ -355,7 +357,7 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
 
 #### `POST /api/progress/position`
 * **Purpose:** Save the learner's active curriculum position for "resume where I left off".
-* **Request Body:** `{"learner_id": "...", "subject_id": "science", "chapter_id": "sci-ch02", "concept_id": "sci-ch02-c01"}`
+* **Request Body:** `{"learner_id": "...", "subject_id": "science", "chapter_id": "sci-ch02", "concept_id": "sci-ch02-c01"}` for a summary, or `{"learner_id": "...", "lesson_id": "science-force-motion"}` for a full lesson. An unknown lesson gives 404, and a mixture 422.
 * **Response (200 OK):** `LearnerPositionResponse`
 
 ---
@@ -423,4 +425,5 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
 * A sentence with neither a command nor a place in it opens nothing, and the reply asks for other words.
 * **Request Body:** `AgentRunRequest` (prompt, context, max_steps).
 * **Subject on screen:** `context.current_url` may hold a query, such as `/quiz?subject=english`. It decides what "chapter 2" means. See `docs/SPRINT_3A.md`.
-* **Response (200 OK):** `AgentRunResponse` (run_id, status, steps, final_message, target_url).
+* **Choosing a lesson:** when several lessons fit, the reply has `choices`, a list of ids. Send them back as `context.choosing` with the next words of the learner. See `docs/FULL_LESSONS_BY_VOICE.md`.
+* **Response (200 OK):** `AgentRunResponse` (run_id, status, steps, final_message, target_url, choices).

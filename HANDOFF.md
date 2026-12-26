@@ -5,6 +5,7 @@ Updated 26 December 2026. Sprint 3E is on the local branch `feat/hands-free-offl
 | Read this | For |
 |---|---|
 | `docs/SPRINT_3E.md` | Hands-free session, offline by default, understanding of requests, latest results and limits |
+| `docs/FULL_LESSONS_BY_VOICE.md` | How voice opens the 24 full lessons, evidence and limits |
 | `docs/HOSTING.md` | Serving the built app from one address |
 | `docs/SPRINT_3D.md` | Option order, spoken commands, scrolling and reading |
 | `docs/SPRINT_3C.md` | Lost quiz results and two tabs |
@@ -29,9 +30,11 @@ Not tested: a physical microphone or speakers, children, Indian English accents,
 
 ## Next step
 
-1. The owner runs the settings command in `docs/PRIVACY_AUDIT.md` to see whether a Groq key is set.
-2. Codex reviews the five points in section 10 of the Sprint 2.5 review.
-3. Wait for the research findings before the curriculum expansion or a UI redesign. Do not edit `docs/research/`, which belongs to that thread.
+1. Try the app with a real microphone. All results so far use scripted words and synthetic sound.
+2. Write a new set of unseen sentences before changing `meaning.py` again. The locked set has been used.
+3. The owner runs the settings command in `docs/PRIVACY_AUDIT.md` to see whether a Groq key is set.
+4. Codex reviews the five points in section 10 of the Sprint 2.5 review.
+5. Wait for the research findings before the curriculum expansion or a UI redesign. Do not edit `docs/research/`, which belongs to that thread.
 
 ## What changed in Sprint 2.5
 
