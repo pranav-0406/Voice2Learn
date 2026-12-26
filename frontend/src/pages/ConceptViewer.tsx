@@ -113,7 +113,7 @@ export function ConceptViewer() {
   // Navigate to another concept by ID (update URL)
   const navigateToConcept = useCallback((id: string) => {
     narrator.stop()
-    // Mark the lesson being left as completed. The new address loads the next one.
+    // Count the lesson being left as opened. Nobody knows whether it was read. The new address loads the next one.
     if (conceptId && id !== conceptId) setCompletedIds(prev => new Set(prev).add(conceptId))
     navigate(`/concept/${encodeURIComponent(id)}`)
   }, [conceptId, navigate])
@@ -205,7 +205,7 @@ export function ConceptViewer() {
         {concept && completedIds.size > 0 && (
           <div className="concept-viewer__progress-badge" aria-label={`${completedIds.size} concepts completed`}>
             <Trophy size={14} aria-hidden="true" />
-            <span>{completedIds.size} done</span>
+            <span>{completedIds.size} opened</span>
           </div>
         )}
       </div>

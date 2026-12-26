@@ -114,7 +114,9 @@ export const getNextQuestion = (
   })
   if (conceptId) params.append('concept_id', conceptId)
   if (chapterId) params.append('chapter_id', chapterId)
-  return request<{ question: Question | null; message: string; on_topic?: boolean }>(`/api/quiz/next?${params.toString()}`)
+  return request<{ question: Question | null; message: string; on_topic?: boolean }>(`/api/quiz/next?${params.toString()}`, {
+    signal: AbortSignal.timeout(QUIZ_REPLY_LIMIT_MS),
+  })
 }
 
 /** A quiz reply that takes longer than this is treated as lost. */
@@ -200,9 +202,15 @@ export async function saveLessonPosition(learner_id: string, lesson_id: string) 
     body: JSON.stringify({ learner_id, lesson_id }),
   })
 }
+/** Null means that the learner has not opened a lesson yet. Any other reply without a lesson is an error. */
 export async function getActivePosition(learner_id: string, subject_id?: string) {
   const query = subject_id ? `?subject_id=${encodeURIComponent(subject_id)}` : ''
-  return request<LearnerPositionResponse | null>(`/api/progress/${encodeURIComponent(learner_id)}/position${query}`)
+  const position = await request<LearnerPositionResponse | null>(
+    `/api/progress/${encodeURIComponent(learner_id)}/position${query}`,
+    { signal: AbortSignal.timeout(10_000) }
+  )
+  if (position !== null && !position?.concept_id && !position?.lesson_id) throw new Error('The saved lesson could not be read.')
+  return position
 }
 /**
  * Turns one recording into words. `turn` says whether the words are a finished request.

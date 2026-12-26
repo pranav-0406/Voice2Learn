@@ -88,14 +88,13 @@ export function Dashboard({ learner }: { learner: Learner }) {
     Promise.all([
       getProgress(learner.id),
       getSubjects(),
-      getActivePosition(learner.id).catch(() => null),
+      // Without it, "Continue lesson" would offer the first lesson and then save that as the place.
+      getActivePosition(learner.id),
     ])
       .then(([progress, subjects, posResp]) => {
         if (alive) {
           setData({ progress, subjects: subjects.subjects })
-          if (posResp) {
-            setActivePosition(posResp)
-          }
+          setActivePosition(posResp)
         }
       })
       .catch(e => {
@@ -134,9 +133,12 @@ export function Dashboard({ learner }: { learner: Learner }) {
   }
 
   const { progress } = data
-  const heroConceptId = activePosition?.concept_id || 'sci-ch01-c01'
+  const heroAddress = activePosition?.lesson_id
+    ? `/lesson/${activePosition.lesson_id}`
+    : `/concept/${activePosition?.concept_id || 'sci-ch01-c01'}`
   const heroChapterTitle = activePosition?.chapter_title || 'Measurement'
   const heroConceptTitle =
+    activePosition?.lesson_title ||
     activePosition?.concept_title ||
     'Explore international standard units and measuring length, mass, and time.'
 
@@ -172,7 +174,7 @@ export function Dashboard({ learner }: { learner: Learner }) {
           <h2 id="continue-learning-title">{heroChapterTitle}</h2>
           <p>{heroConceptTitle}</p>
           <Button
-            onClick={() => navigate(`/concept/${heroConceptId}`)}
+            onClick={() => navigate(heroAddress)}
             id="btn-continue-lesson"
           >
             Continue lesson <ChevronRight size={18} aria-hidden="true" />
