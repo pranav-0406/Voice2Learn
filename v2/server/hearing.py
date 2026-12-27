@@ -3,15 +3,15 @@
 Whisper gives each piece of text a clearness, its average log probability. When speech is noisy
 or cut off, Whisper still tends to write one of the choices, because the choices are its hint. Its
 clearness is then low. The two fitted numbers below turn clearness into a chance of being wrong.
-They come from computer voices (tests/hearing_check.py and tests/doubt_fit.py), not from learners.
+They come from computer voices (tests/hearing_check.py and tests/fairness_check.py), not from learners.
 """
 
 from __future__ import annotations
 
 from math import exp
 
-START, STEEPNESS = -5.0, 6.0  # not fitted yet
-ASK_FROM = 0.20  # with at least this much doubt, ask before marking
+START, STEEPNESS = -5.40, 6.83
+ASK_FROM = 0.10  # with at least this much doubt, ask before marking. A third of answers with 10% to 40% doubt were misheard.
 YES_MISHEARD = 0.05  # an assumption: how often "no" is taken for "yes", or "yes" for "no"
 
 

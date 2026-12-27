@@ -2,6 +2,7 @@
 
   python tests/fairness_check.py fit docs/data/hearing.csv       fits and tests the doubt
   python tests/fairness_check.py compare docs/data/hearing.csv   simulates students
+  python tests/fairness_check.py spread docs/data/hearing.csv    how much the result depends on these recordings
 
 The hearing file comes from hearing_check.py: computer voices, spoiled on purpose, and heard by the
 app's own speech recognition. The students are simulated too. A simulated student either knows a
@@ -184,8 +185,28 @@ def compare(rows: list[dict]) -> None:
     table(run([row | {"doubt": mixed.get(id(row))} for row in rows], 5, methods=two) | {"count": 5}, two, GROUPS)
 
 
+def spread(rows: list[dict], times: int = 60) -> None:
+    """Draws the 122 questions again with replacement, refits, and repeats. Thousands of students cannot make up for few recordings."""
+    pick, by_question = np.random.default_rng(SEED), defaultdict(list)
+    for row in rows:
+        by_question[row["question"]].append(row)
+    names, methods, changes = sorted(by_question), ("now", "own, asks"), defaultdict(list)
+    for _ in range(times):
+        drawn = [dict(row) for name in pick.choice(names, len(names)) for row in by_question[name]]
+        with_unseen_doubt(drawn)
+        result = run(drawn, 5, methods=methods, students=1000)
+        for group in GROUPS:
+            for knows in (True, False):
+                now, new = (np.mean([case[1] == "needs practice" for case in result[method, group, knows]]) for method in methods)
+                changes[group, knows].append(new - now)
+    print("Change in the share called weak, built minus present, 5 questions, in percentage points:\n\n| Speech | Student | Middle | 95% of draws |\n| --- | --- | --- | --- |")
+    for (group, knows), found in changes.items():
+        low, middle, high = np.percentile(np.array(found) * 100, (2.5, 50, 97.5))
+        print(f"| {group} | {'knows it' if knows else 'does not know it'} | {middle:+.1f} | {low:+.1f} to {high:+.1f} |")
+
+
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] in ("fit", "compare"):
-        {"fit": show_fit, "compare": compare}[sys.argv[1]](read(sys.argv[2]))
+    if len(sys.argv) == 3 and sys.argv[1] in ("fit", "compare", "spread"):
+        {"fit": show_fit, "compare": compare, "spread": spread}[sys.argv[1]](read(sys.argv[2]))
     else:
         sys.exit(__doc__)

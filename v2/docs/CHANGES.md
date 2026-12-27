@@ -2,6 +2,20 @@
 
 Newest first. Each entry says what changed, why, and how it was checked. Test results are in [TESTING.md](TESTING.md).
 
+## 27 December 2026: answers that may have been misheard (experiment, separate branch)
+
+Reasons, results and limits are in [MISHEARD.md](MISHEARD.md).
+
+| Change | Why | Files |
+| --- | --- | --- |
+| Each quiz answer carries the chance that it was misheard | A misheard answer made a learner look weak | `server/hearing.py`, `server/ears.py`, `server/session.py` |
+| Doubtful answers move the weak-topic estimate less, and count less towards a verdict | The same | `server/learner.py` |
+| From 10% doubt the tutor asks "Is that your answer?" before marking, once for each question | Asking finds real weaknesses that discounting alone would miss | `server/tutor.py` |
+| Progress can say "Not heard clearly", marks mistakes that "may have been misheard", and the spreadsheet has the chance | Adults need to see how sure the app is | `server/main.py`, `web/progress.*` |
+| Two checks: how often answers are misheard, and simulated students | To compare the methods, including where the new one is worse | `tests/hearing_check.py`, `tests/fairness_check.py`, `docs/data/` |
+
+Checked with 89 rule tests, nine of them new, and by looking at the progress page at desktop and phone width with made-up answers.
+
 ## 27 December 2026: a review with two design skills
 
 The screens were reviewed with [unslop](https://github.com/heydamir/unslop) at version 86c7e48, then the fixed screens with [unslop-anything](https://github.com/erkamyaman/unslop-anything) at version 2cb277b.

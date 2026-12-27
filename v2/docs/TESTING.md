@@ -11,6 +11,8 @@ The browser checks below need that running, with a new database each time. They 
 | Check | Command | What it proves |
 | --- | --- | --- |
 | Rules | `.venv\Scripts\python -m pytest` | Marking, hints, saving, weak topics, lesson files, speech rules. Needs no models. |
+| Mishearing | `.venv\Scripts\python tests\hearing_check.py` | How often spoiled computer voices are heard as another choice. See [MISHEARD.md](MISHEARD.md). |
+| Fairness | `.venv\Scripts\python tests\fairness_check.py compare docs\data\hearing.csv` | Wrong "weak" labels among simulated students, before and now |
 | Understanding | `.venv\Scripts\python tests\understanding_check.py -v` | What the language model makes of 78 ordinary sentences |
 | Choosing | `.venv\Scripts\python tests\choosing_check.py` | Finding a lesson by description, and judging "teach it back" |
 | Every control | `node tests\screens.mjs <folder>` | Each button and recovery path, at desktop and phone width |
@@ -28,7 +30,7 @@ Measured on one Windows 11 laptop, using the processor for hearing and speaking.
 
 | Check | Result |
 | --- | --- |
-| Rules | 80 of 80 pass |
+| Rules | 89 of 89 pass |
 | Understanding | 72 of 78 sentences. Middle decision time 0.21 s, slowest 0.65 s. It was 73 before revision was added. |
 | Choosing | 21 of 21 lessons found. 8 of 9 teach-back answers judged as expected. The miss gave too little credit. |
 | Every control | All 27 checks pass |

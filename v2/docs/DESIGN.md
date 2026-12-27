@@ -55,6 +55,8 @@ The app uses Bayesian Knowledge Tracing, a published method for tutoring systems
 
 A topic needs 3 answers and a subject needs 4 before the app judges it. Below 60% is "needs practice", and 85% or more is "strong". A subject averages its topics, and topics with more answers count for more. The second try after a wrong answer is not counted.
 
+A spoken answer also carries the chance that it was misheard. The more doubt, the less it changes the estimate. See [MISHEARD.md](MISHEARD.md).
+
 The method was chosen over a trained neural network because it works from the first few answers, needs no pupil data, and lets a teacher see exactly why a topic was called weak.
 
 **These values are assumptions, not measurements.** They have not been fitted to real learners, so there is no accuracy figure. With consent and enough answers, they could be fitted, then tested on learners who were left out.
