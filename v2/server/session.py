@@ -40,6 +40,10 @@ def is_nod(text: str, playing: str = "") -> bool:
     return bool(said) and len(said) <= 3 and set(said) <= NODS and not playing.endswith("?")
 
 
+ECHO_DELAY = 0.7  # seconds for a sound to leave the speaker, reach the microphone and be noticed as speech
+OVERHEARD = 1.0  # a line must have played this long before the turn ended for four of its words to be picked up
+
+
 def is_echo(text: str, spoken: str) -> bool:
     """The microphone picked up the tutor. Short replies are never treated as echo."""
     said, tutor = words(text), words(spoken)
@@ -59,7 +63,8 @@ class Session:
         self._sending = asyncio.Lock()
         self._next_id = 0
         self._lines: dict[int, str] = {}
-        self._recent: deque[str] = deque(maxlen=5)
+        self._recent: deque[tuple[float, str]] = deque(maxlen=8)  # when each line began to play
+        self._quiet_at = self._began = 0.0  # when the tutor last fell silent, and when the learner last began
         self.settings, self._settings_of = dict(settings.DEFAULTS), None
         self._cut_off = False
         self._sounding = False  # the browser is playing, or is about to
@@ -107,8 +112,9 @@ class Session:
             await self._stop_talking()
             self._begin(self.tutor.open(message["lesson"]))
         elif kind == "playing":
-            self._recent.append(self._lines.pop(message.get("id"), ""))
+            self._recent.append((time.monotonic(), self._lines.pop(message.get("id"), "")))
         elif kind == "quiet":
+            self._quiet_at = time.monotonic()
             self._sounding = False
             self.listener.guarded = False
         elif kind == "mic_off":
@@ -120,7 +126,8 @@ class Session:
         for event in self.listener.feed(samples):
             if event.kind == "started":
                 self._starts += 1
-                self._gap = time.monotonic() - self._ended + self.listener.pause
+                self._began = time.monotonic()
+                self._gap = self._began - self._ended + self.listener.pause
                 await self.send(type="hearing", on=True)
                 if self._sounding:
                     await self.send(type="duck")
@@ -136,7 +143,16 @@ class Session:
                 self._ended = time.monotonic()
                 early, self._early = self._early, None
                 before = self._turn
-                self._turn = asyncio.create_task(self._finish_turn(event.audio, early, before, event.longest_pause, self._gap))
+                self._turn = asyncio.create_task(self._finish_turn(event.audio, early, before, event.longest_pause, self._gap, self._began, self._ended - self.listener.pause))
+
+    def _playing_during(self, began: float, ended: float) -> str:
+        """What the tutor said aloud while this turn was spoken. Only that can be an echo.
+        A learner who says a choice before or after it is read is answering."""
+        began -= ECHO_DELAY
+        if not self._sounding and self._quiet_at < began:
+            return ""
+        before = [text for at, text in self._recent if at <= began][-1:]
+        return " ".join(before + [text for at, text in self._recent if began < at < ended - OVERHEARD])
 
     async def _write_down(self, audio: np.ndarray) -> str:
         return await asyncio.to_thread(self.transcriber.write_down, audio, self._topic())
@@ -149,7 +165,7 @@ class Session:
             return ""
         return f"{self.tutor.lesson['title']}. {', '.join(part['name'] for part in self.tutor.lesson['parts'])}."
 
-    async def _finish_turn(self, audio: np.ndarray, early: asyncio.Task | None, before: asyncio.Task | None, longest: float = 0.0, gap: float = 0.0) -> None:
+    async def _finish_turn(self, audio: np.ndarray, early: asyncio.Task | None, before: asyncio.Task | None, longest: float = 0.0, gap: float = 0.0, began: float = 0.0, ended: float = 0.0) -> None:
         if before and not before.done():
             await asyncio.wait([before])
         await self.send(type="hearing", on=False)
@@ -166,14 +182,14 @@ class Session:
             text = held
         elif held:
             text, longest = f"{held} {text}", max(longest, gap)
-        if not text or is_echo(text, " ".join(self._recent)):
+        if not text or is_echo(text, self._playing_during(began, ended)):
             await self.send(type="unduck")
             # Say so once when a real attempt was not understood. Stay quiet for noise after that.
             if not text and not self._sounding and not self._busy() and len(audio) > 2.2 * 16000 and self._missed == 0:
                 self._missed += 1
                 self._begin(self._plain("Sorry, I didn't catch that. Could you say it again?"))
             return
-        if self._sounding and is_nod(text, self._recent[-1] if self._recent else "") and self.tutor.pending is None:
+        if self._sounding and is_nod(text, self._recent[-1][1] if self._recent else "") and self.tutor.pending is None:
             await self.send(type="unduck")
             return
         self._missed = 0
@@ -217,7 +233,7 @@ class Session:
             try:
                 samples, rate = await self.voice.prepare(text, self.settings["voice"], self.settings["speed"])
                 self._sounding = self.listener.guarded = True
-                self._recent.append(text)
+                self._recent.append((time.monotonic(), text))
             except Exception:
                 logger.exception("The voice could not say a problem")
         async with self._sending:
@@ -230,6 +246,8 @@ class Session:
 
     async def _stop_talking(self) -> None:
         self._cut_off = self._sounding or self._busy()
+        if self._sounding:
+            self._quiet_at = time.monotonic()
         if self._reply and not self._reply.done():
             self._reply.cancel()
             await asyncio.wait([self._reply])

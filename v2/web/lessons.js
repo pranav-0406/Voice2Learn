@@ -112,6 +112,9 @@ async function list() {
       remove.onclick = () => confirm(`Delete ${lesson.title}?`, 'The lesson will be erased from this computer. This cannot be undone.', 'Delete', async () => { try { await ask(`/api/lessons/${lesson.id}`, 'DELETE'); list() } catch (error) { note(error.message) } })
       return make('li', {}, make('span', { textContent: `${lesson.title}, ${lesson.subject}` }), change, remove)
     }))
-  } catch (error) { note(error.message) }
+  } catch (error) {
+    note(error.message)
+    if ([401, 403].includes(error.status)) $('source').hidden = $('own-lessons').hidden = true // nothing here would work
+  }
 }
 list()

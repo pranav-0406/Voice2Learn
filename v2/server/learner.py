@@ -116,7 +116,10 @@ class Store:
             CREATE TABLE IF NOT EXISTS app (name TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
 
-    def _run(self, sql: str, values: tuple = ()) -> list[tuple]:
+    def script(self, sql: str) -> None:
+        self._db.executescript(sql)
+
+    def run(self, sql: str, values: tuple = ()) -> list[tuple]:
         with self._db, closing(self._db.execute(sql, values)) as cursor:
             return cursor.fetchall()
 
@@ -125,7 +128,7 @@ class Store:
         return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
     def learners(self) -> list[dict]:
-        rows = self._run("""SELECT l.id, l.name, l.lesson_id, l.part, COUNT(e.id), MAX(e.at) FROM learner l
+        rows = self.run("""SELECT l.id, l.name, l.lesson_id, l.part, COUNT(e.id), MAX(e.at) FROM learner l
                             LEFT JOIN evidence e ON e.learner_id = l.id GROUP BY l.id ORDER BY l.name""")
         return [dict(zip(("id", "name", "lesson_id", "part", "answers", "last_answer"), row)) for row in rows]
 
@@ -134,41 +137,41 @@ class Store:
 
     def add(self, name: str) -> int:
         """Returns the learner with this name, and creates them the first time."""
-        self._run("INSERT OR IGNORE INTO learner (name, created_at) VALUES (?, ?)", (name, self._now()))
-        return self._run("SELECT id FROM learner WHERE name = ?", (name,))[0][0]
+        self.run("INSERT OR IGNORE INTO learner (name, created_at) VALUES (?, ?)", (name, self._now()))
+        return self.run("SELECT id FROM learner WHERE name = ?", (name,))[0][0]
 
     def remove(self, learner_id: int) -> bool:
         found = self.learner(learner_id) is not None
-        self._run("DELETE FROM learner WHERE id = ?", (learner_id,))
+        self.run("DELETE FROM learner WHERE id = ?", (learner_id,))
         return found
 
     def remember_place(self, learner_id: int, lesson_id: str, part: int) -> None:
-        self._run("UPDATE learner SET lesson_id = ?, part = ? WHERE id = ?", (lesson_id, part, learner_id))
+        self.run("UPDATE learner SET lesson_id = ?, part = ? WHERE id = ?", (lesson_id, part, learner_id))
 
     def settings(self, learner_id: int) -> dict:
-        return {name: json.loads(value) for name, value in self._run("SELECT name, value FROM setting WHERE learner_id = ?", (learner_id,))}
+        return {name: json.loads(value) for name, value in self.run("SELECT name, value FROM setting WHERE learner_id = ?", (learner_id,))}
 
     def set(self, learner_id: int, name: str, value: object) -> None:
-        self._run("INSERT OR REPLACE INTO setting (learner_id, name, value) VALUES (?, ?, ?)", (learner_id, name, json.dumps(value)))
+        self.run("INSERT OR REPLACE INTO setting (learner_id, name, value) VALUES (?, ?, ?)", (learner_id, name, json.dumps(value)))
 
     def kept(self, name: str) -> object:
-        """Something the app itself remembers, such as the adults' PIN."""
-        row = self._run("SELECT value FROM app WHERE name = ?", (name,))
+        """Something the app itself remembers, such as a choice that is not about one learner."""
+        row = self.run("SELECT value FROM app WHERE name = ?", (name,))
         return json.loads(row[0][0]) if row else None
 
     def keep(self, name: str, value: object) -> None:
-        self._run("INSERT OR REPLACE INTO app (name, value) VALUES (?, ?)", (name, json.dumps(value)))
+        self.run("INSERT OR REPLACE INTO app (name, value) VALUES (?, ?)", (name, json.dumps(value)))
 
     def take_back(self, learner_id: int, question: str) -> None:
         """Removes the newest answer to a question, because the app misheard it."""
-        self._run("DELETE FROM evidence WHERE id = (SELECT MAX(id) FROM evidence WHERE learner_id = ? AND question = ?)", (learner_id, question))
+        self.run("DELETE FROM evidence WHERE id = (SELECT MAX(id) FROM evidence WHERE learner_id = ? AND question = ?)", (learner_id, question))
 
     def record(self, learner_id: int, lesson_id: str, right: bool, kind: str, question: str = "", given: str = "") -> None:
-        self._run("INSERT INTO evidence (learner_id, lesson_id, question, given, right, kind, at) VALUES (?,?,?,?,?,?,?)",
+        self.run("INSERT INTO evidence (learner_id, lesson_id, question, given, right, kind, at) VALUES (?,?,?,?,?,?,?)",
                   (learner_id, lesson_id, question, given, int(right), kind, self._now()))
 
     def evidence(self, learner_id: int) -> list[dict]:
-        rows = self._run("SELECT lesson_id, question, given, right, kind, at FROM evidence WHERE learner_id = ? ORDER BY id", (learner_id,))
+        rows = self.run("SELECT lesson_id, question, given, right, kind, at FROM evidence WHERE learner_id = ? ORDER BY id", (learner_id,))
         return [dict(zip(("lesson_id", "question", "given", "right", "kind", "at"), row)) | {"right": bool(row[3])} for row in rows]
 
     def topics(self, learner_id: int) -> dict[str, Topic]:

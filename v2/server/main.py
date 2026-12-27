@@ -18,8 +18,8 @@ from pydantic import BaseModel, Field
 from .ears import SpeechDetector, Transcriber
 from .learner import ENOUGH_FOR_SUBJECT, Store, by_subject, weakest
 from .lessons import SUBJECT_NAMES, LessonError, load
+from .logins import Logins, TooManyTries
 from .maker import LONGEST, OwnLessons, draft, lesson_id as id_for
-from .pin import Door, TooManyTries
 from .mind import Mind, MindUnavailable
 from .revision import due_now, schedule
 from .session import Session
@@ -38,7 +38,23 @@ class Draft(BaseModel):
     text: str = Field(min_length=200, max_length=LONGEST)
 
 
-class Pin(BaseModel):
+class SignIn(BaseModel):
+    name: str = Field(max_length=80)
+    pin: str = Field(max_length=20)
+
+
+class NewLogin(SignIn):
+    role: str
+    learners: list[int] = []
+
+
+class LoginChange(BaseModel):
+    learners: list[int] | None = None
+    pin: str | None = Field(None, max_length=20)
+
+
+class OwnPin(BaseModel):
+    present: str = Field(max_length=20)
     pin: str = Field(max_length=20)
 
 
@@ -87,16 +103,31 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
 
     app = FastAPI(title="Voice2Learn", lifespan=life, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store, app.state.ready = store, ready
-    door = Door(store)
+    logins = Logins(store)
     KEY = f"v2l_key_{PORT}"
+
+    def me_of(request: Request) -> dict | None:
+        return logins.who(request.cookies.get(KEY))
+
+    def mine(request: Request, learner_id: int) -> dict:
+        """The learner, or 404. A learner of somebody else looks the same as one who does not exist."""
+        person = store.learner(learner_id)
+        if not person or not logins.may_see(me_of(request), learner_id):
+            raise HTTPException(404, "There is no such learner.")
+        return person
 
     @app.middleware("http")
     async def only_this_computer(request: Request, call_next):
         """Other websites open in the same browser must not read or change learner records."""
         if request.headers.get("host") not in HOSTS or (request.method != "GET" and request.headers.get("origin") not in {f"http://{host}" for host in HOSTS}):
             return JSONResponse({"detail": "Open this app on its own address."}, 403)
-        if request.url.path.startswith(("/api/learners", "/api/lessons")) and not door.is_open(request.cookies.get(KEY)):
-            return JSONResponse({"detail": "Enter the PIN on the Progress page first."}, 401)
+        path, me = request.url.path, me_of(request)
+        if logins.any() and not me and path.startswith(("/api/learners", "/api/lessons", "/api/logins")):
+            return JSONResponse({"detail": "Sign in on the Progress page first."}, 401)
+        if path.startswith("/api/lessons") and not logins.may_make_lessons(me):
+            return JSONResponse({"detail": "Only teachers can make lessons."}, 403)
+        if path.startswith("/api/logins") and not logins.may_manage(me):
+            return JSONResponse({"detail": "Only the person in charge can change logins."}, 403)
         reply = await call_next(request)
         reply.headers["Content-Security-Policy"] = "default-src 'self'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
         reply.headers["X-Content-Type-Options"] = "nosniff"
@@ -107,50 +138,83 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
     async def readiness() -> dict:
         return ready
 
-    def give(key: str) -> JSONResponse:
-        reply = JSONResponse({"has_pin": True, "open": True})
+    def signed_in(key: str) -> JSONResponse:
+        reply = JSONResponse({"signed_in": True})
         reply.set_cookie(KEY, key, httponly=True, samesite="strict")
         return reply
 
-    @app.get("/api/pin")
-    def pin_state(request: Request) -> dict:
-        return {"has_pin": door.has_pin, "open": door.is_open(request.cookies.get(KEY))}
-
-    @app.post("/api/pin")
-    def choose_pin(wanted: Pin, request: Request) -> JSONResponse:
-        if not door.is_open(request.cookies.get(KEY)):
-            raise HTTPException(401, "Enter the present PIN first.")
+    def allowed(change):
         try:
-            return give(door.choose(wanted.pin))
+            return change()
         except ValueError as error:
             raise HTTPException(422, str(error))
 
-    @app.post("/api/pin/unlock")
-    def unlock(wanted: Pin) -> JSONResponse:
+    @app.get("/api/me")
+    def whoami(request: Request) -> dict:
+        me = me_of(request)
+        return {"names": logins.names(), "me": me, "may_make_lessons": logins.may_make_lessons(me), "may_manage": logins.may_manage(me)}
+
+    @app.post("/api/sign-in")
+    def sign_in(wanted: SignIn) -> JSONResponse:
         try:
-            key = door.unlock(wanted.pin)
+            key = logins.sign_in(wanted.name, wanted.pin)
         except TooManyTries as error:
             raise HTTPException(429, f"Too many wrong tries. Try again in {error.wait} seconds.")
         if not key:
             raise HTTPException(403, "That PIN is not right.")
-        return give(key)
+        return signed_in(key)
 
-    @app.delete("/api/pin")
-    def remove_pin(request: Request) -> dict:
-        if not door.is_open(request.cookies.get(KEY)):
-            raise HTTPException(401, "Enter the present PIN first.")
-        door.remove()
-        return {"has_pin": False, "open": True}
+    @app.post("/api/sign-out")
+    def sign_out(request: Request) -> dict:
+        logins.sign_out(request.cookies.get(KEY))
+        return {"signed_in": False}
+
+    @app.post("/api/me/pin")
+    def own_pin(wanted: OwnPin, request: Request) -> JSONResponse:
+        me = me_of(request)
+        if not me:
+            raise HTTPException(401, "Sign in first.")
+        try:
+            if not logins.sign_in(me["name"], wanted.present):
+                raise HTTPException(403, "The present PIN is not right.")
+        except TooManyTries as error:
+            raise HTTPException(429, f"Too many wrong tries. Try again in {error.wait} seconds.")
+        allowed(lambda: logins.set_pin(me["id"], wanted.pin))
+        return signed_in(logins.sign_in(me["name"], wanted.pin))
+
+    @app.get("/api/logins")
+    def all_logins() -> list[dict]:
+        return logins.everyone()
+
+    @app.post("/api/logins")
+    def add_login(wanted: NewLogin) -> Response:
+        first = not logins.any()
+        login_id = allowed(lambda: logins.add(wanted.name, wanted.role, wanted.pin, wanted.learners))
+        return signed_in(logins.sign_in(wanted.name, wanted.pin)) if first else JSONResponse({"id": login_id})
+
+    @app.put("/api/logins/{login_id}")
+    def change_login(login_id: int, wanted: LoginChange) -> dict:
+        if not logins.person(login_id):
+            raise HTTPException(404, "There is no such login.")
+        if wanted.pin is not None:
+            allowed(lambda: logins.set_pin(login_id, wanted.pin))
+        if wanted.learners is not None:
+            logins.choose_learners(login_id, wanted.learners)
+        return {"saved": True}
+
+    @app.delete("/api/logins/{login_id}")
+    def remove_login(login_id: int) -> dict:
+        allowed(lambda: logins.remove(login_id))
+        return {"removed": True}
 
     @app.get("/api/learners")
-    def learners() -> list[dict]:
-        return store.learners()
+    def learners(request: Request) -> list[dict]:
+        me = me_of(request)
+        return [person for person in store.learners() if logins.may_see(me, person["id"])]
 
     @app.get("/api/learners/{learner_id}")
-    def report(learner_id: int) -> dict:
-        person = store.learner(learner_id)
-        if not person:
-            raise HTTPException(404, "There is no such learner.")
+    def report(learner_id: int, request: Request) -> dict:
+        person = mine(request, learner_id)
         subjects = by_subject(store.topics(learner_id), lessons)
         weak = weakest(subjects)
         questions = {question["id"]: question for lesson in lessons.values() for question in lesson["quiz"]}
@@ -158,6 +222,7 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
         latest: dict[str, dict] = {row["question"]: row for row in rows if row["question"] in questions}
         return {
             "learner": person,
+            "may_delete": logins.may_delete(me_of(request), learner_id),
             "weakest": SUBJECT_NAMES[weak.subject] if weak else None,
             "enough": ENOUGH_FOR_SUBJECT,
             "due": len(due_now(rows, set(questions))),
@@ -171,10 +236,9 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
         }
 
     @app.get("/api/learners/{learner_id}/answers.csv")
-    def answers(learner_id: int) -> Response:
+    def answers(learner_id: int, request: Request) -> Response:
         """Every answer, for a teacher's spreadsheet."""
-        if not store.learner(learner_id):
-            raise HTTPException(404, "There is no such learner.")
+        mine(request, learner_id)
         questions = {question["id"]: question for lesson in lessons.values() for question in lesson["quiz"]}
 
         def safe(text: object) -> str:
@@ -231,9 +295,11 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
         return {"removed": True}
 
     @app.delete("/api/learners/{learner_id}")
-    def remove(learner_id: int) -> dict:
-        if not store.remove(learner_id):
-            raise HTTPException(404, "There is no such learner.")
+    def remove(learner_id: int, request: Request) -> dict:
+        mine(request, learner_id)
+        if not logins.may_delete(me_of(request), learner_id):
+            raise HTTPException(403, "A teacher cannot delete a learner. Ask a parent or the person in charge.")
+        store.remove(learner_id)
         return {"removed": True}
 
     @app.websocket("/talk")

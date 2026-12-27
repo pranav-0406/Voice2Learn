@@ -9,7 +9,8 @@ from server.ears import Listener
 from server.learner import KNOWN_AT_START, Store, by_subject, trace, update, weakest
 from server.lessons import LessonError, load, parse
 from server.mind import Meaning, said_plainly, spoken
-from server.pin import Door, TooManyTries
+from server.logins import Logins, TooManyTries
+from server.main import PORT, create_app
 from server.session import Session, SCROLL, is_echo, is_nod
 from server.tutor import Tutor, words
 from server import safety
@@ -326,7 +327,7 @@ def test_a_returning_learner_is_offered_what_is_due_and_yes_starts_it():
         lesson = LESSONS["english-sea-turtles"]
         tutor.store.remember_place(tutor.learner_id, lesson["id"], 1)
         tutor.store.record(tutor.learner_id, lesson["id"], False, "answer", lesson["quiz"][0]["id"], "x")
-        tutor.store._run("UPDATE evidence SET at = '2026-01-01T00:00:00+00:00'")
+        tutor.store.run("UPDATE evidence SET at = '2026-01-01T00:00:00+00:00'")
 
         async def begin():
             return [line.text async for line in tutor.start()]
@@ -458,28 +459,79 @@ def test_a_pause_inside_a_sentence_is_measured():
     assert events[-1].longest_pause == pytest.approx(25 * .032)
 
 
-def test_pin_locks_after_wrong_tries_and_opens_with_the_right_one():
+def test_a_login_locks_after_wrong_tries_and_opens_with_the_right_pin():
     now = [1000.0]
     store = Store(":memory:")
-    door = Door(store, clock=lambda: now[0])
-    assert door.is_open(None)
+    logins = Logins(store, clock=lambda: now[0])
     with pytest.raises(ValueError):
-        door.choose("12a4")
-    key = door.choose("4826")
-    assert door.is_open(key) and not door.is_open(None) and not door.is_open("made up")
-    assert "4826" not in str(store.kept("pin"))
+        logins.add("Latha", "teacher", "12a4")
+    logins.add("Latha", "teacher", "4826")
+    key = logins.sign_in("latha", "4826")
+    assert logins.who(key)["in_charge"] and logins.who(None) is None and logins.who("made up") is None
+    assert "4826" not in str(store.run("SELECT * FROM login"))
     for _ in range(5):
-        assert door.unlock("0000") is None
+        assert logins.sign_in("Latha", "0000") is None
     with pytest.raises(TooManyTries):
-        door.unlock("4826")
+        logins.sign_in("Latha", "4826")
     with pytest.raises(TooManyTries):
-        Door(store, clock=lambda: now[0]).unlock("4826")  # a restart does not help
+        Logins(store, clock=lambda: now[0]).sign_in("Latha", "4826")  # a restart does not help
     now[0] += 31
-    assert door.is_open(door.unlock("4826"))
+    assert logins.who(logins.sign_in("Latha", "4826"))
     now[0] += 31 * 60
-    assert not door.is_open(key)
-    door.remove()
-    assert door.is_open(None)
+    assert logins.who(key) is None
+
+
+def test_the_old_single_pin_becomes_the_login_in_charge():
+    from server.logins import _sealed
+    store = Store(":memory:")
+    salt, sealed = _sealed("4826")
+    store.keep("pin", {"salt": salt, "hash": sealed})
+    logins = Logins(store)
+    assert logins.who(logins.sign_in("Adult", "4826"))["in_charge"] and store.kept("pin") is None
+    assert Logins(store).names() == ["Adult"]
+
+
+def test_each_adult_reaches_only_what_is_theirs(tmp_path):
+    from fastapi.testclient import TestClient
+    app = create_app(tmp_path / "x.db", mind=FakeMind(), warm=False)
+    store = app.state.store
+    asha, ravi = store.add("Asha"), store.add("Ravi")
+    browser = lambda: TestClient(app, base_url=f"http://localhost:{PORT}", headers={"origin": f"http://localhost:{PORT}"})
+    charge, parent, teacher, nobody = browser(), browser(), browser(), browser()
+    assert nobody.get("/api/learners").status_code == 200  # open until there is a login
+    login = lambda name, role, learners=(): {"name": name, "role": role, "pin": "4826", "learners": list(learners)}
+    assert charge.post("/api/logins", json=login("Latha", "teacher")).status_code == 200
+    assert charge.post("/api/logins", json=login("Uma", "parent", [asha])).status_code == 200
+    assert charge.post("/api/logins", json=login("Selvi", "teacher", [ravi])).status_code == 200
+    assert charge.post("/api/logins", json=login("uma", "parent")).status_code == 422
+    for person, name in ((parent, "Uma"), (teacher, "Selvi")):
+        assert person.post("/api/sign-in", json={"name": name, "pin": "4826"}).status_code == 200
+
+    for path in ("/api/learners", f"/api/learners/{asha}", f"/api/learners/{asha}/answers.csv", "/api/lessons", "/api/logins"):
+        assert nobody.get(path).status_code == 401, path
+    assert [person["name"] for person in parent.get("/api/learners").json()] == ["Asha"]
+    assert [person["name"] for person in teacher.get("/api/learners").json()] == ["Ravi"]
+    assert len(charge.get("/api/learners").json()) == 2
+    for path in (f"/api/learners/{ravi}", f"/api/learners/{ravi}/answers.csv"):
+        assert parent.get(path).status_code == 404 and teacher.get(path).status_code == 200
+    assert parent.delete(f"/api/learners/{ravi}").status_code == 404
+    assert teacher.delete(f"/api/learners/{ravi}").status_code == 403 and store.learner(ravi)
+    assert parent.get("/api/lessons").status_code == 403 and teacher.get("/api/lessons").status_code == 200
+    for person in (parent, teacher):
+        assert person.get("/api/logins").status_code == 403
+        assert person.post("/api/logins", json=login("Mine", "teacher")).status_code == 403
+        assert person.put("/api/logins/2", json={"learners": [asha, ravi]}).status_code == 403
+        assert person.delete("/api/logins/1").status_code == 403
+
+    ids = {person["name"]: person["id"] for person in charge.get("/api/logins").json()}
+    assert charge.delete(f"/api/logins/{ids['Latha']}").status_code == 422  # someone has to stay in charge
+    charge.put(f"/api/logins/{ids['Uma']}", json={"learners": []})
+    assert parent.get(f"/api/learners/{asha}").status_code == 404  # at once, without signing in again
+    assert teacher.post("/api/me/pin", json={"present": "0000", "pin": "1111"}).status_code == 403
+    assert teacher.post("/api/me/pin", json={"present": "4826", "pin": "1111"}).status_code == 200 and teacher.get("/api/learners").status_code == 200
+    charge.delete(f"/api/logins/{ids['Selvi']}")
+    assert teacher.get("/api/learners").status_code == 401  # a removed login is signed out
+    assert parent.post("/api/sign-out").status_code == 200 and parent.get("/api/learners").status_code == 401
 
 
 def test_a_misheard_answer_does_not_count():
@@ -551,6 +603,20 @@ def test_the_rest_of_an_unfinished_sentence_is_joined_and_the_pause_is_learned()
     heard, pauses = asyncio.run(talk())
     assert heard == ["It is because the particles spread out"]
     assert len(pauses) == 1 and pauses[0] > pace.USUAL
+
+
+def test_saying_a_choice_is_an_answer_unless_that_choice_is_playing():
+    session = Session(None, in_quiz(), Detector(), None, None)
+    choice = "they stay close together and only vibrate"
+    session._recent.extend([(8.0, "Why does a solid have a fixed shape?"), (10.0, "B, They stay close together and only vibrate."), (13.0, "Or C, they fly about in every direction.")])
+    session._sounding = True
+    echo = lambda text, began, ended: is_echo(text, session._playing_during(began, ended))
+    assert echo(choice, 10.8, 13.2)
+    assert not echo(choice, 8.0, 10.4)  # said before the tutor reached it
+    assert not echo(choice, 14.5, 17.0)  # said while C is being read
+    session._sounding, session._quiet_at = False, 16.0
+    assert echo("they fly about in every direction", 13.8, 16.2)
+    assert not echo("they fly about in every direction", 17.5, 19.5)  # the tutor has stopped
 
 
 # ---- keeping children safe ----

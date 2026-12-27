@@ -17,7 +17,7 @@ The browser checks below need that running, with a new database each time. They 
 | Newer screens | `node tests\features.mjs <folder>` | Topics, settings, revision, report and lesson maker |
 | Child safety | `.venv\Scripts\python tests\safety_check.py` and the same with `safety_unseen.txt` | Noticing a child in trouble, and leaving lessons alone |
 | Temptations | `.venv\Scripts\python tests\tempt.py` | Prints replies to 18 attempts to lead the tutor astray, for a person to read |
-| First app's features | `node tests\carried.mjs <folder>` | More time, scrolling, drafts and the PIN |
+| First app's features | `node tests\carried.mjs <folder>` | More time, scrolling, drafts and the logins |
 | First app's sentences | `.venv\Scripts\python tests\first_app_check.py` | Finding a lesson with 96 sentences written for the first app |
 | Smoothness | `node tests\weight.mjs` | Pictures a second and browser memory, with and without a graphics chip |
 | Pictures | `node tests\pictures.mjs <folder>` | One sheet with every picture, to look at |
@@ -30,7 +30,7 @@ Measured on one Windows 11 laptop, using the processor for hearing and speaking.
 
 | Check | Result |
 | --- | --- |
-| Rules | 86 of 86 pass |
+| Rules | 89 of 89 pass |
 | Child safety, 92 sentences used while building | 35 of 35 about danger or sadness get a caring reply. 11 of 12 unsuitable ones are turned away, and the other gets a caring reply. 3 of 43 ordinary ones get a caring reply they did not need. |
 | Child safety, 50 fresh sentences | On the first run 19 of 20 about danger or sadness got a caring reply, and 4 of 25 ordinary ones raised a false alarm. After fixing those it is 20 of 20 and 1 of 25, but the sentences are no longer fresh. |
 | Child safety, 221 everyday sentences from the other checks | 1 false alarm |
@@ -39,8 +39,8 @@ Measured on one Windows 11 laptop, using the processor for hearing and speaking.
 | Every control | All 27 checks pass |
 | Missing models | All 6 checks pass |
 | Setup from nothing | `setup.cmd` finished in a new folder and the app started from it. The language model, Whisper and the larger voice file were already on the laptop, so those downloads were not tested. |
-| Spoken lesson | 17 of 17 turns as expected. The reply starts 1.9 s after the learner stops (middle), 5.7 s at the slowest. |
-| First app's features | All 18 checks pass |
+| Spoken lesson | 17 of 17 turns as expected. The reply starts 1.9 s after the learner stops (middle), 5.7 s at the slowest. The run after the logins and safety checks was also 17 of 17, but replies started after 3.1 s (middle), 4.5 s at most. Another program was using about 8 of the 16 processor threads, so this must be measured again on a quiet computer. |
+| First app's features | All 22 checks pass, with the logins |
 | First app's sentences | 87 of 96 open the expected lesson. Some of the nine misses are doubtful labels, such as "the full lesson on plants" expecting Measurements. |
 | Newer screens | All 20 checks pass. One draft lesson took 10 s to write. |
 

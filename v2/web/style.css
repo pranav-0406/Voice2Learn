@@ -168,7 +168,7 @@ dialog [type="submit"] { margin-top: 1.75rem; background: var(--dot); border-col
 .report header a { color: inherit; }
 #due { margin-top: .6rem; }
 @media print {
-  .report header, #people, .actions, .report details, .report section:last-child, dialog { display: none; }
+  .report header, #people, .actions, .report details, #logins-section, #own-section, dialog { display: none !important; }
   .report { font-size: 11pt; } .report section { margin-top: 1.5rem; } .report tr { break-inside: avoid; }
   .ten i { print-color-adjust: exact; }
 }
@@ -181,16 +181,23 @@ dialog [type="submit"] { margin-top: 1.75rem; background: var(--dot); border-col
 .maker .piece { border: 0; border-top: 2px solid var(--line); padding: 1rem 0 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .8rem 1.25rem; }
 .maker .piece legend { float: left; margin: 0; font-size: 1.2rem; grid-column: 1; } .maker .piece .leave { grid-column: -2; justify-self: end; border: 0; color: #a3172f; text-decoration: underline; text-underline-offset: .25em; padding: 0; }
 .maker .piece textarea { min-height: 6rem; } .maker .piece label { font-weight: 400; margin: 0; } .maker .piece .wide { grid-column: 1 / -1; }
-.maker .main { background: #1b4db8; border-color: #1b4db8; color: #fff; font-weight: 700; } .maker .main:disabled { background: #fff; color: var(--soft); border-color: var(--line); cursor: progress; }
+.report .main { background: #1b4db8; border-color: #1b4db8; color: #fff; font-weight: 700; } .report .main:disabled { background: #fff; color: var(--soft); border-color: var(--line); cursor: progress; }
 .maker .hint { color: var(--soft); }
 #doubts { padding-left: 1.2rem; } #doubts li { margin-top: .5rem; }
 #own li { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid #c9d0de; } #own { list-style: none; padding: 0; } #own span { flex: 1 1 16rem; }
 
 /* The PIN on the Progress page */
-#lock, #new-pin-form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-block: 1rem; }
+#lock, #new-login, #own-pin { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin-block: 1rem; }
+#new-login h3 { width: 100%; font-size: 1.15rem; }
+#lock p, #new-login p, #own-pin p { margin: 0; } #lock label, #new-login label, #own-pin label { display: block; margin-bottom: .3rem; }
+#logins fieldset { border: 0; border-top: 1px solid #c9d0de; padding: 0; margin: 1rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; }
+#logins legend { float: left; width: 100%; font-weight: 700; padding: .8rem 0 0; }
+#logins label { display: flex; align-items: center; gap: .6rem; min-height: 48px; cursor: pointer; }
+#logins input { width: 22px; height: 22px; accent-color: #1b4db8; }
+#logins button { margin-left: auto; }
 #lock[hidden] { display: none; }
-#pin, #new-pin { width: 9rem; min-height: 48px; padding: 0 .9rem; font: inherit; color: inherit; background: none; border: 2px solid #8791ad; border-radius: 12px; }
+#lock input, #lock select, #new-login input, #new-login select, #own-pin input { width: 13rem; max-width: 100%; min-height: 48px; padding: 0 .9rem; font: inherit; color: inherit; background: none; border: 2px solid #8791ad; border-radius: 12px; }
 .maker #length { margin-bottom: 1.25rem; }
-.maker select { appearance: none; padding-right: 2.5rem; background: #fff url(down.svg) no-repeat right 1rem center; }
+.report form select { appearance: none; padding-right: 2.5rem !important; background: #fff url(down.svg) no-repeat right 1rem center !important; }
 .report .empty th, .report .empty td { font-weight: 400; }
 :root[data-large] .asking #caption { font-size: 1.7rem; }

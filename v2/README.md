@@ -50,7 +50,9 @@ Set these as environment variables before starting.
 
 ## Privacy
 
-The app listens only on this computer. Speech is turned into text in memory and never saved. The database holds first names, answers and progress, and **Progress** has a button that deletes a learner. You can choose a PIN there, so that only adults open Progress and the lesson maker. If you forget it, close the app and run `.venv\Scripts\python -m server.pin` from this folder.
+The app listens only on this computer. Speech is turned into text in memory and never saved. The database holds first names, answers and progress, and **Progress** has a button that deletes a learner. Make a login there so that children cannot open it. The first person to do so is in charge and can add parents, who see only their own children, and teachers, who see only their class. If a PIN is forgotten, close the app and run `.venv\Scripts\python -m server.logins` from this folder.
+
+If a child says that they are hurt or unsafe, the tutor gives a fixed reply with the child helpline number, 1098. It can miss things, and it tells nobody, so an adult should be nearby.
 
 ## More
 

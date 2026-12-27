@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what changed, why, and how it was checked. Test results are in [TESTING.md](TESTING.md).
 
+## 27 December 2026: logins for parents and teachers
+
+| Change | Reason | Files |
+| --- | --- | --- |
+| Parents and teachers sign in with a name and a PIN on the Progress page. A parent sees only their own children. A teacher sees only their class, and can make lessons. | The owner asked for separate logins | `server/logins.py`, `server/main.py`, `web/progress.*` |
+| The first person to make a login is in charge. They add the others, and tick the children each one may see. | Someone has to decide who belongs to whom, and a wrong guess would show a child's record to a stranger | same |
+| Children have no login. They tell the tutor their name, as before. | A password said aloud is not secret, and some cannot type | |
+| An answer in the exact words of a choice is no longer ignored | The app took it for its own voice coming back through the microphone, even when the learner spoke before that choice was read. Now only words that were playing during the turn can be an echo. | `server/session.py` |
+| Only a parent of the child, or the person in charge, can delete a learner | A teacher should not erase a child's record | same |
+| This replaces the single PIN. A PIN that was already chosen becomes a login named "Adult". | One PIN showed every child to every adult | `server/logins.py` |
+
+Everything is on one computer, so a teacher sees only students who use that computer. Seeing them from another place needs a server, secure connections and stronger passwords, and none of that is built.
+
 ## 27 December 2026: keeping children safe
 
 Until now the language model alone decided how to answer a child who said they were hurt, and nothing checked what it was about to say.

@@ -54,18 +54,30 @@ async function show(id) {
   $('teach-section').hidden = !report.teach_backs.length
   $('teach').replaceChildren(...report.teach_backs.map(item => make('tr', make('td', item.lesson), make('td', item.result))))
   $('people').hidden = document.querySelectorAll('#people button').length < 2 // nobody to choose between
+  $('remove').hidden = !report.may_delete
   $('report').hidden = false
 }
 
+const send = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+let people = [], confirmed = null
+
 async function load() {
   try {
-    const { has_pin, open } = await get('/api/pin')
-    $('lock').hidden = open
-    $('people').hidden = $('pin-section').hidden = !open
-    if (!open) { $('report').hidden = true; $('title').textContent = 'Progress'; $('summary').textContent = 'This page is for parents and teachers. Type the PIN to open it.'; return $('pin').focus() }
-    $('pin-text').textContent = has_pin ? 'This page and the lesson maker need a PIN. They lock again after half an hour without use, or when the app restarts.' : 'Anyone who uses this computer can open this page. Choose a PIN if learners should not see it. They never need it to talk to the tutor.'
-    $('no-pin').hidden = !has_pin
-    const people = await get('/api/learners')
+    const { names, me, may_make_lessons, may_manage } = await get('/api/me')
+    const locked = names.length > 0 && !me
+    $('maker').hidden = !may_make_lessons
+    $('sign-out').hidden = $('own-section').hidden = !me
+    $('lock').hidden = !locked
+    $('logins-section').hidden = !may_manage
+    $('report').hidden = $('people').hidden = true
+    $('title').textContent = 'Progress'
+    if (locked) {
+      $('who').replaceChildren(...names.map(name => new Option(name, name)))
+      $('summary').textContent = 'This page is for parents and teachers. Sign in to see it.'
+      return $('pin').focus()
+    }
+    people = await get('/api/learners')
+    if (may_manage) showLogins(names.length ? await get('/api/logins') : [])
     $('people').replaceChildren(...people.map(person => {
       const button = make('button', person.name)
       button.type = 'button'
@@ -75,32 +87,80 @@ async function load() {
     }))
     if (people.length) return await show(people[0].id)
     current = null
-    $('report').hidden = true
-    $('title').textContent = 'Progress'
-    $('summary').textContent = 'Nobody has started yet. After someone talks to the tutor and answers some questions, their progress appears here.'
+    $('summary').textContent = me && !me.in_charge
+      ? `No children are chosen for you yet, ${me.name}. Ask the person in charge of the logins to choose them.`
+      : 'Nobody has started yet. After someone talks to the tutor and answers some questions, their progress appears here.'
   } catch { failed() }
 }
 
 function failed() { $('report').hidden = true; $('summary').textContent = 'Progress could not be loaded. Check that the app is still running, then reload this page.' }
 
-const withPin = (method, pin) => ({ method, headers: { 'Content-Type': 'application/json' }, body: pin && JSON.stringify({ pin }) })
+function ask(title, text, action) {
+  $('confirm-title').textContent = title
+  $('confirm-text').textContent = text
+  confirmed = action
+  $('confirm').showModal()
+}
+
+// Whom each parent and teacher can see. A tick is saved at once.
+function showLogins(logins) {
+  $('logins-text').textContent = logins.length
+    ? 'A parent sees only the children ticked for them. A teacher sees only their class, and can make lessons. Children need no password: they tell the tutor their name.'
+    : 'Anyone who uses this computer can open this page. Make a login if children should not see it. The first person to do so is in charge, sees everyone and adds the others.'
+  $('new-login-title').textContent = logins.length ? 'Add another login' : 'Make the first login'
+  $('logins').replaceChildren(...logins.map(login => {
+    const box = make('fieldset', make('legend', `${login.name}, ${login.role}${login.in_charge ? ', in charge' : ''}`))
+    if (login.in_charge) box.append(make('p', 'Sees every learner.'))
+    else if (!people.length) box.append(make('p', 'Nobody has talked to the tutor yet, so there is no one to choose.'))
+    else box.append(...people.map(person => {
+      const tick = make('input'), label = make('label', tick, person.name)
+      tick.type = 'checkbox'
+      tick.checked = login.learners.includes(person.id)
+      tick.onchange = async () => {
+        const learners = [...box.querySelectorAll('input')].flatMap((other, i) => other.checked ? [people[i].id] : [])
+        try { await get(`/api/logins/${login.id}`, send('PUT', { learners })); $('logins-note').textContent = `Saved. ${login.name} ${tick.checked ? 'can now see' : 'can no longer see'} ${person.name}.` } catch (error) { tick.checked = !tick.checked; $('logins-note').textContent = error.message }
+      }
+      return label
+    }))
+    const remove = make('button', 'Remove login')
+    remove.type = 'button'
+    remove.className = 'plain'
+    remove.setAttribute('aria-label', `Remove the login of ${login.name}`)
+    remove.onclick = () => ask(`Remove the login of ${login.name}?`, logins.length === 1 ? 'This page will be open to everyone who uses this computer. No answers are erased.' : 'They will not be able to sign in. No answers are erased.', async () => {
+      try { await get(`/api/logins/${login.id}`, { method: 'DELETE' }); await load(); $('logins-note').textContent = 'The login is removed.' } catch (error) { $('logins-note').textContent = error.message }
+    })
+    box.append(remove)
+    return box
+  }))
+}
+
 $('lock').onsubmit = async event => {
   event.preventDefault()
-  try { await get('/api/pin/unlock', withPin('POST', $('pin').value)); $('pin').value = ''; load() } catch (error) { $('pin').value = ''; $('summary').textContent = error.message; $('pin').focus() }
+  const pin = $('pin').value
+  $('pin').value = ''
+  try { await get('/api/sign-in', send('POST', { name: $('who').value, pin })); load() } catch (error) { $('summary').textContent = error.message; $('pin').focus() }
 }
-$('new-pin-form').onsubmit = async event => {
+$('sign-out').onclick = async () => { await get('/api/sign-out', { method: 'POST' }).catch(() => {}); location.reload() }
+$('new-login').onsubmit = async event => {
   event.preventDefault()
-  try { await get('/api/pin', withPin('POST', $('new-pin').value)); $('new-pin').value = ''; await load(); $('pin-note').textContent = 'The PIN is saved.' } catch (error) { $('pin-note').textContent = error.message }
+  const name = $('new-name').value
+  try {
+    await get('/api/logins', send('POST', { name, role: $('new-role').value, pin: $('new-login-pin').value }))
+    $('new-login').reset()
+    await load()
+    $('logins-note').textContent = `${name} can now sign in.`
+  } catch (error) { $('logins-note').textContent = error.message }
 }
-$('no-pin').onclick = async () => {
-  try { await get('/api/pin', withPin('DELETE')); await load(); $('pin-note').textContent = 'The PIN is removed.' } catch (error) { $('pin-note').textContent = error.message }
+$('own-pin').onsubmit = async event => {
+  event.preventDefault()
+  try { await get('/api/me/pin', send('POST', { present: $('present-pin').value, pin: $('next-pin').value })); $('own-note').textContent = 'Your new PIN is saved.' } catch (error) { $('own-note').textContent = error.message }
+  $('own-pin').reset()
 }
 $('print').onclick = () => print()
-$('remove').onclick = () => { $('confirm-title').textContent = `Delete ${current.name}?`; $('confirm').showModal() }
-$('keep').onclick = () => $('confirm').close()
-$('delete').onclick = async () => {
-  $('confirm').close()
-  try { await get(`/api/learners/${current.id}`, { method: 'DELETE' }) } catch { return failed() }
+$('remove').onclick = () => { const { id, name } = current; ask(`Delete ${name}?`, 'Their name and all their answers will be erased. This cannot be undone.', async () => {
+  try { await get(`/api/learners/${id}`, { method: 'DELETE' }) } catch { return failed() }
   load()
-}
+}) }
+$('keep').onclick = () => $('confirm').close()
+$('delete').onclick = () => { $('confirm').close(); confirmed?.() }
 load()
