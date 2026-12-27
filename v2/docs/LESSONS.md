@@ -30,6 +30,8 @@ A picture is one of `mixed`, `solid`, `liquid`, `gas`, `change`, `orbit` or `swi
 
 You can also open **Progress**, then **Make a lesson**, and paste your own text. The language model writes a draft in this format, and you check and change it before adding it. These lessons are kept in `data/lessons` on this computer.
 
+Add `| draft` after the title of a lesson that no teacher has checked. The tutor says so when it opens, and never suggests it.
+
 Write for the ear: short sentences, and no brackets or abbreviations. Run `pytest` afterwards. Update the lesson and question counts in `tests/test_rules.py`.
 
 The present lessons were rewritten from the topics of the first Voice2Learn app. A teacher has not reviewed them.

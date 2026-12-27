@@ -132,7 +132,7 @@ dialog [type="submit"] { margin-top: 1.75rem; background: var(--dot); border-col
 [data-calm] #map button::before { animation: none; }
 
 /* The progress page is for grown-ups: black on white, the same dots. */
-.report { display: block; background: #fff; color: #14213d; --line: #8b95ad; --soft: #47536e; --dot: #1b4db8; transition: none; }
+.report { display: block; background: #fff; color: #14213d; --ink: #14213d; --line: #8b95ad; --soft: #47536e; --dot: #1b4db8; transition: none; }
 .report main { display: block; max-width: 64rem; padding-bottom: 5rem; }
 .report section { margin-top: 3.5rem; }
 .report section p + p, #remove { margin-top: 1rem; }
@@ -179,3 +179,8 @@ dialog [type="submit"] { margin-top: 1.75rem; background: var(--dot); border-col
 .maker .hint { color: var(--soft); }
 #doubts { padding-left: 1.2rem; } #doubts li { margin-top: .5rem; }
 #own li { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid #c9d0de; } #own { list-style: none; padding: 0; } #own span { flex: 1 1 16rem; }
+
+/* The PIN on the Progress page */
+#lock, #new-pin-form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-block: 1rem; }
+#lock[hidden] { display: none; }
+#pin, #new-pin { width: 9rem; min-height: 48px; padding: 0 .9rem; font: inherit; color: inherit; background: none; border: 2px solid #8791ad; border-radius: 12px; }

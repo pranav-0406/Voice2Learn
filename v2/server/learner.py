@@ -113,6 +113,7 @@ class Store:
             CREATE TABLE IF NOT EXISTS setting (
                 learner_id INTEGER NOT NULL REFERENCES learner(id) ON DELETE CASCADE,
                 name TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (learner_id, name));
+            CREATE TABLE IF NOT EXISTS app (name TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
 
     def _run(self, sql: str, values: tuple = ()) -> list[tuple]:
@@ -149,6 +150,18 @@ class Store:
 
     def set(self, learner_id: int, name: str, value: object) -> None:
         self._run("INSERT OR REPLACE INTO setting (learner_id, name, value) VALUES (?, ?, ?)", (learner_id, name, json.dumps(value)))
+
+    def kept(self, name: str) -> object:
+        """Something the app itself remembers, such as the adults' PIN."""
+        row = self._run("SELECT value FROM app WHERE name = ?", (name,))
+        return json.loads(row[0][0]) if row else None
+
+    def keep(self, name: str, value: object) -> None:
+        self._run("INSERT OR REPLACE INTO app (name, value) VALUES (?, ?)", (name, json.dumps(value)))
+
+    def take_back(self, learner_id: int, question: str) -> None:
+        """Removes the newest answer to a question, because the app misheard it."""
+        self._run("DELETE FROM evidence WHERE id = (SELECT MAX(id) FROM evidence WHERE learner_id = ? AND question = ?)", (learner_id, question))
 
     def record(self, learner_id: int, lesson_id: str, right: bool, kind: str, question: str = "", given: str = "") -> None:
         self._run("INSERT INTO evidence (learner_id, lesson_id, question, given, right, kind, at) VALUES (?,?,?,?,?,?,?)",

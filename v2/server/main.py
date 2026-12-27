@@ -19,6 +19,7 @@ from .ears import SpeechDetector, Transcriber
 from .learner import ENOUGH_FOR_SUBJECT, Store, by_subject, weakest
 from .lessons import SUBJECT_NAMES, LessonError, load
 from .maker import LONGEST, OwnLessons, draft, lesson_id as id_for
+from .pin import Door, TooManyTries
 from .mind import Mind, MindUnavailable
 from .revision import due_now, schedule
 from .session import Session
@@ -35,6 +36,10 @@ class Draft(BaseModel):
     subject: str
     title: str = Field(min_length=3, max_length=80)
     text: str = Field(min_length=200, max_length=LONGEST)
+
+
+class Pin(BaseModel):
+    pin: str = Field(max_length=20)
 
 
 class Finished(BaseModel):
@@ -82,12 +87,16 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
 
     app = FastAPI(title="Voice2Learn", lifespan=life, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store, app.state.ready = store, ready
+    door = Door(store)
+    KEY = f"v2l_key_{PORT}"
 
     @app.middleware("http")
     async def only_this_computer(request: Request, call_next):
         """Other websites open in the same browser must not read or change learner records."""
         if request.headers.get("host") not in HOSTS or (request.method != "GET" and request.headers.get("origin") not in {f"http://{host}" for host in HOSTS}):
             return JSONResponse({"detail": "Open this app on its own address."}, 403)
+        if request.url.path.startswith(("/api/learners", "/api/lessons")) and not door.is_open(request.cookies.get(KEY)):
+            return JSONResponse({"detail": "Enter the PIN on the Progress page first."}, 401)
         reply = await call_next(request)
         reply.headers["Content-Security-Policy"] = "default-src 'self'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
         reply.headers["X-Content-Type-Options"] = "nosniff"
@@ -97,6 +106,41 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
     @app.get("/api/ready")
     async def readiness() -> dict:
         return ready
+
+    def give(key: str) -> JSONResponse:
+        reply = JSONResponse({"has_pin": True, "open": True})
+        reply.set_cookie(KEY, key, httponly=True, samesite="strict")
+        return reply
+
+    @app.get("/api/pin")
+    def pin_state(request: Request) -> dict:
+        return {"has_pin": door.has_pin, "open": door.is_open(request.cookies.get(KEY))}
+
+    @app.post("/api/pin")
+    def choose_pin(wanted: Pin, request: Request) -> JSONResponse:
+        if not door.is_open(request.cookies.get(KEY)):
+            raise HTTPException(401, "Enter the present PIN first.")
+        try:
+            return give(door.choose(wanted.pin))
+        except ValueError as error:
+            raise HTTPException(422, str(error))
+
+    @app.post("/api/pin/unlock")
+    def unlock(wanted: Pin) -> JSONResponse:
+        try:
+            key = door.unlock(wanted.pin)
+        except TooManyTries as error:
+            raise HTTPException(429, f"Too many wrong tries. Try again in {error.wait} seconds.")
+        if not key:
+            raise HTTPException(403, "That PIN is not right.")
+        return give(key)
+
+    @app.delete("/api/pin")
+    def remove_pin(request: Request) -> dict:
+        if not door.is_open(request.cookies.get(KEY)):
+            raise HTTPException(401, "Enter the present PIN first.")
+        door.remove()
+        return {"has_pin": False, "open": True}
 
     @app.get("/api/learners")
     def learners() -> list[dict]:

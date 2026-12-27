@@ -31,7 +31,7 @@ await say('yes')
 check('a new learner is welcomed', await until(async () => /Meera|start with/.test(await caption())))
 
 await page.click('#topics')
-check('Topics shows all 24 lessons', await until(async () => await page.locator('#map button').count() === 24))
+check('Topics shows all 36 lessons', await until(async () => await page.locator('#map button').count() === 36))
 await page.waitForTimeout(1000); await shot('topics')
 await page.keyboard.press('Escape')
 check('Escape closes the topics', await page.locator('#map').isHidden())

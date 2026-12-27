@@ -2,6 +2,30 @@
 
 Newest first. Each entry says what changed, why, and how it was checked. Test results are in [TESTING.md](TESTING.md).
 
+## 27 December 2026: the best of the first app
+
+The owner asked for the worthwhile work of the first Voice2Learn app to be brought into this one. The first app was only read, not changed. The ideas were written again to fit this app.
+
+| From the first app | Here | Reason | Files |
+| --- | --- | --- | --- |
+| Learned pause length, "give me more time" | Yes | Slow speakers were cut off. The wait follows their second longest recent pause, from 1.3 to 3 seconds. Unfinished words get up to 2.7 seconds more. | `server/pace.py`, `server/session.py` |
+| "Yes. No, wait" | Yes | It must not confirm an answer | `server/tutor.py` |
+| Checking an answer before saving it | In a new form | The tutor already asks when unsure. Now "I said solid" removes a misheard wrong answer, and the next try counts as an answer after a hint. | `server/tutor.py`, `server/learner.py` |
+| Spoken error messages | Yes | A learner may not look at the screen | `server/session.py`, `web/app.js` |
+| Scrolling by voice | Yes | Topics is longer than the screen | `server/session.py`, `web/app.js` |
+| PIN with waits after wrong tries | For adults only, and optional | A PIN said aloud is not a secret, and some learners cannot type | `server/pin.py`, `web/progress.*` |
+| Textbook search | In a new form | Answers also use matching facts from the other lessons. Textbook files are not copied. | `server/tutor.py` |
+| 12 draft Science lessons with 48 questions | Yes, marked Draft | No teacher has checked them, so the tutor says so and never suggests them. One wrong choice was removed from most questions, because this app uses three. | `server/lessons/science_drafts.txt` |
+| Everyday test sentences | 96 of them | They only show that nothing broke | `tests/first_app_check.py` |
+| Command rules and chart | No | Ordinary speech works | |
+| Protection against counting an answer twice | Not needed | An answer is saved once, on the same computer, and never sent again | |
+| Browser voice | Only when the voice files are missing | The new voice is more natural | |
+
+| Problem found | Fix |
+| --- | --- |
+| "Open the full lesson on geometry" opened the spice travellers | School names for topics and corrections such as "no wait, geometry" are now understood |
+| Turning the microphone off could leave a slow speaker's sentence unfinished | The page now tells the server, which ends the sentence |
+
 ## 27 December 2026: liquid pictures and more to do
 
 The owner found the first version too plain, disliked the dotted pictures, and asked for more features and a fluid look that ordinary computers can run.

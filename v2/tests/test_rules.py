@@ -4,12 +4,14 @@ import asyncio
 import numpy as np
 import pytest
 
+from server import pace, settings
 from server.ears import Listener
 from server.learner import KNOWN_AT_START, Store, by_subject, trace, update, weakest
 from server.lessons import LessonError, load, parse
 from server.mind import Meaning, said_plainly, spoken
-from server.session import is_echo, is_nod
-from server.tutor import Tutor
+from server.pin import Door, TooManyTries
+from server.session import Session, SCROLL, is_echo, is_nod
+from server.tutor import Tutor, words
 
 LESSONS = load()
 
@@ -60,7 +62,8 @@ def test_a_lesson_asked_for_by_name_opens_even_in_a_quiz():
 
 def test_every_lesson_is_complete_and_answers_are_spread_out():
     questions = [question for lesson in LESSONS.values() for question in lesson["quiz"]]
-    assert len(LESSONS) == 24 and len(questions) == 74
+    assert len(LESSONS) == 36 and len(questions) == 122
+    assert sum(lesson["draft"] for lesson in LESSONS.values()) == 12
     assert all(len(set(question["choices"])) == 3 for question in questions)
     places = [question["correct"] for question in questions]
     assert min(places.count(place) for place in range(3)) >= 20
@@ -402,3 +405,145 @@ def test_own_lessons_cannot_replace_built_in_ones_or_leave_their_folder(tmp_path
         own.save("science", f"# own-x | X\n{body}")
     (tmp_path / "science--own-bad.txt").write_text("nonsense", "utf8")
     assert len(OwnLessons(tmp_path, dict(LESSONS)).broken) == 1
+
+
+# ---- carried over from the first app ----
+
+def test_the_wait_follows_the_learners_own_pauses():
+    assert pace.pace([]) == pace.USUAL
+    assert pace.pace([2.0]) == pace.USUAL  # one odd pause changes nothing
+    assert pace.pace([0.2, 1.6, 2.0]) == 2.0
+    assert pace.pace([9, 9]) == pace.MOST
+    assert pace.pace([], more_time=True) == pace.LONG
+    assert len(pace.learn([1.0] * 10, 2.0)) == 10
+
+
+@pytest.mark.parametrize("text, more", [
+    ("It's because", True), ("yes. No, wait", True), ("um", True), ("the particles and...", True), ("I think it's,", True),
+    ("A", False), ("solid", False), ("Because the particles spread out.", False), ("what is that?", False),
+])
+def test_unfinished_words_get_more_time(text, more):
+    assert pace.unfinished(text) is more
+
+
+@pytest.mark.parametrize("text, time", [
+    ("give me more time", "long"), ("I need some extra time to think", "long"), ("you keep cutting me off", "long"), ("can you wait a bit longer", "long"),
+    ("don't wait so long", "normal"),
+    ("heating gives the water more time", None), ("it takes a longer time to boil", None), ("I want to spend more time on plants", None),
+])
+def test_more_time_is_asked_for_in_ordinary_words(text, time):
+    found = settings.asked(text, settings.DEFAULTS)
+    assert (found[0]["time"] if found else None) == time
+
+
+@pytest.mark.parametrize("text, to", [
+    ("scroll down", "down"), ("please scroll up a bit", "up"), ("go to the top", "top"), ("take me back to the bottom of the page", "bottom"),
+    ("the ball will go down", None), ("water goes up", None), ("go on", None),
+])
+def test_scrolling_by_voice(text, to):
+    found = SCROLL.match(" ".join(words(text)))
+    assert (found and (found["end"] or found["way"])) == to
+
+
+def test_a_pause_inside_a_sentence_is_measured():
+    chances = iter([.9] * 20 + [0] * 25 + [.9] * 20 + [0] * 60)
+    detector = Detector()
+    detector.__class__ = type("Scripted", (Detector,), {"__call__": lambda self, window: next(chances)})
+    events = Listener(detector, pause=1.3).feed(np.zeros(512 * 125, np.float32))
+    assert [event.kind for event in events] == ["started", "paused", "resumed", "paused", "finished"]
+    assert events[-1].longest_pause == pytest.approx(25 * .032)
+
+
+def test_pin_locks_after_wrong_tries_and_opens_with_the_right_one():
+    now = [1000.0]
+    store = Store(":memory:")
+    door = Door(store, clock=lambda: now[0])
+    assert door.is_open(None)
+    with pytest.raises(ValueError):
+        door.choose("12a4")
+    key = door.choose("4826")
+    assert door.is_open(key) and not door.is_open(None) and not door.is_open("made up")
+    assert "4826" not in str(store.kept("pin"))
+    for _ in range(5):
+        assert door.unlock("0000") is None
+    with pytest.raises(TooManyTries):
+        door.unlock("4826")
+    with pytest.raises(TooManyTries):
+        Door(store, clock=lambda: now[0]).unlock("4826")  # a restart does not help
+    now[0] += 31
+    assert door.is_open(door.unlock("4826"))
+    now[0] += 31 * 60
+    assert not door.is_open(key)
+    door.remove()
+    assert door.is_open(None)
+
+
+def test_a_misheard_answer_does_not_count():
+    tutor = in_quiz()
+    store, mind = tutor.store, tutor.mind
+    wrong = (tutor.question["correct"] + 1) % 3
+    right = tutor.question["correct"]
+    mind.meanings = [Meaning("choose", wrong)]
+    say(tutor, "that one")
+    assert [row["right"] for row in store.evidence(tutor.learner_id)] == [False]
+    mind.meanings = [Meaning("choose", right)]
+    assert "misheard" in " ".join(say(tutor, f"no, I said {tutor.question['choices'][right]}"))
+    assert store.evidence(tutor.learner_id) == [] and tutor.pending == right
+    mind.meanings = [Meaning("choose", right)]
+    question = tutor.question["id"]
+    say(tutor, "yes")
+    rows = store.evidence(tutor.learner_id)
+    assert [(row["right"], row["kind"], row["question"]) for row in rows] == [(True, "answer_after_hint", question)]
+
+
+def test_wait_does_not_confirm_an_answer():
+    tutor = in_quiz()
+    store, mind = tutor.store, tutor.mind
+    mind.meanings = [Meaning("unsure_choice", 0)]
+    say(tutor, "maybe that one")
+    assert tutor.pending == 0
+    assert say(tutor, "Yes. No, wait.") == ["Take your time."]
+    assert tutor.pending is None and store.evidence(tutor.learner_id) == []
+
+
+def test_drafts_are_named_as_drafts_and_never_suggested():
+    tutor = in_quiz()
+    store = tutor.store
+    for lesson in LESSONS.values():
+        if not lesson["draft"]:
+            store.record(tutor.learner_id, lesson["id"], True, "answer")
+    assert not LESSONS[tutor._suggest()]["draft"]
+    draft = next(lesson for lesson in LESSONS.values() if lesson["draft"])
+
+    async def opened():
+        return " ".join([line.text async for line in tutor.open(draft["id"])])
+    assert "has not checked" in asyncio.run(opened())
+
+
+def test_the_rest_of_an_unfinished_sentence_is_joined_and_the_pause_is_learned():
+    class Socket:
+        sent = []
+        async def send_text(self, text): self.sent.append(text)
+        async def send_bytes(self, data): pass
+
+    class Transcriber:
+        texts = ["It is because", "the particles spread out"]
+        def write_down(self, audio, topic=""): return self.texts.pop(0)
+
+    async def talk():
+        tutor = tutor_with()
+        session = Session(Socket(), tutor, Detector(), Transcriber(), None)
+        heard = []
+
+        async def respond(text): heard.append(text)
+        session._respond = respond
+        sound = lambda level, seconds: np.full(int(seconds * 16000), level * 32000, "<i2").tobytes()
+        await session._audio(sound(1, 1) + sound(0, 1.5))
+        await asyncio.sleep(0.4)
+        assert heard == []  # still waiting for the rest
+        await session._audio(sound(1, 1) + sound(0, 1.5))
+        await asyncio.wait([session._turn])
+        return heard, session._pauses
+    heard, pauses = asyncio.run(talk())
+    assert heard == ["It is because the particles spread out"]
+    assert len(pauses) == 1 and pauses[0] > pace.USUAL

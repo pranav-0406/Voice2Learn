@@ -54,7 +54,7 @@ async function openMicrophone() {
     if (socket?.readyState === WebSocket.OPEN) socket.send(data.buffer)
   }
   ear.createMediaStreamSource(microphone).connect(node)
-  microphone.getAudioTracks()[0].onended = () => { problem('The microphone was disconnected. Plug it in and turn it on again.'); setMuted(true, true) }
+  microphone.getAudioTracks()[0].onended = () => { problem('The microphone was disconnected. Plug it in and turn it on again.', true); setMuted(true, true) }
 }
 
 async function start(byItself = false) {
@@ -92,7 +92,7 @@ function connect() {
     stopSound()
     thinking = hearing = false
     showState()
-    problem('The connection to the tutor was lost. Trying again.')
+    problem('The connection to the tutor was lost. Trying again.', retry === 0)
     setTimeout(connect, Math.min(8000, 500 * 2 ** retry++))
   }
 }
@@ -115,7 +115,8 @@ function receive(message) {
   else if (message.type === 'settings') useSettings(message)
   else if (message.type === 'end') { finished = true; thinking = false; playNext() }
   else if (message.type === 'no_voice') useBrowserVoice = true
-  else if (message.type === 'problem') { thinking = false; problem(message.text) }
+  else if (message.type === 'problem') { thinking = false; problem(message.text); if (message.audio) waiting = message }
+  else if (message.type === 'scroll') scrollPage(message.to)
   else if (message.type === 'view' && !playing && !queue.length) showView(message)
   showState()
 }
@@ -142,10 +143,7 @@ function playNext() {
   }
   playing = line
   send({ type: 'playing', id: line.id })
-  if (line.scene) { scene = line.scene; if ($('map').hidden) drawScene() } else diagram.next()
-  if (line.cheer) matter.splash()
-  showView(line.view, line.scene)
-  showCaption(line)
+  if (line.type === 'line') show(line)
   showState()
   const done = () => { if (playing === line) { playing = null; line.source = null; setTimeout(playNext, 140) } }
   if (line.buffer) {
@@ -160,6 +158,13 @@ function playNext() {
     words.onend = words.onerror = done
     speechSynthesis.speak(words)
   } else line.timer = setTimeout(done, 900 + line.text.length * 55)
+}
+
+function show(line) {
+  if (line.scene) { scene = line.scene; if ($('map').hidden) drawScene() } else diagram.next()
+  if (line.cheer) matter.splash()
+  showView(line.view, line.scene)
+  showCaption(line)
 }
 
 function stopSound() {
@@ -204,7 +209,7 @@ function showMap(subjects) {
       button.style.setProperty('--full', known / 10)
       button.toggleAttribute('data-here', lesson.here)
       name.textContent = lesson.title
-      level.textContent = lesson.known === null ? '' : `${known} in 10`
+      level.textContent = [lesson.draft && 'Draft', lesson.known !== null && `${known} in 10`].filter(Boolean).join(', ')
       button.setAttribute('aria-label', `${lesson.title}, ${lesson.known === null ? 'not started' : `known about ${known} in 10`}`)
       button.append(name, level)
       button.onclick = () => { closeMap(); send({ type: 'open', lesson: lesson.id }) }
@@ -233,7 +238,7 @@ function useSettings(chosen) {
   document.documentElement.toggleAttribute('data-large', chosen.text === 'large')
   document.documentElement.toggleAttribute('data-calm', chosen.motion === 'calm')
   matter.calm(chosen.motion === 'calm')
-  for (const name of ['speed', 'voice', 'text', 'motion']) for (const choice of document.getElementsByName(name)) choice.checked = choice.value === String(chosen[name])
+  for (const name of ['speed', 'voice', 'text', 'motion', 'time']) for (const choice of document.getElementsByName(name)) choice.checked = choice.value === String(chosen[name])
   setTimeout(setWater, 50)
 }
 
@@ -298,7 +303,16 @@ addEventListener('resize', setWater)
 addEventListener('scroll', setWater, { passive: true })
 new ResizeObserver(setWater).observe($('talk')) // longer words push the water down on a small screen
 
-function problem(text) { $('problem').textContent = text; $('problem').hidden = false }
+function problem(text, aloud = false) {
+  $('problem').textContent = text
+  $('problem').hidden = false
+  // The tutor's own voice comes from the server, so without it the browser speaks.
+  if (aloud && started && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(text))
+}
+function scrollPage(to) {
+  const top = to === 'top' ? 0 : to === 'bottom' ? document.body.scrollHeight : scrollY + (to === 'up' ? -.7 : .7) * innerHeight
+  scrollTo({ top, behavior: document.documentElement.hasAttribute('data-calm') || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+}
 function clearProblem(start = '') { if ($('problem').textContent.startsWith(start)) $('problem').hidden = true }
 
 async function setMuted(off, forced = false) {
@@ -311,8 +325,7 @@ async function setMuted(off, forced = false) {
     matter.listen(0)
     // Release the microphone, so that the browser and Windows both show it as off.
     if (!forced) { microphone?.getTracks().forEach(track => track.stop()); ear?.close() }
-    // Finish the turn the server may be in the middle of.
-    if (socket?.readyState === WebSocket.OPEN) for (let i = 0; i < 24; i++) socket.send(new Int16Array(1024).buffer)
+    send({ type: 'mic_off' })
   }
   $('mute').textContent = off ? 'Turn microphone on' : 'Turn microphone off'
   $('mute').setAttribute('aria-pressed', String(off))

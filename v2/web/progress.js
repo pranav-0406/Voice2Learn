@@ -34,8 +34,9 @@ function summary(report) {
 
 async function get(address, options) {
   const reply = await fetch(address, options)
-  if (!reply.ok) throw new Error(String(reply.status))
-  return reply.json()
+  const answer = await reply.json().catch(() => ({}))
+  if (!reply.ok) throw Object.assign(new Error(typeof answer.detail === 'string' ? answer.detail : 'Use 4 to 8 digits.'), { status: reply.status })
+  return answer
 }
 
 async function show(id) {
@@ -56,6 +57,12 @@ async function show(id) {
 
 async function load() {
   try {
+    const { has_pin, open } = await get('/api/pin')
+    $('lock').hidden = open
+    $('people').hidden = $('pin-section').hidden = !open
+    if (!open) { $('report').hidden = true; $('title').textContent = 'Progress'; $('summary').textContent = 'This page is for parents and teachers. Type the PIN to open it.'; return $('pin').focus() }
+    $('pin-text').textContent = has_pin ? 'This page and the lesson maker need a PIN. They lock again after half an hour without use, or when the app restarts.' : 'Anyone who uses this computer can open this page. Choose a PIN if learners should not see it. They never need it to talk to the tutor.'
+    $('no-pin').hidden = !has_pin
     const people = await get('/api/learners')
     $('people').replaceChildren(...people.map(person => {
       const button = make('button', person.name)
@@ -71,8 +78,21 @@ async function load() {
     $('summary').textContent = 'Nobody has started yet. After someone talks to the tutor and answers some questions, their progress appears here.'
   } catch { failed() }
 }
+
 function failed() { $('report').hidden = true; $('summary').textContent = 'Progress could not be loaded. Check that the app is still running, then reload this page.' }
 
+const withPin = (method, pin) => ({ method, headers: { 'Content-Type': 'application/json' }, body: pin && JSON.stringify({ pin }) })
+$('lock').onsubmit = async event => {
+  event.preventDefault()
+  try { await get('/api/pin/unlock', withPin('POST', $('pin').value)); $('pin').value = ''; load() } catch (error) { $('pin').value = ''; $('summary').textContent = error.message; $('pin').focus() }
+}
+$('new-pin-form').onsubmit = async event => {
+  event.preventDefault()
+  try { await get('/api/pin', withPin('POST', $('new-pin').value)); $('new-pin').value = ''; await load(); $('pin-note').textContent = 'The PIN is saved.' } catch (error) { $('pin-note').textContent = error.message }
+}
+$('no-pin').onclick = async () => {
+  try { await get('/api/pin', withPin('DELETE')); await load(); $('pin-note').textContent = 'The PIN is removed.' } catch (error) { $('pin-note').textContent = error.message }
+}
 $('print').onclick = () => print()
 $('remove').onclick = () => { $('confirm-title').textContent = `Delete ${current.name}?`; $('confirm').showModal() }
 $('keep').onclick = () => $('confirm').close()

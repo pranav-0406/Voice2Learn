@@ -21,8 +21,10 @@ def parse(text: str, subject: str) -> list[dict]:
         mark, rest = line[0], line[1:].strip()
         try:
             if mark == "#":
-                lesson_id, title = (part.strip() for part in rest.split("|"))
-                lessons.append({"id": lesson_id, "subject": subject, "title": title, "parts": [], "quiz": []})
+                lesson_id, title, *note = (part.strip() for part in rest.split("|"))
+                if note not in ([], ["draft"]):
+                    raise ValueError
+                lessons.append({"id": lesson_id, "subject": subject, "title": title, "draft": bool(note), "parts": [], "quiz": []})
             elif mark == "=":
                 scene, name = (part.strip() for part in rest.rsplit("|", 1))
                 lessons[-1]["parts"].append({"scene": scene, "name": name, "teach": "", "ask": ""})
@@ -68,7 +70,8 @@ def check(lesson: dict) -> None:
 def load(folder: Path = FOLDER) -> dict[str, dict]:
     lessons: dict[str, dict] = {}
     for subject in SUBJECT_NAMES:
-        for lesson in parse((folder / f"{subject}.txt").read_text("utf8"), subject):
+        files = [folder / f"{subject}.txt", folder / f"{subject}_drafts.txt"]
+        for lesson in (lesson for file in files if file.exists() for lesson in parse(file.read_text("utf8"), subject)):
             if lesson["id"] in lessons:
                 raise LessonError(f"{lesson['id']} is used twice")
             lessons[lesson["id"]] = lesson

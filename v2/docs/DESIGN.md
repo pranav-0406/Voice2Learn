@@ -35,6 +35,10 @@ The first app matched speech against a list of commands. This version was starte
 
 **A teacher checks every made lesson.** The language model drafts a lesson from the teacher's own text. The app marks sentences in which more than half of the words, or any number, are not in that text. This finds some invented facts, not all of them, so nothing is used until a person adds it. Code: `server/maker.py`.
 
+**Waiting as long as this learner needs.** A fixed wait is too short for some and slow for others. The app measures the pauses inside each learner's own sentences and follows the second longest of the last ten, so one long pause changes nothing. Only the lengths are kept. Code: `server/pace.py`.
+
+**A PIN for adults only.** It is stored as a salted scrypt hash. After five wrong tries there is a wait that doubles, and a restart does not clear it. The PIN keeps learners out of these pages. It does not protect the database file from someone who can open files on the computer.
+
 ## Finding a weak subject
 
 The app uses Bayesian Knowledge Tracing, a published method for tutoring systems (Corbett and Anderson, 1994). For each topic it keeps the chance that the learner knows it, and updates that after every first try.

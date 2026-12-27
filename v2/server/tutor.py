@@ -37,6 +37,8 @@ How you talk:
 
 
 NOT_NOW = re.compile(r"\b(no|not|later|lesson|carry on|instead|skip)\b")
+WAITS = re.compile(r"^((yes|no|um+|uh+|oh|ok|okay|sorry|actually)[,. ]+)*(wait|hang on|hold on|just|let me think|i'm (still )?thinking|give me|one)( (just )?(a|one))?( (second|moment|minute|sec|bit))?\W*$")
+MISHEARD = re.compile(r"\b(i (didn't|did not|never) say|not what i said|i said|you misheard|you (heard|got) (me|that|it) wrong|i meant)\b")
 ASKS_FOR_LESSON = r"\b(teach me|learn|study|switch to|change to|go to|open|(can|could|let's|let us|want to|shall) (we )?(do|start|try))\b"
 
 
@@ -58,8 +60,22 @@ def mentions(text: str, phrase: str) -> bool:
 
 def topic_map(lessons: dict[str, dict], topics: dict, current: str = "") -> list[dict]:
     return [{"subject": name, "lessons": [
-        {"id": lesson["id"], "title": lesson["title"], "known": topics[lesson["id"]].known if lesson["id"] in topics else None, "here": lesson["id"] == current}
+        {"id": lesson["id"], "title": lesson["title"], "known": topics[lesson["id"]].known if lesson["id"] in topics else None, "here": lesson["id"] == current, "draft": lesson.get("draft", False)}
         for lesson in lessons.values() if lesson["subject"] == subject]} for subject, name in SUBJECT_NAMES.items()]
+
+
+def wanted(heard: str) -> str:
+    """Only what they settled on: "plants, no wait, animals" and "not plants, animals" both ask for animals."""
+    last = re.split(r"\b(?:no,? wait|no,? sorry|no,? make it|actually|i mean)\b", heard, flags=re.I)[-1]
+    heard = last if content(last) else heard
+    without = re.sub(r"\bnot [^,.]+[,.]", " ", heard, flags=re.I)
+    without = without if content(without) else heard
+    return re.sub(r"\b(open|read|start|play|full|whole|long|longer|short|big|complete|entire|lessons?|summary|study|show|take|give)\b", " ", without, flags=re.I)
+
+
+def about(lesson: dict) -> str:
+    """The title, with the school name for the topic from its id, such as geometry for "Lines and angles"."""
+    return f"{lesson['title']}. {lesson['id'].replace('-', ' ')}"
 
 
 def listed(names: list[str]) -> str:
@@ -201,10 +217,26 @@ class Tutor:
         return named[0] if len(named) == 1 and named[0] is not self.lesson else None
 
     async def _act(self, heard: str) -> AsyncIterator[Line]:
+        if WAITS.match(heard.lower().strip()):
+            self.pending = None
+            yield Line("Take your time.")
+            return
         if lesson := self._names_lesson(heard):
             self._open(lesson["id"])
             async for line in self._teach(f"Let's look at {lesson['title']}."):
                 yield line
+            return
+        if self.mode == "quiz" and len(self.tried) == 1 and MISHEARD.search(heard.lower()):
+            # Only a wrong first answer can be taken back. The next one counts as "after a hint", because the hint was given.
+            self.store.take_back(self.learner_id, self.question["id"])
+            self.tried, self.hinted = [], True
+            meaning = await self.mind.decide(heard, self.situation())
+            yield Line("Sorry, I misheard you, so that one doesn't count.")
+            if meaning.action in ("choose", "unsure_choice"):
+                async for line in self._check(meaning.option):
+                    yield line
+            else:
+                yield Line("What was your answer?")
             return
         meaning = await self.mind.decide(heard, self.situation())
         action = meaning.action
@@ -270,6 +302,8 @@ class Tutor:
     async def _teach(self, lead: str = "") -> AsyncIterator[Line]:
         self.mode, self.explained = "lesson", ""
         part = self.lesson["parts"][self.part]
+        if lead and self.lesson.get("draft"):
+            lead += " This is a new lesson that a teacher has not checked yet."
         self.store.remember_place(self.learner_id, self.lesson["id"], self.part)
         if lead:
             # A picture may show already. A drawing waits, because it grows sentence by sentence.
@@ -344,9 +378,9 @@ class Tutor:
 
     async def _open_reply(self, request: str, limit: int = 3) -> AsyncIterator[Line]:
         """A reply written by the model. In a quiz it is held back if it gives the answer away."""
-        facts = "\n".join(f"- {part['teach']}" for part in self.lesson["parts"])
-        system = PERSONA.format(title=self.lesson["title"], facts=facts)
         heard = self.history[-1][1] if self.history else ""
+        facts = "\n".join(f"- {fact}" for fact in [part["teach"] for part in self.lesson["parts"]] + self._elsewhere(heard))
+        system = PERSONA.format(title=self.lesson["title"], facts=facts)
         count = 0
         async for sentence in self.mind.speak(system, request):
             if self.mode == "quiz":
@@ -362,6 +396,14 @@ class Tutor:
         if count == 0:
             yield Line("I'm not sure how to answer that. Could you ask me in another way?")
 
+    def _elsewhere(self, heard: str) -> list[str]:
+        """Facts from other lessons that a question is about, so the answer comes from the lessons and not from the model's memory."""
+        if self.mode == "quiz":
+            return []
+        parts = [f"{part['name']}. {part['teach']}" for lesson in self.lessons.values() if lesson is not self.lesson for part in lesson["parts"]]
+        found = sorted(zip(scores(heard, parts), parts), reverse=True)[:2]
+        return [part for score, part in found if score > 2.5]
+
     # ---- choosing a lesson ----
 
     def _open(self, lesson_id: str) -> None:
@@ -370,15 +412,19 @@ class Tutor:
 
     async def _find_lesson(self, heard: str, titles: list[str]) -> dict:
         """What they want to learn: a lesson, only a subject, anything, or neither."""
+        heard = wanted(heard) if content(wanted(heard)) else heard
+        named = [title for title, lesson in zip(titles, self.lessons.values()) if mentions(heard, title)]
+        if len(named) == 1:
+            return {"lesson": named[0]}
         named = {"maths": "maths", "math": "maths", "mathematics": "maths", "science": "science", "english": "English", "social": "social science"}
         said = [named[word] for word in words(heard) if word in named]
         if said and not content(heard) - {stem(word).rstrip("e") for word in named} - {"rather", "scienc"}:
             return {"subject": "social science" if "social science" in said else said[-1]}
         # Clear words of a lesson, such as "Ashoka" or "camels", settle it without the model.
-        found = scores(heard, [f"{lesson['title']}. " + " ".join(f"{part['name']}. {part['teach']}" for part in lesson["parts"]) for lesson in self.lessons.values()])
+        found = scores(heard, [about(lesson) + ". " + " ".join(f"{part['name']}. {part['teach']}" for part in lesson["parts"]) for lesson in self.lessons.values() if not lesson.get("draft")])
         best, second = sorted(found, reverse=True)[:2]
         if best > 2.5 and best > 1.3 * second:
-            return {"lesson": titles[found.index(best)]}
+            return {"lesson": [title for title, lesson in zip(titles, self.lessons.values()) if not lesson.get("draft")][found.index(best)]}
         form = {"type": "object", "properties": {"wants": {"type": "string", "enum": ["names a topic", "you choose", "something else"]}}, "required": ["wants"]}
         messages = [{"role": "system", "content": "A tutor asked a student what they want to learn. Say whether the student names a topic, lets the tutor choose, or only wants something else or a list of what there is, without naming one."}]
         for text, wants in (("something about space", "names a topic"), ("I don't want this one", "something else"), ("you choose", "you choose"), ("what else is there", "something else"), ("what lessons do you have", "something else"), ("the turtle one", "names a topic"),
@@ -387,7 +433,7 @@ class Tutor:
         wants = (await self.mind.ask_json(messages + [{"role": "user", "content": heard}], form)).get("wants")
         if wants != "names a topic":
             return {"subject": "any" if wants == "you choose" else None}
-        topics = "\n".join(f"- {lesson['title']}: {', '.join(part['name'] for part in lesson['parts'])}" for lesson in self.lessons.values())
+        topics = "\n".join(f"- {lesson['title']} ({lesson['id'].split('-', 1)[1].replace('-', ' ')}): {', '.join(part['name'] for part in lesson['parts'])}" for lesson in self.lessons.values())
         form = {"type": "object", "properties": {"lesson": {"type": "string", "enum": [*titles, "none"]}}, "required": ["lesson"]}
         messages = [{"role": "system", "content": f"Find the lesson that teaches what a student asks for. Answer none if no lesson does. The lessons:\n{topics}"}]
         for text, lesson in (("something about space", "The solar system"), ("cooking pizza", "none"), ("the turtle one", "Sea turtles"), ("how many of this for that, ratios", "Ratio and proportion")):
@@ -410,8 +456,11 @@ class Tutor:
                 yield line
         elif subject:
             self.mode = "choosing"
-            names = [lesson["title"] for lesson in self.lessons.values() if lesson["subject"] == subject]
+            mine = [lesson for lesson in self.lessons.values() if lesson["subject"] == subject]
+            names = [lesson["title"] for lesson in mine if not lesson.get("draft")]
             yield Line(f"In {SUBJECT_NAMES[subject]}, there is {listed(names)}.")
+            if len(mine) > len(names):
+                yield Line(f"There are also {len(mine) - len(names)} newer lessons on the screen, which a teacher has not checked yet.")
             yield Line("Which one sounds good?")
         elif self.mode == "choosing" and "?" in heard:
             async for line in self._talk(heard):
@@ -434,7 +483,7 @@ class Tutor:
         seen = self.store.topics(self.learner_id)
         order = list(self.lessons)
         start = order.index(self.lesson["id"]) + 1 if self.lesson["id"] in order else 0  # a teacher may have removed it
-        return next((lesson_id for lesson_id in order[start:] + order[:start] if lesson_id not in seen and lesson_id != self.lesson["id"]), order[start % len(order)])
+        return next((lesson_id for lesson_id in order[start:] + order[:start] if lesson_id not in seen and lesson_id != self.lesson["id"] and not self.lessons[lesson_id].get("draft")), order[start % len(order)])
 
     # ---- revision ----
 

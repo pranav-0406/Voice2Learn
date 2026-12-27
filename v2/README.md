@@ -24,10 +24,11 @@ Allow the microphone when the browser asks. Every step also works by typing or c
 
 ## What it does
 
-- Teaches 24 lessons in science, maths, English and social science, with 74 questions.
+- Teaches 24 lessons in science, maths, English and social science, with 74 questions. Another 12 science lessons are drafts for a teacher to check.
 - Answers questions about the lesson, explains again in other words, and stops talking when interrupted.
 - Gives a hint and a second try after a wrong answer.
 - Lets the learner teach a topic back, and says which ideas they covered.
+- Waits longer for a learner who speaks slowly, and learns how long from their own pauses.
 - Remembers each learner's place and suggests their weakest topic first.
 - Brings questions back after 1, 2, 4 and more days, so that they are remembered.
 - Shows every topic as a tank that fills as the learner gets to know it. Open **Topics**, or ask what there is.
@@ -49,7 +50,7 @@ Set these as environment variables before starting.
 
 ## Privacy
 
-The app listens only on this computer. Speech is turned into text in memory and never saved. The database holds first names, answers and progress, and **Progress** has a button that deletes a learner. There is no password, so anyone using this computer can open it.
+The app listens only on this computer. Speech is turned into text in memory and never saved. The database holds first names, answers and progress, and **Progress** has a button that deletes a learner. You can choose a PIN there, so that only adults open Progress and the lesson maker. If you forget it, close the app and run `.venv\Scripts\python -m server.pin` from this folder.
 
 ## More
 

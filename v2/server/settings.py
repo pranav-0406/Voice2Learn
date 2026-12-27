@@ -6,13 +6,15 @@ import re
 
 SPEEDS = (0.7, 0.8, 0.95, 1.1, 1.25)
 VOICES = ("af_heart", "am_michael", "bf_emma", "bm_george")
-CHOICES = {"speed": SPEEDS, "voice": VOICES, "text": ("normal", "large"), "motion": ("full", "calm")}
-DEFAULTS = {"speed": 0.95, "voice": "af_heart", "text": "normal", "motion": "full"}
+CHOICES = {"speed": SPEEDS, "voice": VOICES, "text": ("normal", "large"), "motion": ("full", "calm"), "time": ("normal", "long")}
+DEFAULTS = {"speed": 0.95, "voice": "af_heart", "text": "normal", "motion": "full", "time": "normal"}
 
 _TALK = r"\b(speak|speaking|talk|talking|read|reading)\b"
 _TEXT = r"\b(text|letters|writing|font)\b"
 _BIG, _SMALL = r"\b(bigger|larger|big|large|increase)\b", r"\b(smaller|small|normal|decrease)\b"
 _PAGE = r"\b(animations?|background|screen|pictures?)\b"
+_MORE_TIME = r"\b(give|need|want|have) (me |us )?(some |a (little |bit )?)?(bit )?(more|extra|longer) time\b( to (think|answer|speak|talk|finish))?\W*$|\bwait (a (bit|little) |for )?longer\b|\bcut(ting)? me off\b|\b(stop|keep) interrupting me\b"
+_LESS_TIME = r"\b(don't|do not|stop) wait(ing)? (so|that) long\b|\b(answer|reply) (me )?(faster|sooner|quicker|more quickly)\b|\bwait(ing)? too long\b"
 _ASKS = r"\b(make|can|could|please|want|need|increase|decrease|too|bigger|smaller|larger)\b"
 
 
@@ -30,6 +32,10 @@ def asked(text: str, now: dict) -> tuple[dict, str] | None:
     def both(one: str, two: str) -> bool:
         return bool(re.search(one, said) and re.search(two, said))
 
+    if re.search(_MORE_TIME, said):
+        return {"time": "long"}, "Of course. I'll wait longer before I answer."
+    if re.search(_LESS_TIME, said):
+        return {"time": "normal"}, "All right, I'll answer sooner."
     slower = both(_TALK, r"\bslow(er|ly)?\b") or both(_TALK, r"\btoo fast\b") or re.search(r"^(please |can you |could you )*slow down\b", said)
     faster = both(_TALK, r"\b(fast(er)?|quick(er|ly)?)\b") or both(_TALK, r"\btoo slow(ly)?\b")
     if re.search(r"\btoo slow", said):

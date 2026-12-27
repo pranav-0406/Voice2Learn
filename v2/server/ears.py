@@ -23,6 +23,7 @@ MODEL = os.environ.get("V2L_WHISPER", "small")
 class Heard:
     kind: str  # started, paused, resumed, finished, dropped
     audio: np.ndarray | None = None
+    longest_pause: float = 0.0  # seconds of silence inside the turn
 
 
 class Listener:
@@ -45,6 +46,7 @@ class Listener:
         self._turn: list[np.ndarray] = []
         self._loud = self._quiet = self._voiced = 0
         self._told_pause = False
+        self._gap = 0  # the longest silence inside this turn, in windows
         self._idle = 0
         self._detect.reset()
 
@@ -74,13 +76,13 @@ class Listener:
                 return []
             self._turn, self._voiced, self._quiet, self._told_pause = list(self._before), self._loud, 0, False
             self._before.clear()
-            self._loud = 0
+            self._loud = self._gap = 0
             return [Heard("started")]
         self._turn.append(window)
         events = []
         if chance > 0.35:
             self._voiced += 1
-            self._quiet = 0
+            self._gap, self._quiet = max(self._gap, self._quiet), 0
             if self._told_pause:
                 self._told_pause = False
                 events.append(Heard("resumed"))
@@ -91,7 +93,7 @@ class Listener:
         if silence >= self.pause or too_long:
             audio, voiced = np.concatenate(self._turn), self._voiced
             self._turn = []
-            events.append(Heard("finished", audio) if voiced >= 4 else Heard("dropped"))
+            events.append(Heard("finished", audio, self._gap * WINDOW / RATE) if voiced >= 4 else Heard("dropped"))
         elif silence >= self.speculate and not self._told_pause:
             self._told_pause = True
             events.append(Heard("paused", np.concatenate(self._turn)))

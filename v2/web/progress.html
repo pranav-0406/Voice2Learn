@@ -13,6 +13,11 @@
   <h1 id="title">Progress</h1>
   <div id="people" role="group" aria-label="Learner"></div>
   <p id="summary" role="status"></p>
+  <form id="lock" hidden>
+    <label for="pin">PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required>
+    <button type="submit">Open</button>
+  </form>
   <div id="report" hidden>
     <p id="due"></p>
     <p class="actions"><button id="print" type="button">Print or save as PDF</button><a id="answers" download>Download the answers for a spreadsheet</a></p>
@@ -45,10 +50,21 @@
     </section>
     <section>
       <h2>Stored on this computer</h2>
-      <p>The app keeps the learner's name, their place in the lessons and their quiz answers. It does not keep recordings or conversations.</p>
+      <p>The app keeps the learner’s name, their settings, the length of their pauses, their place in the lessons and their quiz answers. It does not keep recordings or conversations.</p>
       <p><button id="remove" type="button">Delete this learner</button></p>
     </section>
   </div>
+  <section id="pin-section" hidden>
+    <h2>PIN for adults</h2>
+    <p id="pin-text"></p>
+    <form id="new-pin-form">
+      <label for="new-pin">New PIN, 4 to 8 digits</label>
+      <input id="new-pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" autocomplete="off" maxlength="8" required>
+      <button type="submit">Save</button>
+      <button id="no-pin" type="button">Remove the PIN</button>
+    </form>
+    <p id="pin-note" role="status"></p>
+  </section>
 </main>
 <dialog id="confirm">
   <h2 id="confirm-title"></h2>
