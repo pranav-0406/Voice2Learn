@@ -11,6 +11,7 @@ from __future__ import annotations
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import json
 from pathlib import Path
 import sqlite3
 
@@ -109,6 +110,9 @@ class Store:
             CREATE TABLE IF NOT EXISTS evidence (
                 id INTEGER PRIMARY KEY, learner_id INTEGER NOT NULL REFERENCES learner(id) ON DELETE CASCADE,
                 lesson_id TEXT NOT NULL, question TEXT, given TEXT, right INTEGER NOT NULL, kind TEXT NOT NULL, at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS setting (
+                learner_id INTEGER NOT NULL REFERENCES learner(id) ON DELETE CASCADE,
+                name TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (learner_id, name));
         """)
 
     def _run(self, sql: str, values: tuple = ()) -> list[tuple]:
@@ -139,6 +143,12 @@ class Store:
 
     def remember_place(self, learner_id: int, lesson_id: str, part: int) -> None:
         self._run("UPDATE learner SET lesson_id = ?, part = ? WHERE id = ?", (lesson_id, part, learner_id))
+
+    def settings(self, learner_id: int) -> dict:
+        return {name: json.loads(value) for name, value in self._run("SELECT name, value FROM setting WHERE learner_id = ?", (learner_id,))}
+
+    def set(self, learner_id: int, name: str, value: object) -> None:
+        self._run("INSERT OR REPLACE INTO setting (learner_id, name, value) VALUES (?, ?, ?)", (learner_id, name, json.dumps(value)))
 
     def record(self, learner_id: int, lesson_id: str, right: bool, kind: str, question: str = "", given: str = "") -> None:
         self._run("INSERT INTO evidence (learner_id, lesson_id, question, given, right, kind, at) VALUES (?,?,?,?,?,?,?)",

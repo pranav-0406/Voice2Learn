@@ -49,7 +49,7 @@ Q Why does a solid have a fixed shape?
 = pic:📏 | units everyone shares
 Measuring means comparing something unknown with a known standard. Scientists everywhere share the same standards, called S I units. Length is measured in metres, mass in kilograms, and time in seconds.
 ? What is something you would measure in metres?
-= text:1000 | bigger and smaller units
+= draw:units | bigger and smaller units
 Small words at the front change the size of a unit. Kilo means one thousand, so a kilometre is one thousand metres. Centi means one hundredth, and milli means one thousandth.
 ? Would you measure an ant in kilometres or in millimetres?
 = pic:👁 | reading a scale correctly

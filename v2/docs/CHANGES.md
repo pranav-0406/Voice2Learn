@@ -2,6 +2,30 @@
 
 Newest first. Each entry says what changed, why, and how it was checked. Test results are in [TESTING.md](TESTING.md).
 
+## 27 December 2026: liquid pictures and more to do
+
+The owner found the first version too plain, disliked the dotted pictures, and asked for more features and a fluid look that ordinary computers can run.
+
+| Change | Why | Files |
+| --- | --- | --- |
+| Pictures made of moving ice, water and mist, and water along the bottom that voices move | Replaces the dots | `web/matter.js`, `web/style.css` |
+| 19 exact drawings that grow with the explanation | Maths needs exact lines | `web/diagrams.js`, `server/lessons/mathematics.txt` |
+| Topics: all lessons as tanks that fill with progress, by voice or click | Shows what there is and how far the learner is | `web/app.js`, `server/tutor.py` |
+| Revision that brings questions back at growing gaps | Practice is spread over days | `server/revision.py`, `server/tutor.py` |
+| Speed, four voices, word size and still pictures, by asking or in Settings, kept for each learner | Learners differ | `server/settings.py`, `server/session.py` |
+| Printing, and a file of all answers for a spreadsheet | Teachers keep records | `web/progress.*`, `server/main.py` |
+| Lesson maker with a check for invented facts | Opens the app to any curriculum | `server/maker.py`, `web/lessons.*` |
+| Quality that drops by itself on a slow computer | 12 pictures a second became 29 without a graphics chip | `web/matter.js` |
+
+| Problem found | Fix |
+| --- | --- |
+| "Teach me about sea turtles" during a quiz was treated as chat | A lesson asked for by its name opens at any time |
+| "What topics are there" sometimes started a random lesson | The model now has examples of asking for a list |
+| The page was cut off sideways on a phone | The top row wraps |
+| Water covered the words on a phone | The water line follows the page as it scrolls and grows |
+
+The screens were reviewed with the `unslop` and `unslop-anything` design skills. The second one's automatic scan of `web/` found nothing. Looking at the screens led to smoother picture edges, a colour for each subject in Topics, less repeated text and a shorter lesson maker page.
+
 ## 27 December 2026: Voice2Learn started again
 
 The first app understood speech by comparing it with a list of commands, needed a command chart, and used the browser's flat voice. Its owner asked for a fresh start. Nothing from the first app's code was reused. Its lesson topics were rewritten for listening.

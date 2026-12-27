@@ -16,9 +16,10 @@ import time
 
 import numpy as np
 
+from . import settings
 from .ears import Listener
 from .mind import MindUnavailable
-from .tutor import Tutor, words
+from .tutor import Line, Tutor, words
 from .voice import VoiceUnavailable
 
 logger = logging.getLogger("voice2learn")
@@ -53,6 +54,8 @@ class Session:
         self._next_id = 0
         self._lines: dict[int, str] = {}
         self._recent: deque[str] = deque(maxlen=5)
+        self.settings, self._settings_of = dict(settings.DEFAULTS), None
+        self._cut_off = False
         self._sounding = False  # the browser is playing, or is about to
         self._unanswered = ""  # words whose reply had not started when more speech came
         self._missed = 0
@@ -87,6 +90,11 @@ class Session:
         if kind == "text" and (text := str(message.get("text", "")).strip()[:500]):
             await self._stop_talking()
             await self._respond(text)
+        elif kind == "setting" and settings.valid(message.get("name"), message.get("value")):
+            await self._set({message["name"]: message["value"]})
+        elif kind == "open" and message.get("lesson") in self.tutor.lessons and self.tutor.learner_id:
+            await self._stop_talking()
+            self._begin(self.tutor.open(message["lesson"]))
         elif kind == "playing":
             self._recent.append(self._lines.pop(message.get("id"), ""))
         elif kind == "quiet":
@@ -156,6 +164,7 @@ class Session:
         return self._reply is not None and not self._reply.done()
 
     async def _stop_talking(self) -> None:
+        self._cut_off = self._sounding or self._busy()
         if self._reply and not self._reply.done():
             self._reply.cancel()
             await asyncio.wait([self._reply])
@@ -165,12 +174,34 @@ class Session:
 
     async def _respond(self, text: str) -> None:
         await self.send(type="heard", text=text)
+        if self.tutor.mode not in ("who", "teach") and (wish := settings.asked(text, self.settings)):
+            await self._set(wish[0])
+            # Something was cut off by the request, so say it again in the new way.
+            again = self.tutor.last if self._cut_off else []
+            self._begin(self._plain(wish[1], *again))
+            return
         self._unanswered = text
         self._begin(self.tutor.hear(text))
 
-    async def _plain(self, text: str):
-        from .tutor import Line
+    async def _set(self, changes: dict) -> None:
+        self.settings |= changes
+        if self.tutor.learner_id:
+            for name, value in changes.items():
+                self.tutor.store.set(self.tutor.learner_id, name, value)
+        await self.send(type="settings", **self.settings)
+
+    async def _use_own_settings(self) -> None:
+        """Each learner has their own settings, so load them once the tutor knows who this is."""
+        if self.tutor.learner_id != self._settings_of:
+            self._settings_of = self.tutor.learner_id
+            saved = self.tutor.store.settings(self._settings_of)
+            self.settings = settings.DEFAULTS | {name: value for name, value in saved.items() if settings.valid(name, value)}
+            await self.send(type="settings", **self.settings)
+
+    async def _plain(self, text: str, *again: Line):
         yield Line(text)
+        for line in again:
+            yield line
 
     def _begin(self, lines) -> None:
         self._reply = asyncio.create_task(self._talk(lines))
@@ -185,7 +216,8 @@ class Session:
             try:
                 async for line in lines:
                     # The view is taken now, because the tutor has moved on by the time this is heard.
-                    sound = self.voice.prepare(line.text) if self.voice else None
+                    await self._use_own_settings()
+                    sound = self.voice.prepare(line.text, self.settings["voice"], self.settings["speed"]) if self.voice else None
                     if sound:
                         sounds.append(sound)
                     await queue.put((line, sound, self.tutor.view()))
@@ -214,7 +246,7 @@ class Session:
                     first, self._unanswered = False, ""
                     self._sounding = self.listener.guarded = True
                 async with self._sending:
-                    await self.socket.send_text(json.dumps({"type": "line", "id": self._next_id, "text": line.text, "scene": line.scene,
+                    await self.socket.send_text(json.dumps({"type": "line", "id": self._next_id, "text": line.text, "scene": line.scene, "cheer": line.cheer,
                                                             "view": view, "rate": rate, "audio": samples is not None}, ensure_ascii=False))
                     if samples is not None:
                         await self.socket.send_bytes(samples.tobytes())

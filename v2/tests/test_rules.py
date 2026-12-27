@@ -51,6 +51,13 @@ def in_quiz(*meanings, **fake):
 
 # ---- lessons ----
 
+def test_a_lesson_asked_for_by_name_opens_even_in_a_quiz():
+    tutor = in_quiz()
+    assert "Sea turtles" in say(tutor, "teach me about sea turtles")[0]
+    assert tutor.mode == "lesson" and tutor.lesson["id"] == "english-sea-turtles"
+    assert tutor._names_lesson("a turtle can learn the sea") is None
+
+
 def test_every_lesson_is_complete_and_answers_are_spread_out():
     questions = [question for lesson in LESSONS.values() for question in lesson["quiz"]]
     assert len(LESSONS) == 24 and len(questions) == 74
@@ -276,3 +283,122 @@ def test_echo_and_nods():
 
 def test_nothing_unspeakable_reaches_the_voice():
     assert spoken('**Hi** “there” 😀 {x}') == "Hi there x"
+
+
+# ---- revision ----
+
+def test_questions_come_back_later_each_time_they_are_right():
+    from datetime import date
+    from server.revision import choose, due_now, schedule
+
+    def row(question, right, day, kind="answer"):
+        return {"question": question, "right": right, "kind": kind, "at": f"2026-01-{day:02}T12:00:00+00:00"}
+    rows = [row("a", True, 1), row("a", True, 3), row("b", True, 3), row("b", False, 5), row("", True, 5, "teach_back"), row("gone", False, 1)]
+    due = schedule(rows)
+    assert due["a"] == date(2026, 1, 7) and due["b"] == date(2026, 1, 6) and "" not in due
+    assert due_now(rows, {"a", "b"}, date(2026, 1, 6)) == ["b"]
+    assert due_now(rows, {"a", "b"}, date(2026, 1, 5)) == []
+    assert choose(rows, {"a", "b"}) == ["b", "a"]
+
+
+def test_revision_visits_other_lessons_and_comes_back():
+    other = LESSONS["english-sea-turtles"]
+    tutor = tutor_with(Meaning("revise"), Meaning("choose", other["quiz"][0]["correct"]))
+    first = tutor.lesson
+    tutor.store.record(tutor.learner_id, other["id"], False, "answer", other["quiz"][0]["id"], "x")
+    say(tutor)
+    assert tutor.mode == "quiz" and tutor.lesson is other and tutor.view()["question"]["revising"]
+    say(tutor)
+    assert tutor.lesson is first and tutor.mode == "hello" and tutor.home is None
+    assert tutor.store.evidence(tutor.learner_id)[-1]["lesson_id"] == other["id"]
+
+
+def test_a_returning_learner_is_offered_what_is_due_and_yes_starts_it():
+    for reply, mode in (("yes please", "quiz"), ("no, the lesson", "lesson")):
+        tutor = tutor_with(Meaning("next"))
+        lesson = LESSONS["english-sea-turtles"]
+        tutor.store.remember_place(tutor.learner_id, lesson["id"], 1)
+        tutor.store.record(tutor.learner_id, lesson["id"], False, "answer", lesson["quiz"][0]["id"], "x")
+        tutor.store._run("UPDATE evidence SET at = '2026-01-01T00:00:00+00:00'")
+
+        async def begin():
+            return [line.text async for line in tutor.start()]
+        assert "ready to try again" in asyncio.run(begin())[-1]
+        say(tutor, reply)
+        assert tutor.mode == mode
+
+
+def test_revision_with_nothing_to_revise_says_so():
+    tutor = tutor_with(Meaning("revise"))
+    assert "nothing to revise" in say(tutor)[0] and tutor.mode == "hello"
+
+
+def test_the_map_shows_every_lesson():
+    tutor = tutor_with(Meaning("change_lesson"), Meaning("talk"))
+    lessons = [lesson for subject in tutor.map() for lesson in subject["lessons"]]
+    assert len(lessons) == len(LESSONS) and sum(lesson["here"] for lesson in lessons) == 1
+    tutor.mode = "choosing"
+    assert "map" in tutor.view()
+
+
+# ---- settings ----
+
+def test_settings_can_be_asked_for_in_many_ways():
+    from server.settings import DEFAULTS, asked
+    for text, change in {"can you speak slower please": {"speed": .8}, "you're talking too fast": {"speed": .8}, "slow down": {"speed": .8}, "speak a bit faster": {"speed": 1.1},
+                         "you talk too slowly": {"speed": 1.1}, "make the text bigger": {"text": "large"}, "the letters are too small": {"text": "large"}, "the text is too big, make it smaller": {"text": "normal"},
+                         "stop the background moving": {"motion": "calm"}, "can I have a different voice": {"voice": "am_michael"}}.items():
+        assert asked(text, DEFAULTS)[0] == change, text
+
+
+def test_talk_about_the_lesson_does_not_change_settings():
+    from server.settings import DEFAULTS, asked
+    for text in ("a snail is slow", "light is faster than sound", "why do people speak slowly", "I like reading fast", "small letters come after the capital letter", "liquids move and waves start", "the screen is a solid", "big elephants", "he has a new voice"):
+        assert asked(text, DEFAULTS) is None, text
+
+
+def test_settings_are_kept_for_each_learner():
+    store = Store(":memory:")
+    one, two = store.add("Asha"), store.add("Ravi")
+    store.set(one, "speed", .8)
+    assert store.settings(one) == {"speed": .8} and store.settings(two) == {}
+
+
+# ---- lesson maker ----
+
+DRAFT = {"parts": [{"name": "Roots", "teach": "Roots hold the plant. They drink water", "ask": "Have you seen a root", "emoji": "🌱"}, {"name": "Leaves", "teach": "Leaves make food.", "ask": "What leaf do you like?", "emoji": "x|y"}],
+         "quiz": [{"question": "What drinks water?", "right": "Roots", "wrong": "Flowers", "also_wrong": "Seeds", "hint": "They are roots.", "because": "Roots drink water."},
+                  {"question": "What makes food?", "right": "Leaves", "wrong": "Roots", "also_wrong": "99 stones", "hint": "It is green.", "because": "Leaves make food."},
+                  {"question": "How many?", "right": "42 petals", "wrong": "One", "also_wrong": "Two", "hint": "Many.", "because": "There are many."}]}
+
+
+def test_a_draft_becomes_a_lesson_and_doubts_are_named(tmp_path):
+    from server.maker import OwnLessons, draft
+
+    class Writer:
+        async def ask_json(self, *_, **__):
+            return DRAFT
+    text, doubts = asyncio.run(draft(Writer(), "Plants | at home", "Roots hold the plant and drink water. Leaves make food for the plant. Flowers have petals."))
+    lessons = dict(LESSONS)
+    own = OwnLessons(tmp_path, lessons)
+    lesson = own.save("science", text)
+    assert lesson["parts"][0]["scene"] == "pic:🌱" and lesson["parts"][1]["scene"] == "mixed" and lesson["id"] in lessons
+    assert any("42 petals" in doubt for doubt in doubts) and any("gives the answer away" in doubt for doubt in doubts)
+    again = dict(LESSONS)
+    assert OwnLessons(tmp_path, again).listed()[0]["id"] == lesson["id"] and own.remove(lesson["id"]) and lesson["id"] not in lessons
+
+
+def test_own_lessons_cannot_replace_built_in_ones_or_leave_their_folder(tmp_path):
+    from server.lessons import LessonError
+    from server.maker import OwnLessons
+    import pytest
+    own = OwnLessons(tmp_path, dict(LESSONS))
+    body = "= mixed | a\nText.\n? Why?\nQ One?\n+ a\n- b\n- c\n~ h\n! e\n"
+    for first in ("# science-matter | X", "# own-../../x | X", "# ../own-x | X"):
+        with pytest.raises(LessonError):
+            own.save("science", f"{first}\n{body}")
+    own.save("science", f"# own-x | X\n{body}")
+    with pytest.raises(FileExistsError):
+        own.save("science", f"# own-x | X\n{body}")
+    (tmp_path / "science--own-bad.txt").write_text("nonsense", "utf8")
+    assert len(OwnLessons(tmp_path, dict(LESSONS)).broken) == 1

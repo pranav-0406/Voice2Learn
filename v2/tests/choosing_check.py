@@ -12,7 +12,8 @@ CHOOSING = [("I would rather do maths", "subject", "maths"), ("the one about ang
             ("I want to learn about camels", "lesson", "The world of animals"), ("how plants eat", "lesson", "The world of plants"), ("lakhs and crores", "lesson", "Large numbers"),
             ("tell me about Ashoka", "lesson", "What is history?"), ("food and vitamins", "lesson", "Health and hygiene"), ("something else", "subject", None), ("you pick one", "subject", "any"),
             ("the planets", "lesson", "The solar system"), ("bar graphs", "lesson", "Collecting data"), ("can we do English", "subject", "English"), ("I like computers", "lesson", "Meet the computer"),
-            ("the old city with the big bath", "lesson", "The Indus cities"), ("not this, another one", "subject", None)]
+            ("the old city with the big bath", "lesson", "The Indus cities"), ("not this, another one", "subject", None),
+            ("what topics are there", "subject", None), ("show me the topics", "subject", None), ("which topics can I learn", "subject", None), ("show the list", "subject", None), ("surprise me", "subject", "any")]
 # lesson, what the learner explains, the ideas (from 0) that must be noticed, and ideas that must not
 TEACHING = [("maths-geometry", "parallel lines never meet, like railway tracks, and perpendicular lines make a corner of ninety degrees", {1}, {0}),
             ("maths-geometry", "a right angle is ninety degrees and an acute angle is smaller than that", {2}, {0, 1}),

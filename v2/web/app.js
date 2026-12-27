@@ -1,16 +1,16 @@
-import { createDots } from './dots.js'
+import { createDiagram } from './diagrams.js'
+import { createMatter } from './matter.js'
 
 const $ = id => document.getElementById(id)
-const dots = createDots($('dots'))
+const matter = createMatter($('matter')), diagram = createDiagram($('diagram'))
 const LETTERS = ['A', 'B', 'C']
-const level = $('level')
-for (let i = 0; i < 18; i++) level.append(document.createElement('i'))
 
 let socket, sound, gain, meter, microphone, ear, retry = 0
 let muted = false, started = false, thinking = false, hearing = false, learnerId = null
 let waiting = null          // a line whose sound has not arrived yet
 let queue = [], playing = null, finished = true
 let useBrowserVoice = false
+let mapWanted = false       // opened with the button, so it stays until it is closed
 
 // ---- before the conversation ----
 
@@ -50,7 +50,7 @@ async function openMicrophone() {
     if (muted) return
     let sum = 0
     for (let i = 0; i < data.length; i += 8) sum += Math.abs(data[i])
-    showLevel(sum / (data.length / 8) / 32768)
+    matter.listen(Math.min(1, sum / (data.length / 8) / 32768 * 14))
     if (socket?.readyState === WebSocket.OPEN) socket.send(data.buffer)
   }
   ear.createMediaStreamSource(microphone).connect(node)
@@ -71,7 +71,7 @@ async function start(byItself = false) {
   }
   sound.resume()
   $('opening').hidden = true
-  $('talk').hidden = $('bar').hidden = false
+  $('talk').hidden = $('bar').hidden = $('settings').hidden = false
   $('caption').textContent = 'Hello!'
   try { await openMicrophone() } catch (error) {
     setMuted(true, true)
@@ -105,12 +105,14 @@ function receive(message) {
     else { queue.push(message); playNext() }
   } else if (message.type === 'heard') {
     $('heard').textContent = `You said: ${message.text}`
+    closeMap()
     clearProblem()
   } else if (message.type === 'thinking') thinking = message.on
   else if (message.type === 'hearing') hearing = message.on
   else if (message.type === 'duck') gain.gain.setTargetAtTime(.18, sound.currentTime, .04)
   else if (message.type === 'unduck') { thinking = false; gain.gain.setTargetAtTime(1, sound.currentTime, .1) }
   else if (message.type === 'stop') stopSound()
+  else if (message.type === 'settings') useSettings(message)
   else if (message.type === 'end') { finished = true; thinking = false; playNext() }
   else if (message.type === 'no_voice') useBrowserVoice = true
   else if (message.type === 'problem') { thinking = false; problem(message.text) }
@@ -140,7 +142,8 @@ function playNext() {
   }
   playing = line
   send({ type: 'playing', id: line.id })
-  if (line.scene) dots.show(line.scene)
+  if (line.scene) { scene = line.scene; if ($('map').hidden) drawScene() } else diagram.next()
+  if (line.cheer) matter.splash()
   showView(line.view, line.scene)
   showCaption(line)
   showState()
@@ -173,7 +176,7 @@ function watchVoice() {
   const look = () => {
     let peak = 0
     if (playing) { meter.getByteTimeDomainData(wave); for (const value of wave) peak = Math.max(peak, Math.abs(value - 128) / 128) }
-    dots.voice(peak)
+    matter.voice(peak)
     requestAnimationFrame(look)
   }
   look()
@@ -181,13 +184,66 @@ function watchVoice() {
 
 // ---- the screen ----
 
+let scene = 'mixed'
+function drawScene() { matter.show(scene); diagram.show(scene) }
+
+// Every lesson is a small tank. It fills up as the learner gets to know the lesson.
+let mapShown = ''
+function showMap(subjects) {
+  const opening = $('map').hidden
+  if (!opening && mapShown === JSON.stringify(subjects)) return
+  mapShown = JSON.stringify(subjects)
+  $('map').replaceChildren(...subjects.filter(subject => subject.lessons.length).map(subject => {
+    const column = document.createElement('section'), title = document.createElement('h2'), list = document.createElement('ul')
+    column.dataset.colour = subject.subject
+    title.textContent = subject.subject[0].toUpperCase() + subject.subject.slice(1)
+    list.append(...subject.lessons.map(lesson => {
+      const item = document.createElement('li'), button = document.createElement('button'), name = document.createElement('span'), level = document.createElement('small')
+      const known = lesson.known === null ? 0 : Math.max(1, Math.round(lesson.known * 10))
+      button.type = 'button'
+      button.style.setProperty('--full', known / 10)
+      button.toggleAttribute('data-here', lesson.here)
+      name.textContent = lesson.title
+      level.textContent = lesson.known === null ? '' : `${known} in 10`
+      button.setAttribute('aria-label', `${lesson.title}, ${lesson.known === null ? 'not started' : `known about ${known} in 10`}`)
+      button.append(name, level)
+      button.onclick = () => { closeMap(); send({ type: 'open', lesson: lesson.id }) }
+      item.append(button)
+      return item
+    }))
+    column.append(title, list)
+    return column
+  }))
+  $('map').hidden = false
+  document.body.classList.add('mapping')
+  $('topics').setAttribute('aria-expanded', 'true')
+  if (opening) { matter.show('draw:none'); diagram.show('draw:none') }
+}
+function hideMap() {
+  if ($('map').hidden) return
+  $('map').hidden = true
+  document.body.classList.remove('mapping')
+  $('topics').setAttribute('aria-expanded', 'false')
+  drawScene()
+  for (let i = 0; i < 8; i++) diagram.next() // it was complete, or nearly, when the topics opened
+}
+function closeMap() { mapWanted = false; hideMap() }
+
+function useSettings(chosen) {
+  document.documentElement.toggleAttribute('data-large', chosen.text === 'large')
+  document.documentElement.toggleAttribute('data-calm', chosen.motion === 'calm')
+  matter.calm(chosen.motion === 'calm')
+  for (const name of ['speed', 'voice', 'text', 'motion']) for (const choice of document.getElementsByName(name)) choice.checked = choice.value === String(chosen[name])
+  setTimeout(setWater, 50)
+}
+
 function showCaption(line) {
   // A choice being read is marked in the list. The question stays where it is.
   const question = line.view.question
   const read = question?.choices.findIndex(choice => line.text.endsWith(`, ${choice}.`)) ?? -1
   document.querySelectorAll('#choices button').forEach((button, i) => button.toggleAttribute('data-saying', i === read))
   if (read >= 0) return
-  $('caption').textContent = line.text
+  $('caption').textContent = line.text.replaceAll("'", '’')
   // Keep the question in sight while a hint or a reply is in the large type.
   if (question && line.text !== question.prompt) $('count').textContent += `. ${question.prompt}`
   $('caption').toggleAttribute('data-long', line.text.length > 90)
@@ -197,7 +253,7 @@ function showView(view, scene) {
   if (view.learner_id) learnerId = view.learner_id
   $('where').textContent = view.learner ? `${view.learner}, ${view.subject}: ${view.lesson}` : ''
   const state = ['solid', 'liquid', 'gas'].includes(scene) ? scene : null
-  if (state || scene || view.mode !== 'lesson') document.body.dataset.colour = state ?? view.subject
+  if (state || scene || view.mode !== 'lesson') setColour(state ?? view.subject)
   const teaching = view.mode === 'lesson' || view.mode === 'teach'
   $('parts').hidden = !teaching
   $('parts').replaceChildren(...(teaching ? view.parts : []).map((name, i) => {
@@ -207,6 +263,9 @@ function showView(view, scene) {
     if (view.told?.includes(i)) item.dataset.told = ''
     return item
   }))
+  $('topics').hidden = !view.learner
+  if (view.map) showMap(view.map)
+  else if (!mapWanted) hideMap()
   const question = view.question
   document.body.classList.toggle('asking', Boolean(question))
   $('count').textContent = question ? `Question ${question.number} of ${question.of}` : ''
@@ -227,10 +286,17 @@ function showState() {
   $('state').textContent = muted ? 'Microphone off' : hearing ? 'I can hear you' : thinking ? 'Thinking' : playing ? 'Speaking' : 'Listening'
 }
 
-function showLevel(value) {
-  const height = Math.min(16, value * 260)
-  level.childNodes.forEach((dot, i) => dot.style.setProperty('--y', `${(Math.sin(performance.now() / 90 + i * .8) * height).toFixed(1)}px`))
+// The page and the water take the colour of the subject, or of the state of matter.
+function setColour(name) {
+  document.body.dataset.colour = name
+  const style = getComputedStyle(document.body)
+  matter.colours(style.getPropertyValue('--page').trim(), style.getPropertyValue('--deep').trim())
 }
+const setWater = () => matter.water($('bar').hidden ? 0 : $('bar').getBoundingClientRect().top + 18)
+new ResizeObserver(setWater).observe($('bar'))
+addEventListener('resize', setWater)
+addEventListener('scroll', setWater, { passive: true })
+new ResizeObserver(setWater).observe($('talk')) // longer words push the water down on a small screen
 
 function problem(text) { $('problem').textContent = text; $('problem').hidden = false }
 function clearProblem(start = '') { if ($('problem').textContent.startsWith(start)) $('problem').hidden = true }
@@ -241,9 +307,8 @@ async function setMuted(off, forced = false) {
   }
   muted = off
   hearing = false
-  level.toggleAttribute('data-off', off)
   if (off) {
-    showLevel(0)
+    matter.listen(0)
     // Release the microphone, so that the browser and Windows both show it as off.
     if (!forced) { microphone?.getTracks().forEach(track => track.stop()); ear?.close() }
     // Finish the turn the server may be in the middle of.
@@ -254,10 +319,19 @@ async function setMuted(off, forced = false) {
   showState()
 }
 
+setColour(document.body.dataset.colour)
+diagram.show('mixed')
 $('start').onclick = () => start()
 addEventListener('keydown', event => {
   if (!started && !$('start').disabled && !['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key) && document.activeElement?.tagName !== 'A') { event.preventDefault(); start() }
 })
+$('topics').onclick = async () => {
+  if (!$('map').hidden) return closeMap()
+  try { showMap(await (await fetch(`/api/map?learner=${learnerId}`)).json()); mapWanted = true } catch { problem('The topics could not be loaded. Check that the app is still running.') }
+}
+$('settings').onclick = () => $('settings-box').showModal()
+$('settings-box').addEventListener('change', ({ target }) => send({ type: 'setting', name: target.name, value: target.name === 'speed' ? Number(target.value) : target.value }))
+addEventListener('keydown', event => { if (event.key === 'Escape' && mapWanted && !$('settings-box').open) closeMap() })
 $('mute').onclick = () => setMuted(!muted)
 $('typing').onsubmit = event => {
   event.preventDefault()

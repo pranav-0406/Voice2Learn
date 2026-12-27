@@ -44,6 +44,8 @@ async function show(id) {
   document.querySelectorAll('#people button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.id === String(id))))
   $('title').textContent = `How ${current.name} is doing`
   $('summary').textContent = summary(report)
+  $('due').textContent = report.due ? `${report.due} ${report.due === 1 ? 'question is' : 'questions are'} ready to revise today. The tutor will offer ${report.due === 1 ? 'it' : 'some of them'} at the start.` : report.next_due ? `Nothing to revise today. The next question comes back on ${new Date(`${report.next_due}T12:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}.` : ''
+  $('answers').href = `/api/learners/${id}/answers.csv`
   $('topics').replaceChildren(...report.subjects.flatMap(subject => [row('subject', capital(subject.name), subject), ...subject.topics.map(topic => row('topic', topic.title, topic))]))
   $('mistakes-section').hidden = !report.mistakes.length
   $('mistakes').replaceChildren(...report.mistakes.map(item => make('tr', make('td', item.question), make('td', item.said), make('td', item.answer))))
@@ -71,6 +73,7 @@ async function load() {
 }
 function failed() { $('report').hidden = true; $('summary').textContent = 'Progress could not be loaded. Check that the app is still running, then reload this page.' }
 
+$('print').onclick = () => print()
 $('remove').onclick = () => { $('confirm-title').textContent = `Delete ${current.name}?`; $('confirm').showModal() }
 $('keep').onclick = () => $('confirm').close()
 $('delete').onclick = async () => {

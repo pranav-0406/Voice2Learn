@@ -8,12 +8,14 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="report">
-<header><p class="name">Voice2Learn</p><a href="/">Back to the tutor</a></header>
+<header><p class="name">Voice2Learn</p><nav><a href="/lessons">Make a lesson</a><a href="/">Back to the tutor</a></nav></header>
 <main>
   <h1 id="title">Progress</h1>
   <div id="people" role="group" aria-label="Learner"></div>
   <p id="summary" role="status"></p>
   <div id="report" hidden>
+    <p id="due"></p>
+    <p class="actions"><button id="print" type="button">Print or save as PDF</button><a id="answers" download>Download the answers for a spreadsheet</a></p>
     <section>
       <h2>Subjects and topics</h2>
       <div class="scroll"><table>

@@ -45,6 +45,7 @@ ACTIONS = {
     "start_quiz": "wants you to ask them questions, or wants a quiz or test",
     "teach_back": "wants to explain the lesson to you in their own words",
     "change_lesson": "wants a different lesson, topic, chapter or subject, or a list of what there is",
+    "revise": "wants to revise, meaning a mix of old questions from earlier days",
     "progress": "asks how they are doing, what they are weak or strong in, or what to practise",
     "choose": "gives an answer by its letter, its position, its words or its meaning, right or wrong, or agrees with the choice you just offered",
     "unsure_choice": "leans towards one choice but asks or doubts, such as maybe, is it, could it be",
@@ -53,17 +54,17 @@ ACTIONS = {
     "stop": "wants to leave this activity and go back to the lesson",
 }
 POSSIBLE = {
-    "hello": ("next", "repeat", "start_quiz", "change_lesson", "progress", "talk"),
-    "lesson": ("next", "back", "repeat", "simpler", "start_quiz", "teach_back", "change_lesson", "progress", "talk"),
+    "hello": ("next", "repeat", "start_quiz", "revise", "change_lesson", "progress", "talk"),
+    "lesson": ("next", "back", "repeat", "simpler", "start_quiz", "teach_back", "revise", "change_lesson", "progress", "talk"),
     "quiz": ("choose", "unsure_choice", "hint", "repeat", "skip", "stop", "talk"),
-    "done": ("next", "repeat", "simpler", "start_quiz", "teach_back", "change_lesson", "progress", "talk"),
+    "done": ("next", "repeat", "simpler", "start_quiz", "teach_back", "revise", "change_lesson", "progress", "talk"),
 }
 # Worked examples about other topics, so the model learns the pattern and not the answers.
 LESSON_EXAMPLES = (
     ("hello there", "talk"), ("hello", "talk"), ("what will you teach me", "talk"), ("that was nice", "talk"), ("what does sap mean", "talk"), ("what does photosynthesis mean", "talk"), ("um a a mango tree", "next"), ("is a mushroom a plant?", "talk"),
     ("ok go on", "next"), ("huh say that once more", "repeat"), ("I'm lost, that was hard", "simpler"), ("why are leaves green", "talk"),
     ("no no the earlier bit", "back"), ("ask me some questions", "start_quiz"), ("could you test me on this", "start_quiz"), ("let me tell you what I learned", "teach_back"),
-    ("can we do maths instead", "change_lesson"), ("which subject am I bad at", "progress"), ("wait a second", "talk"),
+    ("can we do maths instead", "change_lesson"), ("which subject am I bad at", "progress"), ("can we go over the old ones again", "revise"), ("tell me the part about stems again", "talk"), ("wait a second", "talk"),
     ("what is the difference between a root and a stem", "talk"), ("a rose", "next"), ("good evening", "talk"), ("I ate a carrot today", "next"), ("tell me about seeds", "talk"),
     ("can you give me some questions please", "start_quiz"), ("can you tell me what a petal is", "talk"), ("wait what is pollen", "talk"), ("I liked that", "talk"),
 )

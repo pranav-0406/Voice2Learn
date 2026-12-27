@@ -26,7 +26,9 @@ Q What makes a shadow?
 | `~` | The hint. It must not contain the answer. |
 | `!` | Why the answer is right |
 
-A picture is one of `mixed`, `solid`, `liquid`, `gas`, `change`, `orbit` or `swing`, or `pic:` and an emoji, or `text:` and a few characters. The app draws it with dots.
+A picture is one of `mixed`, `solid`, `liquid`, `gas`, `change`, `orbit` or `swing`, or `pic:` and an emoji, or `text:` and a few characters. Maths drawings are `draw:` and one of `lakh`, `million`, `order`, `variable`, `expression`, `pattern`, `ratio`, `proportion`, `unit`, `lines`, `parallel`, `angles`, `data`, `tally`, `bars`, `outfits`, `tree`, `product` or `units`. A new drawing goes in `web/diagrams.js`.
+
+You can also open **Progress**, then **Make a lesson**, and paste your own text. The language model writes a draft in this format, and you check and change it before adding it. These lessons are kept in `data/lessons` on this computer.
 
 Write for the ear: short sentences, and no brackets or abbreviations. Run `pytest` afterwards. Update the lesson and question counts in `tests/test_rules.py`.
 

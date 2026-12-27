@@ -12,8 +12,6 @@ import re
 import numpy as np
 
 FOLDER = Path(__file__).parents[1] / "models"
-VOICE = os.environ.get("V2L_VOICE", "af_heart")
-SPEED = float(os.environ.get("V2L_SPEED", "0.95"))
 
 
 class VoiceUnavailable(Exception):
@@ -33,7 +31,7 @@ class Voice:
         self._kokoro = None
         # One worker, so that sentences are made in order and unstarted ones can be cancelled.
         self._worker = ThreadPoolExecutor(1, "voice")
-        self._kept: OrderedDict[str, tuple[np.ndarray, int]] = OrderedDict()
+        self._kept: OrderedDict[tuple, tuple[np.ndarray, int]] = OrderedDict()
 
     @staticmethod
     def installed() -> bool:
@@ -51,18 +49,19 @@ class Voice:
             session = onnxruntime.InferenceSession(str(FOLDER / "kokoro-v1.0.onnx"), options, providers=["CPUExecutionProvider"])
             self._kokoro = Kokoro.from_session(session, str(FOLDER / "voices-v1.0.bin"))
 
-    def prepare(self, text: str) -> asyncio.Future:
-        return asyncio.get_running_loop().run_in_executor(self._worker, self.say, text)
+    def prepare(self, text: str, voice: str = "af_heart", speed: float = 0.95) -> asyncio.Future:
+        return asyncio.get_running_loop().run_in_executor(self._worker, self.say, text, voice, speed)
 
-    def say(self, text: str) -> tuple[np.ndarray, int]:
+    def say(self, text: str, voice: str = "af_heart", speed: float = 0.95) -> tuple[np.ndarray, int]:
         """16-bit samples and their rate. Recent sentences are kept, because lessons repeat."""
-        if text in self._kept:
-            self._kept.move_to_end(text)
-            return self._kept[text]
+        key = (text, voice, speed)
+        if key in self._kept:
+            self._kept.move_to_end(key)
+            return self._kept[key]
         self.load()
-        samples, rate = self._kokoro.create(readable(text), voice=VOICE, speed=SPEED, lang="en-us")
+        samples, rate = self._kokoro.create(readable(text), voice=voice, speed=speed, lang="en-gb" if voice.startswith("b") else "en-us")
         result = (np.clip(samples * 32767, -32768, 32767).astype("<i2"), rate)
-        self._kept[text] = result
+        self._kept[key] = result
         if len(self._kept) > 300:
             self._kept.popitem(last=False)
         return result

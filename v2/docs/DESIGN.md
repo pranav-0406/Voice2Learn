@@ -23,7 +23,17 @@ The first app matched speech against a list of commands. This version was starte
 
 **One voice queue.** Sentences are made in order, and those no longer needed are cancelled. Before this, old sentences could delay a new reply by several seconds.
 
-**Dots for pictures.** The first lesson says matter is made of particles, so every picture is made of the same 620 dots. They form ice, water and air, then a camel, a globe or a number. The page has a flat colour for each subject. The type is Bahnschrift, which comes with Windows.
+**Pictures made of matter.** The first lesson says everything is made of solids, liquids and gases, so the page is too. Up to 1,500 particles move on the processor. The graphics chip draws them as one surface: ice, water or mist. A finished picture takes the smooth outline of its emoji, and flows into the next one. The bottom of the page is water, with waves as high as the voice. Code: `web/matter.js`.
+
+**Exact drawings for maths.** Liquid is wrong for an angle or a bar chart. These are drawn as lines, and each step appears with the sentence that explains it. Code: `web/diagrams.js`.
+
+**It slows itself down, not the computer.** Quiet pages draw 30 pictures a second. When drawing takes too long, the picture gets coarser in steps, then uses 700 particles. Without WebGL it shows the plain emoji. "Still" in the settings, or the reduced motion setting in Windows, stops all movement.
+
+**Settings by asking.** "Can you speak slower?" is matched by a few word patterns, not the language model, so it works at once and cannot be mistaken for an answer. A sentence about snails or the speed of light does not match. The tutor then repeats the sentence that was cut off, in the new way.
+
+**Revision at growing gaps.** A question comes back after 1, 2, 4, 8, 16 or 32 days. A right answer without a hint moves it to the next gap, and a wrong one back to 1 day. This is a simple Leitner scheme. The gaps are a sensible choice and have not been tuned with students. Code: `server/revision.py`.
+
+**A teacher checks every made lesson.** The language model drafts a lesson from the teacher's own text. The app marks sentences in which more than half of the words, or any number, are not in that text. This finds some invented facts, not all of them, so nothing is used until a person adds it. Code: `server/maker.py`.
 
 ## Finding a weak subject
 

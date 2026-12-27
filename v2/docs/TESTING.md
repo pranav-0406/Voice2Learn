@@ -14,6 +14,9 @@ The browser checks below need that running, with a new database each time. They 
 | Understanding | `.venv\Scripts\python tests\understanding_check.py -v` | What the language model makes of 78 ordinary sentences |
 | Choosing | `.venv\Scripts\python tests\choosing_check.py` | Finding a lesson by description, and judging "teach it back" |
 | Every control | `node tests\screens.mjs <folder>` | Each button and recovery path, at desktop and phone width |
+| Newer screens | `node tests\features.mjs <folder>` | Topics, settings, revision, report and lesson maker |
+| Smoothness | `node tests\weight.mjs` | Pictures a second and browser memory, with and without a graphics chip |
+| Pictures | `node tests\pictures.mjs <folder>` | One sheet with every picture, to look at |
 | Missing models | `node tests\broken.mjs <address>` | The app explains itself when Ollama and the voice files are absent. Start it without them first. |
 | Spoken lesson | `node tests\conversation.mjs <folder>` | A whole spoken lesson and quiz through a fake microphone |
 
@@ -23,15 +26,28 @@ Measured on one Windows 11 laptop, using the processor for hearing and speaking.
 
 | Check | Result |
 | --- | --- |
-| Rules | 38 of 38 pass |
-| Understanding | 73 of 78 sentences. Middle decision time 0.27 s, slowest 0.87 s. |
-| Choosing | 16 of 16 lessons found. 8 of 9 teach-back answers judged as expected. The miss gave too little credit. |
+| Rules | 49 of 49 pass |
+| Understanding | 72 of 78 sentences. Middle decision time 0.23 s, slowest 0.54 s. It was 73 before revision was added. |
+| Choosing | 21 of 21 lessons found. 8 of 9 teach-back answers judged as expected. The miss gave too little credit. |
 | Every control | All 27 checks pass |
 | Missing models | All 6 checks pass |
 | Setup from nothing | `setup.cmd` finished in a new folder and the app started from it. The language model, Whisper and the larger voice file were already on the laptop, so those downloads were not tested. |
-| Spoken lesson | 17 of 17 turns as expected. The reply starts 2.2 s after the learner stops (middle), 3.7 s at the slowest. |
+| Spoken lesson | 17 of 17 turns as expected. The reply starts 1.8 s after the learner stops (middle), 4.0 s at the slowest. |
+| Newer screens | All 20 checks pass. One draft lesson took 10 s to write. |
 
-The five misunderstood sentences are "what are we going to learn today", "tell me about gases", "how dark it makes the ground", "it doesn't weigh anything" and "wait no I mean it has no mass". The fourth picks a wrong answer. The fifth asks the learner to confirm first.
+### Smoothness and memory
+
+Measured in Edge on a laptop with an RTX 5060 and 16 GB of memory, with the liveliest picture and a steady voice.
+
+| Computer | Pictures a second | Browser memory |
+| --- | --- | --- |
+| With the graphics chip, 1440 by 860 | 166 | 370 MB, of which about 200 MB is for graphics |
+| Graphics chip switched off, 1366 by 768 | 29, after lowering its own quality | 440 MB |
+| No WebGL, 1366 by 768 | 60, with plain pictures | 200 MB |
+
+The app itself used 0.8 GB, and the language model 2.9 GB of graphics memory. The second row still uses this laptop's fast processor, so an old laptop will be slower. The app has not been tried on one.
+
+The six misunderstood sentences are "explain liquids once more", "what are we going to learn today", "tell me about gases", "how dark it makes the ground", "it doesn't weigh anything" and "wait no I mean it has no mass". "It doesn't weigh anything" picks a wrong answer. The last one asks the learner to confirm first.
 
 The understanding and choosing sentences were written by the developer, and the instructions to the model were adjusted while looking at them. The scores show that a change has not broken anything. They are not a measure of accuracy with real learners.
 

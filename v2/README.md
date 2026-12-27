@@ -29,7 +29,11 @@ Allow the microphone when the browser asks. Every step also works by typing or c
 - Gives a hint and a second try after a wrong answer.
 - Lets the learner teach a topic back, and says which ideas they covered.
 - Remembers each learner's place and suggests their weakest topic first.
-- Shows a parent or teacher which subjects and topics look weak, and which answers led to that. Open **Progress**.
+- Brings questions back after 1, 2, 4 and more days, so that they are remembered.
+- Shows every topic as a tank that fills as the learner gets to know it. Open **Topics**, or ask what there is.
+- Changes its speed, voice, word size and movement when asked, or in **Settings**.
+- Turns a teacher's own text into a draft lesson, which the teacher checks and adds.
+- Shows a parent or teacher which subjects and topics look weak, and which answers led to that. Open **Progress**. It can be printed, or saved for a spreadsheet.
 
 ## Settings
 
@@ -42,7 +46,6 @@ Set these as environment variables before starting.
 | `V2L_MODEL` | Ollama model | `gemma3:4b` |
 | `V2L_OLLAMA` | Address of Ollama | `http://127.0.0.1:11434` |
 | `V2L_WHISPER` | Whisper model | `small` |
-| `V2L_VOICE`, `V2L_SPEED` | Kokoro voice and speed | `af_heart`, `0.95` |
 
 ## Privacy
 
