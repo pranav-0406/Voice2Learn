@@ -28,6 +28,7 @@ Measured on one Windows 11 laptop, using the processor for hearing and speaking.
 | Choosing | 16 of 16 lessons found. 8 of 9 teach-back answers judged as expected. The miss gave too little credit. |
 | Every control | All 27 checks pass |
 | Missing models | All 6 checks pass |
+| Setup from nothing | `setup.cmd` finished in a new folder and the app started from it. The language model, Whisper and the larger voice file were already on the laptop, so those downloads were not tested. |
 | Spoken lesson | 17 of 17 turns as expected. The reply starts 2.2 s after the learner stops (middle), 3.7 s at the slowest. |
 
 The five misunderstood sentences are "what are we going to learn today", "tell me about gases", "how dark it makes the ground", "it doesn't weigh anything" and "wait no I mean it has no mass". The fourth picks a wrong answer. The fifth asks the learner to confirm first.
