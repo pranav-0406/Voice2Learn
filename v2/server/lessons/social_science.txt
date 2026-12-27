@@ -1,0 +1,231 @@
+# social-what-is-history | What is history?
+= pic:📜 | learning by asking
+History is the study of the past, using evidence. The word comes from the Greek word Historia, which means learning by enquiry. So a historian is a bit like a detective.
+? What would you like to know about the past?
+= pic:🏺 | clues from the past
+Some clues are things, like coins, pots, tools and monuments. Others are writing, like the epics, the Vedas and the notes of travellers. The time before writing is called pre-history. We learn about it from stone tools and from cave paintings like those at Bhimbetka in Madhya Pradesh.
+? If someone found your school bag in a thousand years, what would they learn?
+= pic:☸ | Ashoka's wheel
+The emperor Ashoka won a terrible war at Kalinga. The suffering changed him, and he turned to peace. His wheel, the Dharma Chakra, has twenty four spokes, and it is on our national flag.
+? Where have you seen that wheel?
+Q Which Greek word does the word history come from?
++ Historia
+- Histos
+- Histo
+~ It is the one that sounds most like history.
+! Historia means learning by enquiry.
+Q How many spokes does the wheel on India's flag have?
++ Twenty four
+- Twelve
+- Sixteen
+~ It is the same as the number of hours in a day.
+! The Dharma Chakra has twenty four spokes.
+Q In which state are the Bhimbetka cave paintings?
++ Madhya Pradesh
+- Rajasthan
+- Gujarat
+~ Its name means the middle land.
+! Bhimbetka is in Madhya Pradesh.
+
+# social-human-evolution | Early humans
+= pic:🚶 | a very long change
+Humans changed slowly over millions of years. Different kinds of early humans lived before us. Modern humans, all of us, are called Homo sapiens.
+? What do you think was hardest about life long ago?
+= pic:🔥 | fire and the wheel
+Early humans made fire by striking flint stones together. Fire gave them warmth, safety and cooked food. Later came the wheel, which changed how people travelled and farmed.
+? Which would you find harder to live without, fire or the wheel?
+= pic:🌾 | from hunting to farming
+At first, people moved from place to place, hunting and gathering food. Then they learned to farm and stayed in one place. This is the start of the Neolithic period.
+? Why would farmers need to stay in one place?
+Q What is the scientific name for modern humans?
++ Homo sapiens
+- Homo erectus
+- Homo habilis
+~ The second word means wise.
+! All of us are Homo sapiens.
+Q How did early humans make fire?
++ By striking flint stones together
+- By using a magnifying glass
+- By boiling water
+~ They used something they could find on the ground.
+! Striking flint stones makes sparks, and sparks can start a fire.
+Q What big change marks the start of the Neolithic period?
++ People settled down and farmed
+- People learned to write
+- People built the first cities
+~ Think about how they got their food.
+! People moved from hunting and gathering to settled farming.
+
+# social-indus-civilisation | The Indus cities
+= pic:🧱 | cities found again
+About four and a half thousand years ago, great cities stood near the river Indus. They were found again in the nineteen twenties. Two of the biggest were Harappa and Mohenjo-daro.
+? How do you think a whole city could be forgotten?
+= pic:🏘 | a planned city
+These cities were carefully planned. The streets crossed like a grid, and covered drains carried dirty water away. Mohenjo-daro had a Great Bath, and Lothal, in Gujarat, had a dock for ships.
+? Why are covered drains better than open ones?
+= pic:❓ | writing nobody can read
+The people carved signs on small seals. Nobody has worked out how to read them yet. The cities faded around nineteen hundred B C E.
+? What do you think the signs might say?
+Q Where was the Great Bath found?
++ Mohenjo-daro
+- Harappa
+- Lothal
+~ It is not the city with the dock, and its name has two parts.
+! The Great Bath is at Mohenjo-daro.
+Q Which Indus site is famous for its dockyard?
++ Lothal
+- Harappa
+- Kalibangan
+~ It is in Gujarat, near the sea.
+! Lothal had a dock for ships.
+Q What is still a mystery about the Indus civilisation?
++ How to read its writing
+- Whether it had streets
+- Whether its people used bricks
+~ Think about the signs on the seals.
+! Nobody has been able to read the Indus script yet.
+
+# social-ancient-tamilagam | Ancient Tamil cities
+= pic:🚢 | Poompuhar, the port
+Tamilagam was the land where Tamil was spoken long ago. Poompuhar was the port city of the Chola kings. Ships from there traded with Greece and Rome.
+? What do you think the ships carried?
+= pic:🌙 | Madurai, the city of poets
+Madurai was the capital of the Pandyas. Poets and scholars met there in the Tamil Sangam. It had a day market called Naalangadi and an evening market called Allangadi.
+? Would you go to the day market or the evening market?
+= pic:📚 | Kanchi, the city of learning
+Kanchi was a city of temples and learning. The Chinese traveller Xuanzang came to visit it. The scholar Bodhidharma was born there.
+? Why might someone travel so far to visit a city?
+Q Which city was the port of the Chola kings?
++ Poompuhar
+- Madurai
+- Kanchi
+~ One of the others was a city of poets, and one was a city of learning.
+! Poompuhar was the port, and its ships traded with Rome.
+Q Which city did the Chinese traveller Xuanzang visit?
++ Kanchi
+- Poompuhar
+- Madurai
+~ He came for its learning.
+! Xuanzang visited Kanchi, the city of learning.
+Q Madurai was the capital of which kingdom?
++ The Pandyas
+- The Cholas
+- The Pallavas
+~ The Cholas had Poompuhar, so it is not them.
+! Madurai was the capital of the Pandyas.
+
+# social-universe-solar-system | The solar system
+= gas | how it all began
+Scientists think the universe began about thirteen point eight billion years ago, from a very hot, very dense point. This is called the Big Bang. Our galaxy, the Milky Way, has billions of stars, and the Sun is one of them.
+? What do you see when you look up at night?
+= orbit | eight planets
+Eight planets go around the Sun. In order, they are Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune. We live on the third one.
+? Which planet would you like to visit?
+= pic:🌍 | day, night and seasons
+The Earth spins once in about twenty four hours, and that gives us day and night. It also travels around the Sun, which takes about three hundred and sixty five and a quarter days. That journey, with the Earth's tilt, gives us the seasons.
+? Is it day or night on the other side of the Earth now?
+Q What does the Earth's rotation cause?
++ Day and night
+- The seasons
+- Eclipses
+~ One spin takes about twenty four hours.
+! As the Earth spins, places turn towards the Sun and away from it.
+Q Which planet is fourth from the Sun?
++ Mars
+- Venus
+- Jupiter
+~ The Earth is third, so it is our next neighbour outwards.
+! After Mercury, Venus and Earth comes Mars.
+Q About how long does the Earth take to go around the Sun?
++ Three hundred and sixty five days
+- Twenty eight days
+- Twenty four hours
+~ It is the time between two of your birthdays.
+! One trip around the Sun takes one year.
+
+# social-land-oceans | Land and oceans
+= pic:🌏 | seven continents
+The Earth has seven continents. From largest to smallest, they are Asia, Africa, North America, South America, Antarctica, Europe and Australia. We live in Asia.
+? Which continent would you like to see?
+= pic:🌊 | five oceans
+There are five oceans. The Pacific is the largest, then the Atlantic, the Indian, the Southern and the Arctic. The Indian Ocean is the one to the south of India.
+? Have you been to the sea?
+= pic:🏔 | shapes of the land
+Mountains are tall and steep, like the Himalayas. A plateau is high but flat on top. The Tibetan Plateau is called the roof of the world. Plains are low and flat, and good for farming, like the plain of the Ganga.
+? What is the land like where you live?
+Q Which is the largest continent?
++ Asia
+- Africa
+- Europe
+~ It is the one we live in.
+! Asia is the largest of the seven continents.
+Q Which plateau is called the roof of the world?
++ The Tibetan Plateau
+- The Deccan Plateau
+- The Colorado Plateau
+~ It is just north of the Himalayas.
+! The Tibetan Plateau is so high that it is called the roof of the world.
+Q Which is the largest ocean?
++ The Pacific
+- The Atlantic
+- The Indian
+~ It lies between Asia and America.
+! The Pacific is the largest of the five oceans.
+
+# social-understanding-diversity | Living with diversity
+= pic:🎨 | many kinds of difference
+India is one of the most diverse countries in the world. People speak different languages, follow different religions, and eat, dress and celebrate in different ways.
+? Which festival do you enjoy most?
+= text:22 | languages and land
+Our Constitution lists twenty two languages in its eighth schedule. The land is diverse too, with snowy mountains in the north, and deserts, forests and beaches.
+? Which languages do you hear around you?
+= pic:🤝 | unity in diversity
+Jawaharlal Nehru, our first Prime Minister, described India with the words unity in diversity. It means we are different and still belong together. He wrote about this in The Discovery of India.
+? When have different people around you worked together?
+Q Who described India as unity in diversity?
++ Jawaharlal Nehru
+- Mahatma Gandhi
+- Sardar Patel
+~ He was our first Prime Minister.
+! Jawaharlal Nehru wrote about it in The Discovery of India.
+Q How many languages are in the eighth schedule of the Constitution?
++ Twenty two
+- Fourteen
+- Twenty eight
+~ It is two more than twenty.
+! The eighth schedule lists twenty two languages.
+Q Which of these is not a kind of diversity among people in India?
++ Different planets
+- Different languages
+- Different religions
+~ Two of these you can meet in your own town.
+! People in India differ in language and religion, but we all share one planet.
+
+# social-achieving-equality | Equality for everyone
+= pic:⚖ | equal before the law
+Our Constitution says that everyone is equal before the law. That is Article fourteen. Treating someone badly because of caste, gender, religion or disability is against it.
+? What does being treated fairly mean to you?
+= pic:🖋 | Doctor Ambedkar
+Doctor B R Ambedkar led the committee that drafted the Constitution. He worked all his life for equality. Article seventeen ended untouchability in every form.
+? What rule would you add to make things fairer?
+= pic:💭 | unfair ideas
+A prejudice is an unfair opinion that is not based on facts. A stereotype is an idea that everyone in a group is the same. Both can lead to unfair treatment.
+? Has anyone ever guessed something about you that was not true?
+Q What does Article fourteen promise?
++ Equality before the law
+- The right to vote
+- Freedom of speech
+~ It is about the law treating everybody the same way.
+! Article fourteen promises equality before the law.
+Q What did Doctor Ambedkar do for the Constitution?
++ He led the committee that drafted it
+- He was the first President
+- He designed the flag
+~ It has to do with how the Constitution was written.
+! He chaired the committee that drafted the Constitution.
+Q Which article ended untouchability?
++ Article seventeen
+- Article fourteen
+- Article twenty one
+~ Article fourteen is about equality before the law, so it is a different one.
+! Article seventeen ended untouchability in every form.

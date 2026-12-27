@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress, Voice2Learn</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="report">
+<header><p class="name">Voice2Learn</p><a href="/">Back to the tutor</a></header>
+<main>
+  <h1 id="title">Progress</h1>
+  <div id="people" role="group" aria-label="Learner"></div>
+  <p id="summary" role="status"></p>
+  <div id="report" hidden>
+    <section>
+      <h2>Subjects and topics</h2>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Topic</th><th scope="col">Chance it is learned</th><th scope="col">Answers</th><th scope="col">What this means</th></tr></thead>
+        <tbody id="topics"></tbody>
+      </table></div>
+      <details>
+        <summary>How is this worked out?</summary>
+        <p>After each answer, the app updates the chance that the topic has been learned. A right answer raises it, but not all the way, because one guess in three is right. A wrong answer lowers it, but not to zero, because people slip. This method is called Bayesian Knowledge Tracing.</p>
+        <p>Only the first try at each question counts. Explaining a lesson aloud counts too. The app names a weak subject only after four answers in it.</p>
+        <p>The starting numbers are reasonable guesses. They have not been checked against real students, so use this as a guide for what to revise and not as a mark.</p>
+      </details>
+    </section>
+    <section id="mistakes-section">
+      <h2>Questions to go over</h2>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Question</th><th scope="col">They said</th><th scope="col">Answer</th></tr></thead>
+        <tbody id="mistakes"></tbody>
+      </table></div>
+    </section>
+    <section id="teach-section">
+      <h2>Lessons explained aloud</h2>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Lesson</th><th scope="col">Explained</th></tr></thead>
+        <tbody id="teach"></tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Stored on this computer</h2>
+      <p>The app keeps the learner's name, their place in the lessons and their quiz answers. It does not keep recordings or conversations.</p>
+      <p><button id="remove" type="button">Delete this learner</button></p>
+    </section>
+  </div>
+</main>
+<dialog id="confirm">
+  <h2 id="confirm-title"></h2>
+  <p>Their name and all their answers will be erased. This cannot be undone.</p>
+  <div><button id="keep" type="button">Keep</button><button id="delete" type="button" class="danger">Delete</button></div>
+</dialog>
+<script type="module" src="progress.js"></script>
+</body>
+</html>

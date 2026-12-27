@@ -1,0 +1,278 @@
+"""The rules that must hold whatever the language model says. No model is needed."""
+import asyncio
+
+import numpy as np
+import pytest
+
+from server.ears import Listener
+from server.learner import KNOWN_AT_START, Store, by_subject, trace, update, weakest
+from server.lessons import LessonError, load, parse
+from server.mind import Meaning, said_plainly, spoken
+from server.session import is_echo, is_nod
+from server.tutor import Tutor
+
+LESSONS = load()
+
+
+class FakeMind:
+    def __init__(self, *meanings, replies=("A reply.",), raw=()):
+        self.meanings, self.replies, self.raw = list(meanings), replies, list(raw)
+
+    async def decide(self, heard, state):
+        return self.meanings.pop(0)
+
+    async def ask_json(self, *args, **kwargs):
+        return self.raw.pop(0)
+
+    async def speak(self, system, request):
+        for reply in self.replies:
+            yield reply
+
+
+def tutor_with(*meanings, **fake):
+    store = Store(":memory:")
+    learner = store.add("Asha")
+    tutor = Tutor(LESSONS, store, FakeMind(*meanings, **fake), learner)
+    tutor.mode = "hello"
+    return tutor
+
+
+def say(tutor, text="x"):
+    async def collect():
+        return [line.text async for line in tutor.hear(text)]
+    return asyncio.run(collect())
+
+
+def in_quiz(*meanings, **fake):
+    tutor = tutor_with(Meaning("start_quiz"), *meanings, **fake)
+    say(tutor)
+    return tutor
+
+
+# ---- lessons ----
+
+def test_every_lesson_is_complete_and_answers_are_spread_out():
+    questions = [question for lesson in LESSONS.values() for question in lesson["quiz"]]
+    assert len(LESSONS) == 24 and len(questions) == 74
+    assert all(len(set(question["choices"])) == 3 for question in questions)
+    places = [question["correct"] for question in questions]
+    assert min(places.count(place) for place in range(3)) >= 20
+
+
+def test_a_lesson_with_a_missing_hint_is_refused_with_its_name():
+    text = "# x | X\n= solid | a\nText.\n? Ask?\nQ One?\n+ a\n- b\n- c\n! because"
+    with pytest.raises(LessonError, match="One?"):
+        parse(text, "science")
+
+
+# ---- marking ----
+
+def test_a_wrong_answer_gets_a_hint_and_a_second_try_and_only_the_first_try_counts():
+    tutor = in_quiz()
+    question = tutor.question
+    wrong = (question["correct"] + 1) % 3
+    tutor.mind.meanings = [Meaning("choose", wrong), Meaning("choose", question["correct"])]
+    first = say(tutor)
+    assert question["hint"] in first and question["because"] not in first and tutor.question is question
+    assert question["because"] in say(tutor)
+    assert [row["right"] for row in tutor.store.evidence(tutor.learner_id)] == [False]
+    assert tutor.at == 1
+
+
+def test_two_wrong_answers_explain_and_move_on():
+    tutor = in_quiz()
+    question = tutor.question
+    tutor.mind.meanings = [Meaning("choose", (question["correct"] + n) % 3) for n in (1, 2)]
+    say(tutor)
+    assert any("The answer is" in line for line in say(tutor)) and tutor.at == 1
+
+
+def test_an_unsure_answer_is_not_marked_until_it_is_confirmed():
+    tutor = in_quiz(Meaning("unsure_choice", 0))
+    say(tutor)
+    assert tutor.pending == 0 and tutor.store.evidence(tutor.learner_id) == [] and tutor.at == 0
+
+
+def test_greeting_during_a_question_changes_nothing():
+    tutor = in_quiz(Meaning("talk"))
+    before = tutor.question
+    say(tutor, "hello")
+    assert tutor.question is before and tutor.store.evidence(tutor.learner_id) == []
+
+
+def test_the_model_cannot_give_the_answer_away():
+    tutor = in_quiz(Meaning("talk"))
+    answer = tutor.question["choices"][tutor.question["correct"]]
+    tutor.mind.replies = (f"It is {answer}, of course.",)
+    said = say(tutor, "what is it")
+    assert not any(answer.lower() in line.lower() for line in said)
+    assert tutor.question["hint"] in said[0]
+
+
+def test_hints_never_remove_the_right_answer():
+    tutor = in_quiz(Meaning("hint"), Meaning("hint"))
+    say(tutor)
+    second = say(tutor)[0]
+    right = tutor.question["choices"][tutor.question["correct"]]
+    assert right in second.split("So is it")[1]
+
+
+def test_a_finished_quiz_ends_and_can_be_restarted_with_wrong_questions_first():
+    tutor = in_quiz()
+    missed = tutor.question["id"]
+    tutor.mind.meanings = [Meaning("choose", (tutor.question["correct"] + n) % 3) for n in (1, 2)]
+    say(tutor), say(tutor)
+    while tutor.mode == "quiz":
+        tutor.mind.meanings = [Meaning("choose", tutor.question["correct"])]
+        say(tutor)
+    assert tutor.mode == "done" and tutor.right_first_time == 4
+    tutor.mind.meanings = [Meaning("start_quiz")]
+    say(tutor)
+    assert tutor.question["id"] == missed
+
+
+# ---- lesson flow ----
+
+def test_a_lesson_runs_to_the_end_and_remembers_the_place():
+    tutor = tutor_with(*[Meaning("next")] * 6)
+    say(tutor, "yes")
+    assert tutor.mode == "lesson" and tutor.part == 0
+    say(tutor, "ok")
+    assert tutor.store.learner(tutor.learner_id)["part"] == 1
+    for _ in range(4):
+        say(tutor, "ok")
+    assert tutor.mode == "done"
+
+
+def test_repeating_after_a_simpler_explanation_repeats_that_explanation():
+    tutor = tutor_with(Meaning("next"), Meaning("simpler"), Meaning("repeat"), replies=("Think of rice.",))
+    say(tutor, "yes")
+    assert "Think of rice." in say(tutor)
+    assert "Think of rice." in say(tutor)
+
+
+def test_teaching_back_credits_only_ideas_that_were_spoken_about():
+    # The model says yes to everything. Only the parts whose words were used may count.
+    judged = [{"doing": "explaining"}, *[{"verdict": "true"}] * 5]
+    tutor = tutor_with(Meaning("teach_back"), raw=judged)
+    say(tutor)
+    said = say(tutor, "a liquid flows and slides and takes the shape of its container, and a gas flies freely and fills a balloon")
+    assert tutor.told == {2, 3} and any("what matter is" in line for line in said)
+    tutor.mind.raw = [{"doing": "finished"}]
+    say(tutor, "that is all")
+    evidence = tutor.store.evidence(tutor.learner_id)
+    assert evidence[0]["kind"] == "teach_back" and not evidence[0]["right"] and evidence[0]["given"] == "2 of 5 ideas"
+
+
+def test_a_topic_word_finds_its_lesson_without_the_model():
+    tutor = tutor_with(Meaning("change_lesson"))
+    say(tutor, "tell me about camels")
+    assert tutor.lesson["id"] == "science-world-of-animals" and tutor.mode == "lesson"
+
+
+def test_a_name_is_confirmed_before_a_learner_is_created():
+    store = Store(":memory:")
+    tutor = Tutor(LESSONS, store, FakeMind(raw=[{"agrees": "neither", "name": "Meera"}, {"agrees": "yes", "name": ""}]))
+    assert say(tutor, "I'm Meera") == ["Did you say Meera?"] and store.learners() == []
+    say(tutor, "yes")
+    assert store.learners()[0]["name"] == "Meera" and tutor.mode == "hello"
+
+
+def test_an_invented_name_is_ignored():
+    tutor = Tutor(LESSONS, Store(":memory:"), FakeMind(raw=[{"agrees": "neither", "name": "Ravi"}]))
+    assert "What name" in say(tutor, "hello")[0]
+
+
+# ---- estimating what is known ----
+
+def test_right_answers_raise_and_wrong_answers_lower_the_estimate():
+    assert update(0.5, True, "answer") > 0.5 > update(0.5, False, "answer")
+    assert update(0.5, True, "answer") > update(0.5, True, "answer_after_hint")
+
+
+def test_the_update_matches_a_hand_calculation():
+    # P(known | right) = .3*.9 / (.3*.9 + .7/3) = .27/.50333 = .53642; then + (1-.53642)*.12
+    assert update(KNOWN_AT_START, True, "answer") == pytest.approx(0.59205, abs=1e-4)
+
+
+def test_the_weakest_subject_is_named_only_with_enough_answers():
+    maths = [("maths-numbers", False, "answer")] * 3
+    assert weakest(by_subject(trace(maths), LESSONS)) is None
+    rows = maths + [("maths-algebra", False, "answer")] + [("science-matter-basics", True, "answer")] * 5
+    assert weakest(by_subject(trace(rows), LESSONS)).subject == "mathematics"
+    assert weakest(by_subject(trace(rows[4:]), LESSONS)) is None
+
+
+def test_deleting_a_learner_deletes_their_answers():
+    store = Store(":memory:")
+    learner = store.add("Asha")
+    store.record(learner, "maths-numbers", True, "answer")
+    assert store.remove(learner) and store.evidence(learner) == [] and not store.remove(learner)
+
+
+# ---- understanding choices without the model ----
+
+@pytest.mark.parametrize(("heard", "expected"), [
+    ("Option B.", 1), ("see", 2), ("Um, the first one", 0), ("the last one", 2), ("its colour", 0), ("container", 2), ("con con container", 2),
+    ("no, the container one", 2), ("not the container", None), ("wait no I mean the shadow", 1), ("something to pour into", None), ("colour or shadow", None), ("a", 0),
+])
+def test_plain_choices(heard, expected):
+    assert said_plainly(heard, ["Colour", "Shadow", "Container"]) == expected
+
+
+def test_shared_words_do_not_pick_a_choice():
+    choices = ["The Tibetan Plateau", "The Deccan Plateau", "The Colorado Plateau"]
+    assert said_plainly("the plateau", choices) is None and said_plainly("deccan", choices) == 1
+    assert said_plainly("it has no mass", ["It has a fixed shape", "It has no mass", "Its particles spread out"]) == 1
+
+
+# ---- listening ----
+
+class Detector:
+    def reset(self): pass
+    def __call__(self, window): return float(window.max())
+
+
+def feed(listener, *spans):
+    events = []
+    for level, seconds in spans:
+        events += [event.kind for event in listener.feed(np.full(int(seconds * 16000), level, np.float32))]
+    return events
+
+
+def test_a_pause_inside_a_sentence_does_not_end_it():
+    listener = Listener(Detector())
+    assert feed(listener, (0, .5), (1, 1), (0, 1.0), (1, 1)) == ["started", "paused", "resumed"]
+    assert feed(listener, (0, 1.6)) == ["paused", "finished"]
+
+
+def test_a_click_is_not_speech_and_the_tutors_own_voice_needs_more_evidence():
+    assert feed(Listener(Detector()), (1, .06), (0, 2)) == []
+    guarded = Listener(Detector())
+    guarded.guarded = True
+    assert feed(guarded, (1, .16), (0, 2)) == []
+    assert "started" in feed(guarded, (1, .4))
+
+
+def test_the_detector_is_refreshed_in_a_long_silence_but_not_during_speech():
+    class Counting(Detector):
+        resets = -1
+        def reset(self): self.resets += 1
+    detector = Counting()
+    listener = Listener(detector)
+    feed(listener, (0, 7))
+    assert detector.resets == 3
+    feed(listener, (1, 5))
+    assert detector.resets == 3
+
+
+def test_echo_and_nods():
+    tutor = "In a liquid, the particles can slide past each other."
+    assert is_echo("the particles can slide past each other", tutor)
+    assert not is_echo("wait what is a particle please", tutor) and not is_echo("liquid", tutor)
+    assert is_nod("Mm-hmm, okay.") and not is_nod("stop") and not is_nod("")
+    assert is_nod("yes", "Air is a gas.") and not is_nod("yes", "Shall we carry on?")
+
+
+def test_nothing_unspeakable_reaches_the_voice():
+    assert spoken('**Hi** “there” 😀 {x}') == "Hi there x"

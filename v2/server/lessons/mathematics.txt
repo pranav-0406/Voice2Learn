@@ -1,0 +1,173 @@
+# maths-numbers | Large numbers
+= text:1,00,000 | lakhs and crores
+In India we count large numbers in lakhs and crores. One lakh is a one with five zeros. One crore is a one with seven zeros, which is one hundred lakhs.
+? Where have you heard the word lakh or crore?
+= text:1,000,000 | millions and billions
+Many other countries count in millions and billions. One million is a one with six zeros, so it is the same as ten lakhs. Ten million is the same as one crore.
+? Which sounds bigger to you, one million or five lakhs?
+= text:3+4×2 | which step comes first
+When a sum has many steps, the order matters. Brackets come first, then indices, then division and multiplication, then addition and subtraction. In two plus five times three, you multiply first, so the answer is seventeen.
+? What would two plus three times two be?
+Q How many zeros are there in one lakh?
++ Five
+- Four
+- Seven
+~ One thousand has three zeros, and one lakh is a hundred thousands.
+! One lakh is a one followed by five zeros.
+Q What is three plus four times two?
++ Eleven
+- Fourteen
+- Ten
+~ Do the multiplication before the addition.
+! Four times two is eight, and three more makes eleven.
+Q What is one crore in the international system?
++ Ten million
+- One million
+- One billion
+~ One million is ten lakhs, and one crore is a hundred lakhs.
+! One crore is a hundred lakhs, and that is ten million.
+
+# maths-algebra | Patterns and algebra
+= text:n | letters for numbers
+In algebra, a letter stands for a number we don't know yet, or one that can change. We call it a variable. If you have n sweets, n could be three today and ten tomorrow.
+? If n is the number of people in your home, what is n?
+= text:n+5 | turning words into algebra
+You can turn words into an expression. Two more than a number is n plus two. Three times a number is three n. Take four away, and it is n minus four.
+? How would you say one more than n?
+= text:△△△ | rules for patterns
+A rule can describe a pattern. One separate matchstick triangle needs three sticks, so n separate triangles need three n sticks. If the shapes share sides, you need fewer.
+? How many sticks would two separate triangles need?
+Q What does a variable stand for in algebra?
++ A number that is unknown or can change
+- A number that never changes
+- A type of graph
+~ Think of n sweets, three today and ten tomorrow.
+! A variable stands for a number that is unknown or can change.
+Q Which one means five more than a number n?
++ n plus five
+- Five n
+- n minus five
+~ More than tells you to add.
+! Five more than n is n plus five.
+Q Squares in a row share sides, and one square needs four matchsticks. How many are needed for n squares in a row?
++ Three n plus one
+- Four n
+- n plus four
+~ The first square needs four. Each new square borrows one side, so how many more does it need?
+! Each square adds three sticks, and the first needs one extra, so it is three n plus one.
+
+# maths-ratio-proportion | Ratio and proportion
+= text:2:3 | comparing with ratios
+A ratio compares two amounts of the same kind. If a drink has two cups of juice and three cups of water, the ratio of juice to water is two to three. You make a ratio simpler by dividing both sides by the same number.
+? What is a simpler way to say four to eight?
+= text:1:2=2:4 | when ratios are equal
+Two ratios that are equal are in proportion. One to two and two to four are in proportion. To check, multiply across. One times four equals two times two.
+? Is one to three the same as two to six?
+= pic:🖊 | find one first
+To find the cost of many, find the cost of one first. This is the unitary method. If five pens cost thirty five rupees, one pen costs seven, so eight pens cost fifty six.
+? If two bananas cost ten rupees, what does one cost?
+Q What is the simplest form of twelve to eighteen?
++ Two to three
+- Four to six
+- Three to two
+~ Divide both numbers by six.
+! Twelve and eighteen divided by six are two and three.
+Q Are three to four and nine to twelve in proportion?
++ Yes, because three times twelve equals four times nine
+- No, because three plus four is not nine plus twelve
+- Yes, because three plus twelve equals four plus nine
+~ To check a proportion, do you add or multiply across?
+! Three times twelve and four times nine are both thirty six.
+Q Six notebooks cost ninety rupees. What do ten notebooks cost?
++ One hundred and fifty rupees
+- One hundred and twenty rupees
+- One hundred and eighty rupees
+~ First find the cost of one notebook.
+! One notebook costs fifteen rupees, so ten cost one hundred and fifty.
+
+# maths-geometry | Lines and angles
+= text:•↔• | points and lines
+A point marks an exact place and has no size. A line goes on for ever in both directions. A line segment has two ends, and a ray has one end and goes on for ever the other way.
+? Is the edge of a table a line or a line segment?
+= text:∥ | parallel and perpendicular
+Parallel lines never meet, however far they go, like railway tracks. Perpendicular lines meet and make a perfect corner of ninety degrees.
+? Can you think of two things that are parallel?
+= text:90° | kinds of angles
+A right angle is exactly ninety degrees. A smaller angle is acute. An angle between ninety and one hundred and eighty degrees is obtuse, and exactly one hundred and eighty degrees is a straight angle.
+? What kind of angle is the corner of a book?
+Q How many degrees are there in a right angle?
++ Ninety
+- Forty five
+- One hundred and eighty
+~ It is half of a straight angle.
+! A right angle is exactly ninety degrees.
+Q What do we call an angle of one hundred and thirty five degrees?
++ Obtuse
+- Acute
+- Right
+~ It is more than ninety and less than one hundred and eighty.
+! Angles between ninety and one hundred and eighty degrees are obtuse.
+Q What is true about parallel lines?
++ They never meet
+- They meet at one point
+- They cross at a right angle
+~ Think about railway tracks.
+! Parallel lines never meet, however far they go.
+
+# maths-statistics | Collecting data
+= pic:📋 | what data is
+Data is a collection of facts or numbers. If you ask everyone in class for their favourite fruit and write it down, you have collected data.
+? What question would you like to ask your class?
+= text:|||| | tally marks and pictures
+Tally marks help you count. You draw four lines, and the fifth goes across them, so each bundle is five. A pictograph uses pictures, and each picture stands for a fixed number.
+? If one star stands for ten people, how many people are two stars?
+= pic:📊 | bar graphs
+A bar graph shows amounts with bars. The taller the bar, the bigger the amount. You choose a scale so that every bar fits on the page.
+? If cricket had the tallest bar, what would that tell you?
+Q How do you draw a group of five in tally marks?
++ Four lines with one across
+- Five lines side by side
+- Five dots
+~ The last mark closes the bundle.
+! The fifth mark goes across the first four.
+Q In a pictograph, one apple stands for five fruits. How many apples show twenty five fruits?
++ Five
+- Four
+- Six
+~ How many fives make twenty five?
+! Five apples of five fruits each make twenty five.
+Q What does the height of a bar in a bar graph show?
++ The amount for that group
+- The number of bars
+- The name of the group
+~ What do you learn when one bar is taller than another?
+! The height shows how much or how many there are in that group.
+
+# maths-information-processing | Listing and combinations
+= pic:👕 | listing in order
+When you list every possibility, work in an order so that you do not miss any or repeat any. This is called systematic listing.
+? If you have idli and dosa, and two chutneys, how would you start a list?
+= pic:🌳 | tree diagrams
+A tree diagram has a branch for every choice. First draw a branch for each shirt. Then from each shirt draw a branch for each pair of trousers. Count the ends, and you have every outfit.
+? Why do you think it is called a tree?
+= text:2×3=6 | a quick way to count
+There is a quick way. Multiply the number of choices at each step. Two shirts and three pairs of trousers make two times three, which is six outfits.
+? How many outfits would two shirts and two pairs of trousers make?
+Q What is a tree diagram for?
++ Showing every possible outcome
+- Drawing pictures of trees
+- Measuring angles
+~ Each branch is one choice.
+! Its branches show every possible outcome.
+Q You have three shirts and two pairs of trousers. How many outfits can you make?
++ Six
+- Five
+- Eight
+~ Each shirt can go with either pair of trousers.
+! Three shirts times two pairs of trousers is six outfits.
+Q Why do we list things in a systematic order?
++ So that nothing is missed or repeated
+- So that the list looks neat
+- So that we need no counting
+~ What could go wrong if you listed things at random?
+! An orderly list makes sure nothing is missed or repeated.

@@ -1,0 +1,235 @@
+"""One open conversation: joins the microphone, the tutor and the voice over a WebSocket.
+
+From the browser: binary messages are microphone audio (16 kHz, 16-bit, mono). JSON messages
+are {type: text, text}, {type: playing, id} and {type: quiet}.
+To the browser: JSON messages describe what to show. Each {type: line} with audio is followed
+by one binary message holding that line's sound.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections import deque
+import json
+import logging
+import time
+
+import numpy as np
+
+from .ears import Listener
+from .mind import MindUnavailable
+from .tutor import Tutor, words
+from .voice import VoiceUnavailable
+
+logger = logging.getLogger("voice2learn")
+
+# Said while the tutor is talking, these mean "I'm listening", not "stop".
+NODS = {"ok", "okay", "yes", "yeah", "yep", "mm", "mmm", "hmm", "hm", "mhm", "uh", "huh", "um", "right", "aha", "ah", "oh", "i", "see"}
+
+
+def is_nod(text: str, playing: str = "") -> bool:
+    said = words(text)
+    # "Yes" to a question the tutor has just asked is an answer.
+    return bool(said) and len(said) <= 3 and set(said) <= NODS and not playing.endswith("?")
+
+
+def is_echo(text: str, spoken: str) -> bool:
+    """The microphone picked up the tutor. Short replies are never treated as echo."""
+    said, tutor = words(text), words(spoken)
+    if len(said) < 4:
+        return False
+    pairs = set(zip(tutor, tutor[1:]))
+    return sum(pair in pairs for pair in zip(said, said[1:])) / (len(said) - 1) >= 0.7
+
+
+class Session:
+    def __init__(self, socket, tutor: Tutor, detector, transcriber, voice, pause: float = 1.3) -> None:
+        self.socket, self.tutor, self.transcriber, self.voice = socket, tutor, transcriber, voice
+        self.listener = Listener(detector, pause=pause)
+        self._reply: asyncio.Task | None = None
+        self._early: asyncio.Task | None = None
+        self._turn: asyncio.Task | None = None
+        self._sending = asyncio.Lock()
+        self._next_id = 0
+        self._lines: dict[int, str] = {}
+        self._recent: deque[str] = deque(maxlen=5)
+        self._sounding = False  # the browser is playing, or is about to
+        self._unanswered = ""  # words whose reply had not started when more speech came
+        self._missed = 0
+
+    async def send(self, **message) -> None:
+        async with self._sending:
+            await self.socket.send_text(json.dumps(message, ensure_ascii=False))
+
+    async def run(self) -> None:
+        await self.send(type="view", **self.tutor.view())
+        self._begin(self.tutor.start())
+        try:
+            while True:
+                message = await self.socket.receive()
+                if message["type"] == "websocket.disconnect":
+                    return
+                if message.get("bytes") is not None:
+                    await self._audio(message["bytes"])
+                elif message.get("text"):
+                    await self._control(message["text"])
+        finally:
+            for task in (self._reply, self._early, self._turn):
+                if task:
+                    task.cancel()
+
+    async def _control(self, raw: str) -> None:
+        try:
+            message = json.loads(raw)
+            kind = message.get("type")
+        except (ValueError, AttributeError):
+            return
+        if kind == "text" and (text := str(message.get("text", "")).strip()[:500]):
+            await self._stop_talking()
+            await self._respond(text)
+        elif kind == "playing":
+            self._recent.append(self._lines.pop(message.get("id"), ""))
+        elif kind == "quiet":
+            self._sounding = False
+            self.listener.guarded = False
+
+    async def _audio(self, data: bytes) -> None:
+        samples = np.frombuffer(data[: len(data) // 2 * 2], "<i2").astype(np.float32) / 32768
+        for event in self.listener.feed(samples):
+            if event.kind == "started":
+                await self.send(type="hearing", on=True)
+                if self._sounding:
+                    await self.send(type="duck")
+            elif event.kind == "paused":
+                self._early = asyncio.create_task(self._write_down(event.audio))
+            elif event.kind == "resumed" and self._early:
+                self._early.cancel()
+                self._early = None
+            elif event.kind == "dropped":
+                await self.send(type="hearing", on=False)
+                await self.send(type="unduck")
+            elif event.kind == "finished":
+                early, self._early = self._early, None
+                before = self._turn
+                self._turn = asyncio.create_task(self._finish_turn(event.audio, early, before))
+
+    async def _write_down(self, audio: np.ndarray) -> str:
+        return await asyncio.to_thread(self.transcriber.write_down, audio, self._topic())
+
+    def _topic(self) -> str:
+        """Words likely to be said now. They help recognition with short answers."""
+        if self.tutor.mode == "quiz":
+            return "A, B, C. " + ". ".join(self.tutor.question["choices"]) + "."
+        if self.tutor.mode == "who":
+            return ""
+        return f"{self.tutor.lesson['title']}. {', '.join(part['name'] for part in self.tutor.lesson['parts'])}."
+
+    async def _finish_turn(self, audio: np.ndarray, early: asyncio.Task | None, before: asyncio.Task | None) -> None:
+        if before and not before.done():
+            await asyncio.wait([before])
+        await self.send(type="hearing", on=False)
+        if self._reply and not self._sounding:
+            await self.send(type="thinking", on=True)
+        try:
+            text = await (early or self._write_down(audio))
+        except Exception:
+            logger.exception("Speech recognition failed")
+            await self.send(type="problem", text="Speech recognition stopped working. You can type below, or restart the app.")
+            return
+        if not text or is_echo(text, " ".join(self._recent)):
+            await self.send(type="unduck")
+            # Say so once when a real attempt was not understood. Stay quiet for noise after that.
+            if not text and not self._sounding and not self._busy() and len(audio) > 2.2 * 16000 and self._missed == 0:
+                self._missed += 1
+                self._begin(self._plain("Sorry, I didn't catch that. Could you say it again?"))
+            return
+        if self._sounding and is_nod(text, self._recent[-1] if self._recent else "") and self.tutor.pending is None:
+            await self.send(type="unduck")
+            return
+        self._missed = 0
+        # The learner carried on after a pause and before any reply: treat it as one sentence.
+        joined = f"{self._unanswered} {text}".strip() if self._busy() and not self._sounding else text
+        await self._stop_talking()
+        await self._respond(joined)
+
+    def _busy(self) -> bool:
+        return self._reply is not None and not self._reply.done()
+
+    async def _stop_talking(self) -> None:
+        if self._reply and not self._reply.done():
+            self._reply.cancel()
+            await asyncio.wait([self._reply])
+        self._sounding = self.listener.guarded = False
+        self._lines.clear()
+        await self.send(type="stop")
+
+    async def _respond(self, text: str) -> None:
+        await self.send(type="heard", text=text)
+        self._unanswered = text
+        self._begin(self.tutor.hear(text))
+
+    async def _plain(self, text: str):
+        from .tutor import Line
+        yield Line(text)
+
+    def _begin(self, lines) -> None:
+        self._reply = asyncio.create_task(self._talk(lines))
+
+    async def _talk(self, lines) -> None:
+        """Says each line. The next line is prepared while the last one is on its way."""
+        queue: asyncio.Queue = asyncio.Queue()
+        sounds: list[asyncio.Future] = []
+        started = time.perf_counter()
+
+        async def collect() -> None:
+            try:
+                async for line in lines:
+                    # The view is taken now, because the tutor has moved on by the time this is heard.
+                    sound = self.voice.prepare(line.text) if self.voice else None
+                    if sound:
+                        sounds.append(sound)
+                    await queue.put((line, sound, self.tutor.view()))
+            finally:
+                await queue.put(None)
+
+        await self.send(type="thinking", on=True)
+        collecting = asyncio.create_task(collect())
+        first = True
+        try:
+            while item := await queue.get():
+                line, sound, view = item
+                samples = rate = None
+                if sound:
+                    try:
+                        samples, rate = await sound
+                    except VoiceUnavailable:
+                        self.voice = None
+                        await self.send(type="no_voice")
+                    except Exception:
+                        logger.exception("The voice could not say a line")
+                self._next_id += 1
+                self._lines[self._next_id] = line.text
+                if first:
+                    logger.info("Reply started after %.2f s", time.perf_counter() - started)
+                    first, self._unanswered = False, ""
+                    self._sounding = self.listener.guarded = True
+                async with self._sending:
+                    await self.socket.send_text(json.dumps({"type": "line", "id": self._next_id, "text": line.text, "scene": line.scene,
+                                                            "view": view, "rate": rate, "audio": samples is not None}, ensure_ascii=False))
+                    if samples is not None:
+                        await self.socket.send_bytes(samples.tobytes())
+            await collecting
+        except MindUnavailable:
+            logger.warning("The language model did not answer")
+            await self.send(type="problem", text="The tutor's language model is not answering. Check that Ollama is running, then speak again.")
+        except (asyncio.CancelledError, RuntimeError):
+            raise
+        except Exception:
+            logger.exception("The reply failed")
+            await self.send(type="problem", text="Something went wrong with that reply. Please say it again.")
+        finally:
+            collecting.cancel()
+            for sound in sounds:
+                sound.cancel()  # after an interruption, the rest is not worth making
+        await self.send(type="view", **self.tutor.view())
+        await self.send(type="end")

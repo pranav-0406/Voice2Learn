@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice2Learn</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-colour="science">
+<canvas id="dots" aria-hidden="true"></canvas>
+
+<header>
+  <p class="name">Voice2Learn</p>
+  <p id="where"></p>
+  <a href="/progress">Progress</a>
+</header>
+
+<main>
+  <section id="opening">
+    <h1>A teacher you can talk to</h1>
+    <p id="opening-text">Ask anything, answer in your own words, and interrupt whenever you like. There is nothing to memorise.</p>
+    <button id="start" type="button" disabled>Getting ready</button>
+    <p id="opening-note" role="status"></p>
+  </section>
+
+  <section id="talk" hidden>
+    <ol id="parts" aria-label="Parts of this lesson"></ol>
+    <p id="count"></p>
+    <p id="caption" aria-live="off"></p>
+    <ul id="choices"></ul>
+  </section>
+</main>
+
+<footer id="bar" hidden>
+  <div id="ear">
+    <div id="level" aria-hidden="true"></div>
+    <p id="state" role="status">Listening</p>
+  </div>
+  <p id="heard"></p>
+  <form id="typing">
+    <label for="typed">Type instead</label>
+    <input id="typed" autocomplete="off" maxlength="500">
+    <button type="submit">Send</button>
+  </form>
+  <button id="mute" type="button" aria-pressed="false">Turn microphone off</button>
+</footer>
+<p id="problem" role="alert" hidden></p>
+<script type="module" src="app.js"></script>
+</body>
+</html>

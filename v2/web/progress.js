@@ -1,0 +1,81 @@
+const $ = id => document.getElementById(id)
+const make = (tag, ...children) => { const element = document.createElement(tag); element.append(...children); return element }
+const capital = text => text[0].toUpperCase() + text.slice(1)
+let current = null
+
+function tenDots(known) {
+  if (known === null) return 'Not known yet'
+  const filled = Math.round(known * 10), row = make('span', ...Array.from({ length: 10 }, (_, i) => { const dot = make('i'); if (i < filled) dot.className = 'on'; return dot }))
+  row.className = 'ten'
+  row.setAttribute('role', 'img')
+  row.setAttribute('aria-label', `about ${filled} in 10`)
+  return row
+}
+
+function row(kind, name, item) {
+  const head = make('th', name)
+  head.scope = 'row'
+  const line = make('tr', head, make('td', tenDots(item.known)), make('td', String(item.answers)), make('td', capital(item.level)))
+  line.className = kind
+  return line
+}
+
+function summary(report) {
+  const name = report.learner.name
+  if (report.weakest) {
+    const topic = report.subjects.find(subject => subject.name === report.weakest).topics[0]
+    return `${name} needs the most help with ${report.weakest}. A good place to start is ${topic.title}.`
+  }
+  const measured = report.subjects.filter(subject => subject.answers >= report.enough)
+  if (!measured.length) return `There are not enough answers yet to say what ${name} is strong or weak in. A quiz or two in each subject will show it.`
+  const missing = report.subjects.filter(subject => subject.answers < report.enough).map(subject => subject.name)
+  return `No weak subject so far in ${measured.map(subject => subject.name).join(', ')}.${missing.length ? ` There are not enough answers yet in ${missing.join(', ')}.` : ''}`
+}
+
+async function get(address, options) {
+  const reply = await fetch(address, options)
+  if (!reply.ok) throw new Error(String(reply.status))
+  return reply.json()
+}
+
+async function show(id) {
+  const report = await get(`/api/learners/${id}`)
+  current = report.learner
+  document.querySelectorAll('#people button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.id === String(id))))
+  $('title').textContent = `How ${current.name} is doing`
+  $('summary').textContent = summary(report)
+  $('topics').replaceChildren(...report.subjects.flatMap(subject => [row('subject', capital(subject.name), subject), ...subject.topics.map(topic => row('topic', topic.title, topic))]))
+  $('mistakes-section').hidden = !report.mistakes.length
+  $('mistakes').replaceChildren(...report.mistakes.map(item => make('tr', make('td', item.question), make('td', item.said), make('td', item.answer))))
+  $('teach-section').hidden = !report.teach_backs.length
+  $('teach').replaceChildren(...report.teach_backs.map(item => make('tr', make('td', item.lesson), make('td', item.result))))
+  $('report').hidden = false
+}
+
+async function load() {
+  try {
+    const people = await get('/api/learners')
+    $('people').replaceChildren(...people.map(person => {
+      const button = make('button', person.name)
+      button.type = 'button'
+      button.dataset.id = person.id
+      button.onclick = () => show(person.id).catch(failed)
+      return button
+    }))
+    if (people.length) return await show(people[0].id)
+    current = null
+    $('report').hidden = true
+    $('title').textContent = 'Progress'
+    $('summary').textContent = 'Nobody has started yet. After someone talks to the tutor and answers some questions, their progress appears here.'
+  } catch { failed() }
+}
+function failed() { $('report').hidden = true; $('summary').textContent = 'Progress could not be loaded. Check that the app is still running, then reload this page.' }
+
+$('remove').onclick = () => { $('confirm-title').textContent = `Delete ${current.name}?`; $('confirm').showModal() }
+$('keep').onclick = () => $('confirm').close()
+$('delete').onclick = async () => {
+  $('confirm').close()
+  try { await get(`/api/learners/${current.id}`, { method: 'DELETE' }) } catch { return failed() }
+  load()
+}
+load()
