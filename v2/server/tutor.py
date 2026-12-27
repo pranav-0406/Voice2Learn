@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import json
 import re
 
+from .hearing import ASK_FROM, after_yes, doubt
 from .learner import Store, by_subject, weakest
 from .lessons import SUBJECT_NAMES
 from .matching import content, scores, stem
@@ -94,6 +95,9 @@ class Tutor:
         self.tried: list[int] = []
         self.hinted = False
         self.pending: int | None = None
+        self.doubt = 0.0  # the chance that the words just heard are not what was said
+        self.pending_doubt = 0.0
+        self.checked = False  # they have been asked once whether this is their answer
         self.right_first_time = 0
         self.home: dict | None = None  # the lesson to go back to after revision, which visits several
         self.offered_revision = False
@@ -161,7 +165,9 @@ class Tutor:
         async for line in self._said(self._teach(f"Let's look at {self.lesson['title']}.")):
             yield line
 
-    async def hear(self, heard: str) -> AsyncIterator[Line]:
+    async def hear(self, heard: str, clearness: float | None = None) -> AsyncIterator[Line]:
+        """`clearness` comes with spoken words. Typed words have none."""
+        self.doubt = doubt(clearness)
         self._turn += 1
         self.history.append(("Student", heard))
         async for line in self._said(self._hear(heard)):
@@ -533,7 +539,7 @@ class Tutor:
             yield line
 
     def _fresh_question(self) -> None:
-        self.tried, self.hinted, self.pending = [], False, None
+        self.tried, self.hinted, self.pending, self.checked = [], False, None, False
 
     async def _ask(self) -> AsyncIterator[Line]:
         yield Line(self.question["prompt"], "text:?")
@@ -542,17 +548,23 @@ class Tutor:
             yield Line(("Or " if number == len(left) - 1 else "") + choice)
 
     async def _check(self, option: int) -> AsyncIterator[Line]:
-        self.pending = option
+        self.pending, self.pending_doubt, self.checked = option, self.doubt, True
         yield Line(f"Is that your answer, {self.question['choices'][option]}?")
 
     async def _answer(self, option: int) -> AsyncIterator[Line]:
-        question, self.pending = self.question, None
+        question, agreed, self.pending = self.question, option == self.pending, None
         if option in self.tried:
             yield Line(f"You tried {question['choices'][option]} already. What about the others?")
             return
+        unsure = after_yes(self.pending_doubt) if agreed else self.doubt
+        if not self.tried and not self.checked and unsure >= ASK_FROM:
+            # Marking a misheard answer would be unfair, so ask. Only once, so that nobody is stuck here.
+            async for line in self._check(option):
+                yield line
+            return
         right = option == question["correct"]
         if not self.tried:
-            self.store.record(self.learner_id, self.lesson["id"], right, "answer_after_hint" if self.hinted else "answer", question["id"], question["choices"][option])
+            self.store.record(self.learner_id, self.lesson["id"], right, "answer_after_hint" if self.hinted else "answer", question["id"], question["choices"][option], unsure)
         chosen = question["choices"][option]
         if right:
             self.right_first_time += not self.tried

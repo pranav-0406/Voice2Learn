@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .ears import SpeechDetector, Transcriber
+from .hearing import ASK_FROM
 from .learner import ENOUGH_FOR_SUBJECT, Store, by_subject, weakest
 from .lessons import SUBJECT_NAMES, LessonError, load
 from .maker import LONGEST, OwnLessons, draft, lesson_id as id_for
@@ -162,11 +163,11 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
             "enough": ENOUGH_FOR_SUBJECT,
             "due": len(due_now(rows, set(questions))),
             "next_due": min((day.isoformat() for key, day in schedule(rows).items() if key in questions), default=None),
-            "subjects": [{"name": SUBJECT_NAMES[subject.subject], "known": subject.known, "answers": subject.answers, "level": subject.level,
+            "subjects": [{"name": SUBJECT_NAMES[subject.subject], "known": subject.known, "answers": subject.answers, "level": subject.level, "measured": subject.measured,
                           "topics": [{"title": lessons[topic.lesson_id]["title"], "known": topic.known, "answers": topic.answers, "level": topic.level}
                                      for topic in sorted(subject.topics, key=lambda topic: topic.known) if topic.lesson_id in lessons]} for subject in subjects],
             "mistakes": [{"question": questions[key]["prompt"], "said": row["given"], "answer": questions[key]["choices"][questions[key]["correct"]],
-                          "lesson": lessons[row["lesson_id"]]["title"], "at": row["at"]} for key, row in latest.items() if not row["right"]][::-1],
+                          "lesson": lessons[row["lesson_id"]]["title"], "at": row["at"], "unsure": row["doubt"] >= ASK_FROM} for key, row in latest.items() if not row["right"]][::-1],
             "teach_backs": [{"lesson": lessons[row["lesson_id"]]["title"], "result": row["given"], "at": row["at"]} for row in rows[::-1] if row["kind"] == "teach_back" and row["lesson_id"] in lessons],
         }
 
@@ -183,11 +184,11 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
 
         table = io.StringIO()
         writer = csv.writer(table)
-        writer.writerow(["When (UTC)", "Subject", "Lesson", "Kind", "Question", "Answer given", "Right"])
+        writer.writerow(["When (UTC)", "Subject", "Lesson", "Kind", "Question", "Answer given", "Right", "Chance it was misheard"])
         for row in store.evidence(learner_id):
             lesson = lessons.get(row["lesson_id"])
             writer.writerow([safe(cell) for cell in (row["at"], SUBJECT_NAMES[lesson["subject"]] if lesson else "", lesson["title"] if lesson else row["lesson_id"], row["kind"].replace("_", " "),
-                                                      questions.get(row["question"], {}).get("prompt", ""), row["given"], "yes" if row["right"] else "no")])
+                                                      questions.get(row["question"], {}).get("prompt", ""), row["given"], "yes" if row["right"] else "no", f"{row['doubt']:.0%}")])
         return Response("\ufeff" + table.getvalue(), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": "attachment; filename=voice2learn-answers.csv"})
 
     @app.get("/api/map")

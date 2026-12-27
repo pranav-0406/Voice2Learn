@@ -1,11 +1,13 @@
 """The rules that must hold whatever the language model says. No model is needed."""
 import asyncio
+import sqlite3
 
 import numpy as np
 import pytest
 
 from server import pace, settings
-from server.ears import Listener
+from server.ears import Listener, Said
+from server.hearing import doubt
 from server.learner import KNOWN_AT_START, Store, by_subject, trace, update, weakest
 from server.lessons import LessonError, load, parse
 from server.mind import Meaning, said_plainly, spoken
@@ -39,9 +41,9 @@ def tutor_with(*meanings, **fake):
     return tutor
 
 
-def say(tutor, text="x"):
+def say(tutor, text="x", clearness=None):
     async def collect():
-        return [line.text async for line in tutor.hear(text)]
+        return [line.text async for line in tutor.hear(text, clearness)]
     return asyncio.run(collect())
 
 
@@ -527,7 +529,7 @@ def test_the_rest_of_an_unfinished_sentence_is_joined_and_the_pause_is_learned()
         async def send_bytes(self, data): pass
 
     class Transcriber:
-        texts = ["It is because", "the particles spread out"]
+        texts = [Said("It is because", -0.9), Said("the particles spread out", -0.1)]
         def write_down(self, audio, topic=""): return self.texts.pop(0)
 
     async def talk():
@@ -535,7 +537,7 @@ def test_the_rest_of_an_unfinished_sentence_is_joined_and_the_pause_is_learned()
         session = Session(Socket(), tutor, Detector(), Transcriber(), None)
         heard = []
 
-        async def respond(text): heard.append(text)
+        async def respond(text, clearness): heard.append((text, clearness))
         session._respond = respond
         sound = lambda level, seconds: np.full(int(seconds * 16000), level * 32000, "<i2").tobytes()
         await session._audio(sound(1, 1) + sound(0, 1.5))
@@ -545,5 +547,86 @@ def test_the_rest_of_an_unfinished_sentence_is_joined_and_the_pause_is_learned()
         await asyncio.wait([session._turn])
         return heard, session._pauses
     heard, pauses = asyncio.run(talk())
-    assert heard == ["It is because the particles spread out"]
+    assert heard == [("It is because the particles spread out", -0.9)]
     assert len(pauses) == 1 and pauses[0] > pace.USUAL
+
+
+# ---- answers that may have been misheard ----
+
+def test_an_answer_that_was_surely_heard_counts_as_before():
+    for known in (0.05, 0.3, 0.8):
+        assert update(known, True, "answer", 0.0) == pytest.approx(update(known, True, "answer"))
+        assert update(known, False, "answer", 1e-9) == pytest.approx(update(known, False, "answer"), abs=1e-6)
+
+
+@pytest.mark.parametrize("right", [True, False])
+def test_the_more_doubt_the_less_an_answer_moves_the_estimate(right):
+    learned = lambda known: known + (1 - known) * 0.12  # what practice alone does
+    moves = [abs(update(0.5, right, "answer", doubt) - learned(0.5)) for doubt in (0, 0.1, 0.3, 0.5, 2 / 3)]
+    assert moves == sorted(moves, reverse=True) and moves[-1] == pytest.approx(0)
+    assert update(0.5, right, "answer", 5.0) == pytest.approx(learned(0.5))  # never turned around by a bad number
+
+
+def test_doubt_matches_counting_every_case_by_hand():
+    guess, slip, doubt, known = 1 / 3, 0.10, 0.3, 0.4
+    # Marked wrong: they knew it and it was misheard, or slipped and it was not heard as the right one.
+    knew = known * ((1 - slip) * doubt + slip * (1 - doubt / 2))
+    not_known = (1 - known) * (guess * doubt + (1 - guess) * (1 - doubt / 2))
+    seen = knew / (knew + not_known)
+    assert update(known, False, "answer", doubt) == pytest.approx(seen + (1 - seen) * 0.12)
+
+
+def test_unclear_wrong_answers_do_not_make_a_topic_weak():
+    clear = [("english-sea-turtles", False, "answer", 0.02)] * 3
+    unclear = [("english-sea-turtles", False, "answer", 0.5)] * 3
+    assert trace(clear)["english-sea-turtles"].level == "needs practice"
+    assert trace(unclear)["english-sea-turtles"].level == "not heard clearly enough yet"
+    # Enough of them still add up, so a real weakness is not hidden for ever.
+    assert trace(unclear * 4)["english-sea-turtles"].level == "needs practice"
+
+
+def test_an_unclear_answer_is_checked_once_before_it_is_marked():
+    tutor = in_quiz()
+    wrong, unclear = (tutor.question["correct"] + 1) % 3, -1.2
+    tutor.mind.meanings = [Meaning("choose", wrong)]
+    assert "Is that your answer" in say(tutor, "mumble", unclear)[0]
+    assert tutor.store.evidence(tutor.learner_id) == []
+    tutor.mind.meanings = [Meaning("choose", wrong)]
+    say(tutor, "yes", unclear)
+    row, = tutor.store.evidence(tutor.learner_id)
+    assert not row["right"] and 0 < row["doubt"] < doubt(unclear)
+
+
+def test_someone_who_is_never_clear_is_not_asked_for_ever():
+    tutor = in_quiz()
+    right, unclear = tutor.question["correct"], -1.2
+    tutor.mind.meanings = [Meaning("choose", (right + 1) % 3), Meaning("choose", right)]
+    say(tutor, "mumble", unclear)
+    say(tutor, "no, the other one", unclear)
+    row, = tutor.store.evidence(tutor.learner_id)
+    assert row["right"] and row["doubt"] == pytest.approx(doubt(unclear), abs=0.001)
+
+
+def test_clear_and_typed_answers_are_marked_at_once():
+    for clearness in (None, -0.1):
+        tutor = in_quiz(Meaning("choose", 0))
+        say(tutor, "the first one", clearness)
+        assert len(tutor.store.evidence(tutor.learner_id)) == 1
+
+
+def test_an_older_database_gains_the_doubt_column_and_keeps_its_answers(tmp_path):
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    old.executescript("""
+        CREATE TABLE learner (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, lesson_id TEXT, part INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
+        CREATE TABLE evidence (id INTEGER PRIMARY KEY, learner_id INTEGER NOT NULL REFERENCES learner(id) ON DELETE CASCADE,
+            lesson_id TEXT NOT NULL, question TEXT, given TEXT, right INTEGER NOT NULL, kind TEXT NOT NULL, at TEXT NOT NULL);
+        INSERT INTO learner VALUES (1, 'Asha', NULL, 0, '2026-12-27');
+        INSERT INTO evidence VALUES (1, 1, 'english-sea-turtles', 'q', 'Sand', 0, 'answer', '2026-12-27T08:00:00+00:00');
+    """)
+    old.commit()
+    old.close()
+    for _ in range(2):  # opening it again must not fail either
+        store = Store(path)
+        assert [(row["given"], row["doubt"]) for row in store.evidence(1)] == [("Sand", 0)]
+        store._db.close()

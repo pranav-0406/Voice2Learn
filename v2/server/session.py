@@ -19,7 +19,8 @@ import time
 import numpy as np
 
 from . import pace, settings
-from .ears import Listener
+from .ears import Listener, Said
+from .hearing import least_clear
 from .mind import MindUnavailable
 from .tutor import Line, Tutor, words
 from .voice import VoiceUnavailable
@@ -65,7 +66,8 @@ class Session:
         self._unanswered = ""  # words whose reply had not started when more speech came
         self._missed = 0
         self._pauses: list[float] = []
-        self._held = ""  # unfinished words, waiting for the rest
+        self._unanswered_clearness: float | None = None
+        self._held = Said("")  # unfinished words, waiting for the rest
         self._starts = 0  # how many turns have begun
         self._ended = 0.0
         self._gap = 0.0  # the silence between the last two turns
@@ -137,7 +139,7 @@ class Session:
                 before = self._turn
                 self._turn = asyncio.create_task(self._finish_turn(event.audio, early, before, event.longest_pause, self._gap))
 
-    async def _write_down(self, audio: np.ndarray) -> str:
+    async def _write_down(self, audio: np.ndarray) -> Said:
         return await asyncio.to_thread(self.transcriber.write_down, audio, self._topic())
 
     def _topic(self) -> str:
@@ -155,16 +157,17 @@ class Session:
         if self._reply and not self._sounding:
             await self.send(type="thinking", on=True)
         try:
-            text = await (early or self._write_down(audio))
+            said = await (early or self._write_down(audio))
+            text, clearness = said.text, said.clearness
         except Exception:
             logger.exception("Speech recognition failed")
             await self._problem("Speech recognition stopped working. You can type below, or restart the app.")
             return
-        held, self._held = self._held, ""
-        if held and not text:
-            text = held
-        elif held:
-            text, longest = f"{held} {text}", max(longest, gap)
+        held, self._held = self._held, Said("")
+        if held.text and not text:
+            text, clearness = held.text, held.clearness
+        elif held.text:
+            text, clearness, longest = f"{held.text} {text}", least_clear(held.clearness, clearness), max(longest, gap)
         if not text or is_echo(text, " ".join(self._recent)):
             await self.send(type="unduck")
             # Say so once when a real attempt was not understood. Stay quiet for noise after that.
@@ -180,21 +183,22 @@ class Session:
             await self.send(type="unduck")
             await self._scroll(text)
             return
-        if not held and not self._sounding and pace.unfinished(text):
+        if not held.text and not self._sounding and pace.unfinished(text):
             # "It's because..." Wait for the rest. If more speech comes, it is joined to this.
-            self._held = text
+            self._held = Said(text, clearness)
             starts, until = self._starts, time.monotonic() + pace.UNFINISHED_WAIT
             while time.monotonic() < until and self._starts == starts:
                 await asyncio.sleep(0.05)
             if self._starts != starts:
                 return
-            self._held = ""
+            self._held = Said("")
         # The learner carried on after a pause and before any reply: treat it as one sentence.
         carried_on = bool(self._unanswered) and self._busy() and not self._sounding
         joined = f"{self._unanswered} {text}" if carried_on else text
+        clearness = least_clear(self._unanswered_clearness, clearness) if carried_on else clearness
         self._learn_pace(max(longest, gap) if carried_on else longest)
         await self._stop_talking()
-        await self._respond(joined)
+        await self._respond(joined, clearness)
 
     def _learn_pace(self, longest: float) -> None:
         self._pauses = pace.learn(self._pauses, longest)
@@ -236,7 +240,7 @@ class Session:
         self._lines.clear()
         await self.send(type="stop")
 
-    async def _respond(self, text: str) -> None:
+    async def _respond(self, text: str, clearness: float | None = None) -> None:
         if SCROLL.match(" ".join(words(text))):
             await self._scroll(text)
             return
@@ -247,8 +251,8 @@ class Session:
             again = self.tutor.last if self._cut_off else []
             self._begin(self._plain(wish[1], *again))
             return
-        self._unanswered = text
-        self._begin(self.tutor.hear(text))
+        self._unanswered, self._unanswered_clearness = text, clearness
+        self._begin(self.tutor.hear(text, clearness))
 
     async def _set(self, changes: dict) -> None:
         self.settings |= changes

@@ -26,6 +26,12 @@ class Heard:
     longest_pause: float = 0.0  # seconds of silence inside the turn
 
 
+@dataclass(frozen=True)
+class Said:
+    text: str
+    clearness: float | None = None  # Whisper's average log probability for its least certain part. 0 is certain.
+
+
 class Listener:
     """Turns a stream of samples into spoken turns.
 
@@ -139,18 +145,21 @@ class Transcriber:
 
             self._model = WhisperModel(MODEL, device="cpu", compute_type="int8", cpu_threads=min(8, os.cpu_count() or 4), local_files_only=True)
 
-    def write_down(self, audio: np.ndarray, topic: str = "") -> str:
+    def write_down(self, audio: np.ndarray, topic: str = "") -> Said:
         """The words that were said, or nothing when it was not clear speech."""
         self.load()
         segments, _ = self._model.transcribe(audio, language="en", beam_size=2, initial_prompt=topic or None,
                                              condition_on_previous_text=False, without_timestamps=True, vad_filter=False)
-        kept = []
+        kept, clearness = [], []
         for segment in segments:
             plain = re.sub(r"[^a-z ]", "", segment.text.lower()).strip()
             doubtful = segment.no_speech_prob > 0.6 and segment.avg_logprob < -0.7
             if not doubtful and segment.avg_logprob > -1.6 and not (plain in INVENTED and segment.no_speech_prob > 0.25):
                 kept.append(segment.text.strip())
+                clearness.append(segment.avg_logprob)
         text = " ".join(kept).strip()
         # With nothing to hear, Whisper can copy the hint it was given.
         letters = lambda value: re.sub(r"[^a-z]", "", value.lower())
-        return "" if len(text.split()) >= 3 and topic and letters(topic).startswith(letters(text)) else text
+        if not text or len(text.split()) >= 3 and topic and letters(topic).startswith(letters(text)):
+            return Said("")
+        return Said(text, min(clearness))

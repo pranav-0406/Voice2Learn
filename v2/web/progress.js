@@ -27,9 +27,9 @@ function summary(report) {
     const topic = report.subjects.find(subject => subject.name === report.weakest).topics[0]
     return `${name} needs the most help with ${report.weakest}. A good place to start is ${topic.title}.`
   }
-  const measured = report.subjects.filter(subject => subject.answers >= report.enough)
+  const measured = report.subjects.filter(subject => subject.measured)
   if (!measured.length) return `There are not enough answers yet to say what ${name} is strong or weak in. A quiz or two in each subject will show it.`
-  const missing = report.subjects.filter(subject => subject.answers < report.enough).map(subject => subject.name)
+  const missing = report.subjects.filter(subject => !subject.measured).map(subject => subject.name)
   return `No weak subject so far in ${measured.map(subject => subject.name).join(', ')}.${missing.length ? ` There are not enough answers yet in ${missing.join(', ')}.` : ''}`
 }
 
@@ -50,7 +50,7 @@ async function show(id) {
   $('answers').href = `/api/learners/${id}/answers.csv`
   $('topics').replaceChildren(...report.subjects.flatMap(subject => [row('subject', capital(subject.name), subject), ...subject.topics.map(topic => row('topic', topic.title, topic))]))
   $('mistakes-section').hidden = !report.mistakes.length
-  $('mistakes').replaceChildren(...report.mistakes.map(item => make('tr', make('td', item.question), make('td', item.said), make('td', item.answer))))
+  $('mistakes').replaceChildren(...report.mistakes.map(item => make('tr', make('td', item.question), make('td', item.unsure ? `${item.said} (may have been misheard)` : item.said), make('td', item.answer))))
   $('teach-section').hidden = !report.teach_backs.length
   $('teach').replaceChildren(...report.teach_backs.map(item => make('tr', make('td', item.lesson), make('td', item.result))))
   $('people').hidden = document.querySelectorAll('#people button').length < 2 // nobody to choose between
