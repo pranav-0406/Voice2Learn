@@ -74,6 +74,34 @@ The combined commit already exists. I verified local Git HEAD 2bd2be06b69056f297
 
 - **Outcome** Both reviewers confirmed active on 2bd2be0. Engineering owns the full suites. The quiz reviewer is checking confirmations and retries. The offline reviewer is checking bookmarks and startup. No blocker was reported at handoff. Local preflight verified offline mode, lessons, the loaded speech model and five local English voices in Chrome. No physical microphone was used. Final review results are pending.
 
+## V2L-20261227-001 · Resume interrupted verification
+
+- **Date and destination** 27 December 2026, 10:26 IST · Claude, Make Voice2Learn work hands-free
+- **Purpose** Finish the full browser run on the published microphone build and check the separate CBSE preview.
+- **Delivery** Sent and acknowledged at 10:27 IST
+- **Prompt fidelity** Exact
+- **Attachments** None
+
+```text
+Resume after the lost-folder interruption. Today, 27 December, the goal is a verified offline voice demo. I confirmed origin/feat/hands-free-offline-journey matches 4d1de81 and the CBSE preview is absent remotely. First confirm folder access, check for surviving test workers and recover any completed results. Run the missing full browser regression once on exact 4d1de81 in isolation, report passes, failures, skips, and generated speech separately. Preserve the microphone baseline. Then finish verifying the 6c6d627 CBSE preview separately and push only that reviewed feature branch if it passes the prior publication criteria. Verify the remote SHA or report the exact blocker. Use disposable fixtures and separate ports. Leave port 18736 and the physical microphone alone. No main changes, deployment, real data or speed tuning. Stop your test services when done. Report each milestone and any real demo blocker promptly.
+```
+
+- **Outcome** Engineering recovered the interrupted CBSE run with 388 passes and two failures so far, and began verification of 4d1de81. These are partial results.
+
+## V2L-20261227-002 · Recheck jitter findings after the UI merge
+
+- **Date and destination** 27 December 2026, 10:28 IST · Claude coordinator for Profile voice delays and jitter
+- **Purpose** Avoid duplicating UI fixes or competing with the microphone session.
+- **Delivery** Sent and acknowledged at 10:29 IST
+- **Prompt fidelity** Exact
+- **Attachments** None
+
+```text
+Please route one read-only follow-up to Profile voice delays and jitter only. Engineering is already running the full regression. Compare your earlier jitter findings against the actual merged 4d1de81 source, especially reading.css, main-content alignment, voice status transitions and reserved message space. Identify what was already fixed and the smallest remaining UI change worth testing after Pranav's microphone baseline. Give file references and a measurable before/after test for desktop and phone. Source inspection only. No code changes, test runs, microphone, servers or new threads. Leave the live test on 18736 alone.
+```
+
+- **Outcome** The coordinator confirmed the source-only review was sent to the performance thread. Engineering is running the regression independently. Measurements are pending.
+
 ## Entry format for future prompts
 
 Append one entry per message. Keep the sent wording fixed and add dated outcome notes underneath. Use a distinct ID for a retry and reference the earlier ID. Mark each private omission as `[REDACTED: category]`. A redacted prompt must be labelled redacted.

@@ -1,5 +1,7 @@
 # Voice2Learn documentation
 
+[27 December task list and microphone checklist](TASKS_2026-12-27.md)
+
 [Project history and manual walkthrough](REPORT_NOTES.md) · [Commit timeline](CHANGES.md) · [Claude prompt register](CLAUDE_PROMPTS.md)
 
 This branch publishes the 26 December 2026 documentation snapshot. Its application code is the GitHub main baseline at `100b78d`. Later engineering and preview commits cited here were local when reviewed. References marked “local” identify supporting files in those development checkouts.
