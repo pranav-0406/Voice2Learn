@@ -37,7 +37,7 @@ The matcher no longer compares whole sentences. It takes a sentence apart: optio
 - **Corrections:** "option A, sorry, I mean B" uses the last part. A bare "no" replaces an answer only if an answer came before it. "Wait no option B" has none, so nothing is selected.
 - **Questions, refusals and two answers at once** select nothing, and the app now says which of these it heard.
 - **Spoken numbers and symbols** are compared as digits: "two to three" matches "2:3".
-- **It is a set of rules, not a language model.** It gives the same result each time and can be tested against every question. The price is that unusual wording is refused.
+- **The answer matcher uses explicit rules.** It gives the same result each time and can be tested against every question. The price is that unusual wording is refused.
 
 ### Timing: `frontend/src/voice/endpoint.ts`, `useVoice.ts`
 
@@ -208,7 +208,7 @@ Commands are in `HANDOFF.md`. The Sprint 2 benchmark (`frontend/e2e/benchmark/ma
 - `backend/app/core/security.py`
 - `backend/app/main.py`
 - `backend/app/qa/assistant.py`
-- `backend/app/qa/groq.py`
+
 - `backend/app/stt/provider.py`
 - `backend/app/voice/understanding.py`
 - `docs/SPEECH_EVALUATION.md`

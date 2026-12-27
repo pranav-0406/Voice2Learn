@@ -37,7 +37,7 @@ Not tested: a physical microphone or speakers, children, Indian English accents,
 2. Then shorten the wait after speech. Fix the recogniser's language to English and lengthen the waits in `timingFor` in the same commit, because faster recognition no longer hides a short wait. Compare cut-off pauses before and after.
 3. Decide whether voice may start again by itself after a reload or a hidden tab.
 4. Write new unseen sentences before changing `meaning.py` again. The locked set and the review sentences have been used.
-5. The owner runs the settings command in `docs/PRIVACY_AUDIT.md` to see whether a Groq key is set.
+5. Check speech readiness in the health response and review the local privacy notes.
 6. Wait for the research findings before the curriculum expansion. Do not edit `docs/research/`, which belongs to another thread.
 
 ## What changed in Sprint 2.5
@@ -46,7 +46,7 @@ Not tested: a physical microphone or speakers, children, Indian English accents,
 - **Timing** (`endpoint.ts`, `useVoice.ts`, `VoiceStatusBar.tsx`): no decision while a new sound is starting, and a late transcript cannot act on a new question, page or learner.
 - **Pauses** (`endpoint.ts`, `MicSensitivityModal.tsx`): only understood sentences count, the wait can shrink, and "Forget My Pauses" clears it. Sprint 2 pause values are ignored. "Give me more time" is kept.
 - **Signing key** (`security.py`): complete before it is visible. Existing keys are unchanged, so nobody has to sign in again because of this sprint.
-- **Logs** (`voice.py`, `agent.py`, `assistant.py`, `understanding.py`, `groq.py`, `runtime.py`, `provider.py`, `config.py`, `main.py`): no learner data. `VOICE2LEARN_LOG_LEVEL=INFO` adds outcomes and timings.
+- **Logs** (`voice.py`, `agent.py`, `assistant.py`, `understanding.py`, `runtime.py`, `provider.py`, `config.py`, `main.py`): no learner data. `VOICE2LEARN_LOG_LEVEL=INFO` adds outcomes and timings.
 - **Offline** (`styles.css`, `speech.ts`, `provider.py`): no web font, voices on the computer first, and no model check on the internet.
 
 **After updating from before Sprint 2, every learner signs in once more with their existing PIN.** Old tokens were signed with a key published in the source code, so they are no longer accepted. Progress is unchanged.
@@ -104,7 +104,7 @@ Compared with a copy taken before the sprint. The working tree also contains Spr
 - `backend/app/main.py`, `backend/app/api/dependencies.py`, `backend/app/api/schemas.py`
 - `backend/app/api/routes/`: `agent.py`, `auth.py`, `curriculum.py`, `progress.py`, `quiz.py`, `voice.py`
 - `backend/app/core/config.py`, `backend/app/core/security.py`, `backend/app/db/database.py`, `backend/app/voice/interpreter.py`
-- `backend/tests/`: `test_agent_runtime.py`, `test_agent_voice_integration.py`, `test_curriculum_rag.py`, `test_curriculum_resolver.py`, `test_groq_stt.py`, `test_learning.py`, `test_quiz.py`, `test_voice.py`
+- `backend/tests/`: `test_agent_runtime.py`, `test_agent_voice_integration.py`, `test_curriculum_rag.py`, `test_curriculum_resolver.py`, `test_learning.py`, `test_quiz.py`, `test_voice.py`
 - `frontend/src/`: `App.tsx`, `api.ts`, `styles.css`, `useVoice.ts`, `types/index.ts`, `voice/quizAnswer.ts`
 - `frontend/src/components/`: `auth/AuthModal.tsx`, `layout/Navbar.tsx`, `quiz/QuestionCard.tsx`, `voice/MicSensitivityModal.tsx`, `voice/VoiceStatusBar.tsx`
 - `frontend/src/pages/QuizView.tsx`, `frontend/src/pages/Welcome.tsx`
@@ -122,10 +122,10 @@ PowerShell. The blank values force local operation, and tests use temporary data
 Backend, from `backend`:
 
 ```powershell
-$env:STT_PROVIDER='local'; $env:GROQ_API_KEY=' '; $env:VOICE2LEARN_GROQ_API_KEY=' '; $env:VOICE2LEARN_DATABASE_PATH="$env:TEMP\v2l-test.sqlite3"; .\.venv\Scripts\python.exe -m pytest tests -q
+$env:VOICE2LEARN_DATABASE_PATH="$env:TEMP\v2l-test.sqlite3"; .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
-Do not set `VOICE2LEARN_STT_PROVIDER` for pytest: it makes 13 Groq tests fail. Close that terminal afterwards so the variables do not linger.
+
 
 Frontend, from `frontend` (needs Chrome; starts its own servers on 8010 and 5183):
 

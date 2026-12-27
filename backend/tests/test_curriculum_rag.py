@@ -1,24 +1,8 @@
-"""Unit and integration tests for Module M09: Curriculum-Grounded RAG Learning Assistant.
-
-Verifies:
-1. Retrieval and multi-factor ranking across SQLite curriculum concepts.
-2. Subject-specific filtering and query-inferred subject detection.
-3. Active lesson / screen context boosts.
-4. Ranking on ambiguous and overlapping queries.
-5. Strict rejection of unsupported / out-of-scope questions (anti-hallucination).
-6. Grounded answer generation with mock LLM providers.
-7. Direct-summary fallback when LLM is unavailable (offline mode).
-8. Provider failures (timeouts, network errors) degrade gracefully to direct summaries.
-9. Anaphoric follow-up resolution and vague query clarifications.
-10. Preservation of command separation: questions NEVER trigger or return commands.
-11. REST API endpoint /api/curriculum/ask response structure and source attribution.
-"""
+"""Curriculum retrieval, source attribution, scope, follow-ups and command separation."""
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
@@ -27,14 +11,11 @@ from app.db.database import Database
 from app.main import app
 from app.qa.assistant import (
     CLARIFICATION_PROMPT,
-    OUT_OF_SCOPE_MESSAGE,
     CurriculumAssistant,
     is_anaphoric_follow_up,
     resolve_follow_up_query,
 )
-from app.qa.groq import LanguageModelUnavailableError
 from app.qa.retriever import CurriculumRetriever, tokenize_query
-from app.voice.understanding import LanguageModelProvider, NullLLMProvider
 
 pytestmark = pytest.mark.usefixtures("signed_in")
 
@@ -61,8 +42,6 @@ def assistant(retriever: CurriculumRetriever) -> CurriculumAssistant:
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("VOICE2LEARN_DATABASE_PATH", str(tmp_path / "rag_api.sqlite3"))
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
-    monkeypatch.delenv("VOICE2LEARN_OLLAMA_MODEL", raising=False)
     get_settings.cache_clear()
     with TestClient(app) as test_client:
         yield test_client
@@ -173,13 +152,10 @@ def test_assistant_rejects_random_single_keyword_hit(assistant: CurriculumAssist
 
 # ─── 6. Direct Summary Fallback (Offline Mode) ────────────────────────────────
 
-def test_assistant_direct_summary_fallback_when_no_llm(assistant: CurriculumAssistant) -> None:
-    """When no LLM provider is configured, the assistant provides verified curriculum facts directly."""
-    null_provider = NullLLMProvider()
+def test_assistant_direct_summary(assistant: CurriculumAssistant) -> None:
     result = assistant.answer_question(
         "What are the three states of matter?",
         context={"screen": "/lesson/science-matter-basics"},
-        provider=null_provider,
     )
     assert result.supported
     assert result.source is not None
@@ -188,71 +164,14 @@ def test_assistant_direct_summary_fallback_when_no_llm(assistant: CurriculumAssi
 
 
 def test_assistant_extracts_relevant_key_point(assistant: CurriculumAssistant) -> None:
-    null_provider = NullLLMProvider()
     result = assistant.answer_question(
         "Which sea turtle is the largest?",
-        provider=null_provider,
     )
     assert result.supported
     assert result.source is not None
     assert "Leatherback" in result.answer or "turtle" in result.answer.lower()
 
 
-# ─── 7. Grounded Answer Synthesis with Mock LLM ───────────────────────────────
-
-class MockLLMProvider:
-    configured = True
-
-    def __init__(self, response_text: str, supported: bool = True):
-        self.response_text = response_text
-        self.supported = supported
-        self.last_prompt: str | None = None
-
-    def answer(self, prompt: str) -> str:
-        self.last_prompt = prompt
-        return json.dumps({
-            "supported": self.supported,
-            "response": self.response_text,
-            "clarification": None if self.supported else "Topic not supported",
-        })
-
-
-def test_assistant_synthesizes_grounded_answer(assistant: CurriculumAssistant) -> None:
-    mock = MockLLMProvider("Matter is anything that has mass and takes up space.")
-    result = assistant.answer_question(
-        "What is matter?",
-        context={"screen": "/lesson/science-matter-basics"},
-        provider=mock,  # type: ignore
-    )
-    assert result.supported
-    assert result.answer == "Matter is anything that has mass and takes up space."
-    assert result.source is not None
-    assert result.source.subject_id == "science"
-    assert "Retrieved Evidence:" in (mock.last_prompt or "")
-
-
-# ─── 8. Graceful Provider Failure Fallback ────────────────────────────────────
-
-class FailingLLMProvider:
-    configured = True
-
-    def answer(self, prompt: str) -> str:
-        raise LanguageModelUnavailableError("Groq service rate limit exceeded")
-
-
-def test_assistant_falls_back_to_direct_summary_on_llm_failure(assistant: CurriculumAssistant) -> None:
-    failing = FailingLLMProvider()
-    result = assistant.answer_question(
-        "What is matter?",
-        provider=failing,  # type: ignore
-    )
-    # Must not crash! Must fall back gracefully to direct curriculum summary
-    assert result.supported
-    assert result.source is not None
-    assert "matter" in result.answer.lower() or "mass" in result.answer.lower()
-
-
-# ─── 9. Anaphoric Follow-Up & Context Resolution ──────────────────────────────
 
 def test_detects_anaphoric_follow_up() -> None:
     assert is_anaphoric_follow_up("What is its state?")
@@ -276,8 +195,7 @@ def test_vague_question_without_context_asks_clarification(assistant: Curriculum
 # ─── 10. Command Separation Integrity ─────────────────────────────────────────
 
 def test_questions_never_produce_commands(assistant: CurriculumAssistant) -> None:
-    mock = MockLLMProvider("Matter has mass and volume.")
-    result = assistant.answer_question("What is matter?", provider=mock)  # type: ignore
+    result = assistant.answer_question("What is matter?")
     # Assert assistant answer has no command attribute or execution hook
     assert not hasattr(result, "command") or getattr(result, "command") is None
 

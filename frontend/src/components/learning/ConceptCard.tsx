@@ -11,7 +11,6 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
 import {
   BookOpen,
   ChevronLeft,
@@ -237,7 +236,6 @@ export function ConceptCard({
       </div>
 
       {/* ── Vocabulary Modal ─────────────────────────────────────────── */}
-      <AnimatePresence>
         {openVocab && (
           <VocabularyModal
             key={openVocab.term}
@@ -246,7 +244,6 @@ export function ConceptCard({
             onClose={() => setOpenVocab(null)}
           />
         )}
-      </AnimatePresence>
     </div>
   )
 }

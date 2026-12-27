@@ -9,8 +9,6 @@ from fastapi.testclient import TestClient
 from app.core.config import get_settings
 from app.main import app
 from app.stt.provider import TranscriptionResult, get_stt_provider
-from app.voice import understanding
-from app.voice.interpreter import interpret_text
 
 NICKNAME = "synthetic-marigold"
 PIN = "735182"
@@ -26,8 +24,6 @@ class SyntheticSpeech:
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("VOICE2LEARN_DATABASE_PATH", str(tmp_path / "privacy.sqlite3"))
-    for name in ("GROQ_API_KEY", "VOICE2LEARN_GROQ_API_KEY", "VOICE2LEARN_OLLAMA_MODEL"):
-        monkeypatch.setenv(name, "")
     get_settings.cache_clear()
     with TestClient(app) as test_client:
         yield test_client
@@ -71,22 +67,6 @@ def test_a_whole_session_logs_no_learner_data_even_at_debug_level(client, caplog
     # Outcomes and timings are still available when someone asks for them.
     assert "speech_transcribed audio_seconds=1.5" in caplog.text
     assert "speech_interpreted intent=" in caplog.text
-
-
-def test_provider_errors_that_quote_the_learner_are_not_logged(caplog, capfd) -> None:
-    caplog.set_level(logging.DEBUG)
-    caplog.set_level(logging.DEBUG, logger="app")
-
-    class QuotingProvider:
-        configured = True
-
-        def answer(self, prompt: str) -> str:
-            raise ValueError(f"bad request: {prompt}")
-
-    fallback = interpret_text(SPOKEN, False)
-    understanding.understand(SPOKEN, {"question": SPOKEN}, fallback, QuotingProvider())
-    assert "llm_provider_unexpected_failure error=ValueError" in caplog.text
-    assert_private(caplog.text + "".join(capfd.readouterr()))
 
 
 def test_ordinary_requests_are_quiet_by_default(monkeypatch) -> None:

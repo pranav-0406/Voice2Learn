@@ -90,8 +90,7 @@ def get_curriculum_resolver(database: Database = Depends(get_database)):
 def get_agent_runtime(
     database: Database = Depends(get_database),
     resolver=Depends(get_curriculum_resolver),
-    settings=Depends(get_settings),
 ):
     from app.agent.runtime import AgentRuntime
-    return AgentRuntime(database=database, resolver=resolver, settings=settings, topics=get_topics())
+    return AgentRuntime(database=database, resolver=resolver, topics=get_topics())
 

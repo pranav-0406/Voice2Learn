@@ -25,7 +25,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { AnimatePresence } from 'framer-motion'
 import { ArrowLeft, BookOpen, Trophy } from 'lucide-react'
 import { Page, PageError } from '../components/ui'
 import { ConceptCard } from '../components/learning/ConceptCard'
@@ -214,7 +213,6 @@ export function ConceptViewer() {
       <div className="concept-viewer__layout">
         {/* Card area */}
         <div className="concept-viewer__main">
-          <AnimatePresence mode="wait">
             {loading ? (
               <ConceptSkeleton key="skeleton" />
             ) : concept ? (
@@ -225,7 +223,6 @@ export function ConceptViewer() {
                 onNavigate={navigateToConcept}
               />
             ) : null}
-          </AnimatePresence>
         </div>
 
         {/* Sidebar TOC */}

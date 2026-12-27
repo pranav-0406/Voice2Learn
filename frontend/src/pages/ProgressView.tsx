@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
 import { Flame, Star, Target } from 'lucide-react'
 import {
   Card,
@@ -107,10 +106,8 @@ export function ProgressView({ learner }: { learner: Learner }) {
                   aria-valuemin={0}
                   aria-valuemax={100}
                 >
-                  <motion.i
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(100, topic.mastery_percent)}%` }}
-                    transition={{ duration: 0.5, ease: 'easeOut' }}
+                  <i
+                    style={{ width: `${Math.min(100, topic.mastery_percent)}%` }}
                   />
                 </div>
               </div>

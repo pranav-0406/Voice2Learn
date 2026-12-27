@@ -26,8 +26,8 @@ Build one excellent, fully voice-operable Science unit, and make pause handling 
 
 1. `VoiceStatusBar` turns on `useVoice.ts`, which opens the microphone and records with `MediaRecorder`.
 2. A loudness detector ends the segment after **950 ms** of silence, or 6.5 s in total.
-3. `POST /api/voice/transcribe` runs local Whisper, or Groq if configured. The temporary audio file is then deleted.
-4. `POST /api/voice/interpret` tries fixed rules first, then curriculum questions, then an optional LLM.
+3. `POST /api/voice/transcribe` runs local Whisper. The temporary audio file is then deleted.
+4. `POST /api/voice/interpret` tries fixed rules first, then curriculum questions.
 5. The result becomes a navigation or a `voice-command` event. Unrecognised speech goes to the current quiz question first, otherwise to `POST /api/agent/run`.
 6. The microphone is off while the app speaks and for 250 ms afterwards. That prevents echo, and it is also why speech cannot interrupt narration.
 
@@ -37,12 +37,12 @@ Build one excellent, fully voice-operable Science unit, and make pause handling 
 
 | Question | Answer |
 |---|---|
-| What leaves the machine? | Nothing for recognition with `VOICE2LEARN_STT_PROVIDER=local` and blank Groq keys. With Groq, audio, transcripts and page context are sent to it. |
+| Where is audio processed? | The local server transcribes each turn and removes the temporary file. |
 | Is speech output local? | Not guaranteed. `speech.ts` prefers Google or remote browser voices, so spoken text may leave the machine. |
 | Is speech logged? | Yes. Transcripts are printed to the backend console and the browser console. |
 | What if no model is available? | Transcription returns 503 and an error is shown. Touch and keyboard still work. |
 | Is learner data protected? | Not enough. Voice, quiz and progress endpoints accept a learner id without authentication. |
-| Is this vector RAG? | No. Retrieval is lexical scoring (minimum score 3.5, minimum term coverage 0.35). There is no FAISS and there are no embeddings. |
+| How does retrieval work? | It scores matching words in the local curriculum and checks term coverage. |
 
 `backend/.env` was not read, so your own current provider setting is unconfirmed.
 
@@ -78,7 +78,7 @@ Evidence levels: **1** text interpreter, **2** browser with scripted transcripts
 | Main script, gzip | 121.57 kB | 122.99 kB |
 | `git diff --check` | not recorded | clean |
 
-The backend suite depends on environment variables: `VOICE2LEARN_STT_PROVIDER=local` makes 13 Groq tests fail, because it outranks the setting those tests patch. Use the command in `HANDOFF.md`.
+
 
 ### Local speech recognition
 
@@ -215,7 +215,7 @@ I checked structure, not whether every keyed answer is correct. That needs an ed
 
 **Recommendation:** finish the Science unit on matter first. It should have 4 to 6 concepts of 150 to 250 words, and 20 to 25 questions across three difficulty levels. Each question needs an explanation, a hint, a concept link, a textbook edition and page, and balanced answer positions.
 
-**Validation:** store `draft`, `educator_reviewed` or `retired` with the reviewer and date, and show learners only reviewed questions. Tests can enforce one key, a page reference, an explanation and balanced positions. An LLM may draft text offline, but must never change an answer key.
+**Validation:** store `draft`, `educator_reviewed` or `retired` with the reviewer and date, and show learners only reviewed questions. Tests can enforce one key, a page reference, an explanation and balanced positions. Educators should verify each answer key.
 
 **Tamil:** do not import the current PDF text directly. On its first 60 pages, `pdftotext` returned Unicode, but 2,935 of 9,186 words (32%) contained misplaced or replacement characters. That is a pattern check, not a reading by a Tamil speaker. OCR should be compared against a hand-typed page before choosing a method. Tesseract is not installed.
 

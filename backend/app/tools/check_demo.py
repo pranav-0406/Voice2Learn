@@ -7,7 +7,6 @@ runs, any connection to another computer is refused and counted as a problem.
 """
 
 import math
-import os
 import socket
 import struct
 import sys
@@ -22,7 +21,6 @@ from app.db.database import Database, initialize_database
 from app.stt.provider import FasterWhisperProvider
 
 PORT = 8000
-_CLOUD_LEFTOVERS = ("GROQ_API_KEY", "VOICE2LEARN_GROQ_API_KEY")
 
 
 class Problem(Exception):
@@ -52,14 +50,6 @@ def refuse_the_internet() -> list[str]:
     socket.socket.connect = guarded_connect
     socket.getaddrinfo = guarded_look_up
     return attempts
-
-
-def check_cloud(settings: Settings) -> str:
-    if settings.cloud_ai:
-        raise Problem("VOICE2LEARN_CLOUD_AI is on, so speech can leave this computer. Remove it from backend/.env.")
-    if any((os.getenv(name) or "").strip() for name in _CLOUD_LEFTOVERS):
-        return "off. A cloud key is still configured and is not used"
-    return "off"
 
 
 def check_speech(settings: Settings) -> str:
@@ -114,7 +104,6 @@ def main() -> int:
     attempts = refuse_the_internet()
     settings = get_settings()
     checks: list[tuple[str, Callable[[], str]]] = [
-        ("Cloud services", lambda: check_cloud(settings)),
         ("Speech recognition", lambda: check_speech(settings)),
         ("Lessons", check_lessons),
         ("Pages", lambda: check_pages(settings)),

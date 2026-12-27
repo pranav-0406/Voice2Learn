@@ -1,7 +1,7 @@
 """Every spoken command in one place: its words, where it works and what it does.
 
 To add a command, add one `Command` here and handle its id in the frontend. The matching, the
-list a language model may choose from, the check for the current screen and the answer to
+check for the current screen and the answer to
 "what does ... mean?" all read this table.
 
 Phrases are written as short templates. `(a|b)` is one of several words, and `[a|b]` is the
@@ -26,7 +26,6 @@ class Command:
     screen: Screen = "any"
     # A misheard word may still run this command. Only for commands that are easy to undo.
     allows_near_match: bool = False
-    model_may_choose: bool = False
 
 
 _SUBJECT = "science|math|maths|mathematics|english|social|social science|social studies"
@@ -69,7 +68,6 @@ COMMANDS: tuple[Command, ...] = (
             "(exit|leave|close|quit) [this] quiz",
         ),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "OPEN_LESSON",
@@ -84,14 +82,12 @@ COMMANDS: tuple[Command, ...] = (
             "let's learn",
         ),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "START_LESSON",
         "It opens your lesson.",
         ("start", "(start|begin) [my] lesson"),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "SELECT_SUBJECT",
@@ -103,7 +99,6 @@ COMMANDS: tuple[Command, ...] = (
             f"(choose|select|pick) [my] ({_SUBJECT}) [lesson|lessons|subject]",
         ),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "OPEN_QUIZ",
@@ -116,7 +111,6 @@ COMMANDS: tuple[Command, ...] = (
             "(open|start|begin|go to) (questions|practice)",
         ),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "SHOW_PROGRESS",
@@ -130,13 +124,11 @@ COMMANDS: tuple[Command, ...] = (
             "what (is|are) my (score|points|marks)",
         ),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "OPEN_VOICE_ASSISTANT",
         "It opens the page where you can type or say a question.",
         ("[open|go to|show] voice assistant",),
-        model_may_choose=True,
     ),
     Command(
         "GO_BACK",
@@ -148,7 +140,6 @@ COMMANDS: tuple[Command, ...] = (
             "(go back to|take back to|back to) (page|screen) i was on [before]",
         ),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     # --- Moving through lessons ---
     *(
@@ -158,7 +149,6 @@ COMMANDS: tuple[Command, ...] = (
             (f"[go to|go on to|move to|move on to|skip to|open|show|see|take to] [my] ({words}) ({names})", *extra),
             screen="lesson",
             allows_near_match=True,
-            model_may_choose=True,
         )
         for command, word, words, thing, names, extra in (
             ("NEXT_CONCEPT", "next", "next", "idea", "concept|idea|lesson|point|topic", ("forward",)),
@@ -177,7 +167,6 @@ COMMANDS: tuple[Command, ...] = (
             "It chooses that option. Nothing is sent until you say submit answer, and then yes.",
             (f"[select|choose|pick] option {letter}", f"(pick|choose|select|letter|it is|it's|its) {letter}"),
             screen="quiz",
-            model_may_choose=True,
         )
         for letter, _ in _PLACES_IN_ORDER
     ),
@@ -197,7 +186,6 @@ COMMANDS: tuple[Command, ...] = (
         ),
         screen="quiz",
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "READ_PROMPT",
@@ -230,7 +218,6 @@ COMMANDS: tuple[Command, ...] = (
         ),
         screen="quiz",
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "HINT",
@@ -238,9 +225,8 @@ COMMANDS: tuple[Command, ...] = (
         ("[show|give|need|i need|get|have|tell|is there] (hint|clue)", "help with this question"),
         screen="quiz",
         allows_near_match=True,
-        model_may_choose=True,
     ),
-    Command("GIVE_HINT", "It shows and reads a hint for this question.", screen="quiz", model_may_choose=True),
+    Command("GIVE_HINT", "It shows and reads a hint for this question.", screen="quiz"),
     Command(
         "SUBMIT_ANSWER",
         "It sends the option you chose, so that it can be marked. I ask you to say yes first, and until then"
@@ -315,7 +301,6 @@ COMMANDS: tuple[Command, ...] = (
         "It moves the page to the next section.",
         (f"[{_SHOW}|skip to] next (section|part)", f"({_SHOW}) (section|part) after this [one]"),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "SHOW_PREVIOUS_SECTION",
@@ -379,7 +364,6 @@ COMMANDS: tuple[Command, ...] = (
         ),
         screen="lesson",
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "READ_VISIBLE",
@@ -421,7 +405,6 @@ COMMANDS: tuple[Command, ...] = (
             "(don't|do not) (read|speak|talk|read it|read this)",
         ),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "REPEAT",
@@ -434,7 +417,6 @@ COMMANDS: tuple[Command, ...] = (
             "(i didn't|i did not|i couldn't) hear [that|you|it|properly]",
         ),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "REPEAT_SENTENCE",
@@ -446,7 +428,6 @@ COMMANDS: tuple[Command, ...] = (
         "It reads this paragraph again.",
         ("(repeat|read|say) [that|this] [key|same|current] (point|paragraph) [again|once more|one more time]",),
         screen="lesson",
-        model_may_choose=True,
     ),
     Command(
         "READ_PREVIOUS_PARAGRAPH",
@@ -526,7 +507,6 @@ COMMANDS: tuple[Command, ...] = (
         "It stops the reading. I keep listening.",
         ("stop",),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "STOP_LISTENING",
@@ -538,14 +518,12 @@ COMMANDS: tuple[Command, ...] = (
             "stop voice control",
         ),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "CANCEL",
         "It drops what I just asked you, and nothing is sent.",
         ("cancel [that|it|this]", "(never mind|forget it|leave it)"),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "TRY_AGAIN",
@@ -561,7 +539,6 @@ COMMANDS: tuple[Command, ...] = (
             "[tell|say] what you can do",
         ),
         allows_near_match=True,
-        model_may_choose=True,
     ),
     Command(
         "LOG_OUT",

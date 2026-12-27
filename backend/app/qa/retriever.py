@@ -6,7 +6,7 @@ Operates over SQLite curriculum tables:
 - curriculum_subjects (id, name)
 - lessons (topic, title, content_json)
 
-This is word matching, not a language model and not a vector search. A question is answered
+Retrieval uses word matching. A question is answered
 only when the lesson has the words that carry its meaning. "What time is the bus?" has "time" in
 common with some lessons, but no lesson has "bus", so it is not answered.
 """
@@ -76,21 +76,6 @@ class RetrievedCurriculumDoc:
     score: float = 0.0
     matched_terms: list[str] = field(default_factory=list)
     is_supported: bool = True
-
-    @property
-    def formatted_evidence(self) -> str:
-        """Compact text representation for LLM prompt context."""
-        parts = [
-            f"Subject: {self.subject_name}",
-            f"Chapter: {self.chapter_title}",
-        ]
-        if self.concept_title:
-            parts.append(f"Concept: {self.concept_title}")
-        parts.append(f"Summary: {self.summary}")
-        if self.key_points:
-            parts.append("Key Points: " + " | ".join(self.key_points[:4]))
-        return "\n".join(parts)
-
 
 def tokenize_query(query: str) -> list[str]:
     """Extract substantive, lowercased query terms excluding stop words."""

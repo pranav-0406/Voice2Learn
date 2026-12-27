@@ -30,7 +30,7 @@ words ─▶ interpreter.py ─▶ command id ─▶ VoiceStatusBar.act()
 |---|---|---|
 | Option order | As written in the question bank | `app/quiz/option_order.py`: a rank from a hash of learner, question and option words. Nothing is stored, so a reload, a second tab and a restart all show the same order |
 | Grading | Compared with the stored position | `app/quiz/grading.py`: compares the option's words. A page that shows an older order cannot be graded against a newer one |
-| Commands | Lists inside `interpreter.py`, and a second list for the language model | `app/voice/intents.py`: one table for matching, for the model's choices, for the current screen and for "what does submit mean?" |
+| Commands | Lists inside `interpreter.py` | `app/voice/intents.py`: one table for matching, for the current screen and for "what does submit mean?" |
 | Reading | Two components with their own timers | `voice/narration.ts`: one state machine that knows the sentence it is at |
 | Scrolling | None | `voice/scroll.ts`: moves the page or the open dialog. It never clicks and never moves keyboard focus |
 
@@ -42,7 +42,7 @@ words ─▶ interpreter.py ─▶ command id ─▶ VoiceStatusBar.act()
 |---|---|---|
 | An order from a hash | A stored order | No new table, and nothing to keep in step between tabs. The cost is that the order can never be changed for one learner alone |
 | Some questions keep their order | Shuffling everything | "All of the above", ranges and lists such as "never, sometimes, always" stop making sense |
-| Rules over a phrase table | A trained classifier or a language model | They work offline in milliseconds, and a refusal can be checked. The cost is that long, indirect wording is often missed |
+| Rules over a phrase table | Looser matching | They work offline in milliseconds, and a refusal can be checked. The cost is that long, indirect wording is often missed |
 | Near matches run only commands that are easy to undo | One threshold for all | "Summit answer" must not submit |
 | The reading stops after each paragraph and listens | Listening while the app speaks | With laptop speakers the app would hear itself. That needs a test with real hardware first |
 | Pausing cancels the sentence and reads it again | The browser's own pause | Some voices never continue after the browser's pause |
@@ -109,7 +109,7 @@ Not done: a screen reader, a phone and a switch device. The Unslop pass was not 
 From `backend`:
 
 ```powershell
-$env:STT_PROVIDER='local'; $env:GROQ_API_KEY=' '; $env:VOICE2LEARN_GROQ_API_KEY=' '; $env:VOICE2LEARN_DATABASE_PATH="$env:TEMP\v2l-test.sqlite3"; .\.venv\Scripts\python.exe -m pytest tests -q
+$env:VOICE2LEARN_DATABASE_PATH="$env:TEMP\v2l-test.sqlite3"; .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
 ```powershell

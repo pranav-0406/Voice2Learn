@@ -1,23 +1,13 @@
-"""Curriculum-grounded RAG Assistant for Tamil Nadu Class 6 students (English-only).
-
-Generates educational voice responses strictly grounded in SQLite curriculum evidence.
-If the language model is offline or unconfigured, falls back to direct stored curriculum
-summaries and key points. Rejects out-of-scope questions honestly without hallucinations.
-Never returns or executes voice commands.
-"""
+"""Select an answer and its source from Class 6 curriculum summaries and key points."""
 
 from __future__ import annotations
 
-import json
 import logging
 import re
 from dataclasses import dataclass
 from typing import Any
 
-from app.qa.groq import LanguageModelUnavailableError
-from app.qa.ollama import OllamaUnavailableError
 from app.qa.retriever import CurriculumRetriever, RetrievedCurriculumDoc, tokenize_query
-from app.voice.understanding import LanguageModelProvider
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +74,6 @@ def resolve_follow_up_query(query: str, context: dict[str, Any]) -> str:
 def generate_direct_summary_answer(doc: RetrievedCurriculumDoc, query: str) -> str:
     """Extract a concise, direct answer sentence from the retrieved curriculum evidence.
 
-    Used when LLM is unavailable (offline mode) or fails to respond.
     """
     tokens = set(tokenize_query(query))
 
@@ -111,32 +100,6 @@ def generate_direct_summary_answer(doc: RetrievedCurriculumDoc, query: str) -> s
     return f"{doc.concept_title or doc.chapter_title}: {doc.key_points[0] if doc.key_points else ''}".strip()
 
 
-def build_grounded_prompt(query: str, evidence: list[RetrievedCurriculumDoc]) -> str:
-    """Construct a strict prompt instructing the model to answer using only evidence."""
-    evidence_text = "\n\n".join(
-        f"--- Evidence {i+1} ---\n{doc.formatted_evidence}"
-        for i, doc in enumerate(evidence)
-    )
-
-    return f"""You are Voice2Learn's Class 6 educational tutor for Tamil Nadu students.
-Answer the student's question using ONLY the retrieved curriculum evidence below.
-
-Rules:
-1. Ground every statement strictly in the provided evidence. Do NOT invent facts.
-2. Keep the answer under 35 words (1-2 sentences) so it is clear and easy to understand via voice.
-3. If the evidence does NOT contain sufficient facts to answer the question, set supported to false and provide a brief clarification.
-4. Do not use asterisks, markdown, bullet points, or formulas that sound awkward when read aloud.
-5. Return JSON ONLY with keys:
-   "supported": true or false,
-   "response": "short spoken answer",
-   "clarification": "clarification or null"
-
-Question: {query}
-
-Retrieved Evidence:
-{evidence_text}"""
-
-
 class CurriculumAssistant:
     """Coordinates retrieval, context resolution, and grounded answer synthesis."""
 
@@ -147,7 +110,6 @@ class CurriculumAssistant:
         self,
         query: str,
         context: dict[str, Any] | None = None,
-        provider: LanguageModelProvider | None = None,
         subject_id: str | None = None,
         chapter_id: str | None = None,
         concept_id: str | None = None,
@@ -211,36 +173,6 @@ class CurriculumAssistant:
             concept_title=top_doc.concept_title,
         )
 
-        # 4. If LLM provider is available, generate grounded natural answer
-        if provider is not None and provider.configured:
-            try:
-                prompt = build_grounded_prompt(cleaned_query, docs)
-                raw_response = provider.answer(prompt)
-                parsed = self._parse_llm_response(raw_response)
-                if parsed:
-                    is_supp, response_text, clarif = parsed
-                    if is_supp and response_text:
-                        return CurriculumAnswer(
-                            question=query,
-                            answer=response_text,
-                            supported=True,
-                            source=source_meta,
-                            clarification=clarif,
-                        )
-                    elif not is_supp:
-                        return CurriculumAnswer(
-                            question=query,
-                            answer=response_text or OUT_OF_SCOPE_MESSAGE,
-                            supported=False,
-                            source=None,
-                            clarification=clarif or OUT_OF_SCOPE_MESSAGE,
-                        )
-            except (LanguageModelUnavailableError, OllamaUnavailableError) as error:
-                logger.warning("rag_provider_unavailable error=%s falling back to direct summary", type(error).__name__)
-            except Exception as error:
-                logger.error("rag_llm_synthesis_failed error=%s falling back to direct summary", type(error).__name__)
-
-        # 5. Offline / Graceful Fallback: direct summary from verified stored curriculum
         direct_answer = generate_direct_summary_answer(top_doc, cleaned_query)
         return CurriculumAnswer(
             question=query,
@@ -249,25 +181,3 @@ class CurriculumAssistant:
             source=source_meta,
             clarification=None,
         )
-
-    def _parse_llm_response(self, raw: str) -> tuple[bool, str, str | None] | None:
-        """Parse structured JSON response from the LLM."""
-        text = raw.strip()
-        if text.startswith("```") and text.endswith("```"):
-            text = text.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
-
-        try:
-            data = json.loads(text)
-        except json.JSONDecodeError:
-            return None
-
-        if not isinstance(data, dict):
-            return None
-
-        supported = bool(data.get("supported", True))
-        response = data.get("response")
-        clarification = data.get("clarification")
-
-        response_str = str(response).strip() if response else ""
-        clarif_str = str(clarification).strip() if clarification else None
-        return supported, response_str, clarif_str

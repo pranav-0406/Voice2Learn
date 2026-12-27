@@ -27,7 +27,6 @@ def database(tmp_path_factory):
 @pytest.fixture
 def ask(database, monkeypatch):
     runtime = AgentRuntime(database, CurriculumResolver(database))
-    monkeypatch.setattr(runtime, "_get_groq_client", lambda: None)
 
     def run(prompt: str, url: str = "/dashboard"):
         context = AgentContext(learner_id="synthetic", current_url=url)
@@ -107,16 +106,9 @@ def test_quiz_choices_are_never_navigation():
     assert command("choose science", active_quiz=True) is None
 
 
-@pytest.mark.parametrize("guess", ["CONFIRM", "LOG_OUT", "TRY_AGAIN"])
-def test_a_language_model_cannot_confirm_or_sign_out(guess):
-    class Model:
-        configured = True
-
-        def answer(self, prompt: str) -> str:
-            return json.dumps({"category": "application", "command": guess, "confidence": 1.0})
-
+def test_unclear_quiz_speech_cannot_execute_a_command():
     unknown = Interpretation(intent="unknown", confidence=0.2)
-    result = understand("mumble", {"active_quiz": True, "screen": "/quiz"}, unknown, Model())
+    result = understand("mumble", {"active_quiz": True, "screen": "/quiz"}, unknown)
     assert result.interpretation.command is None
 
 

@@ -31,7 +31,7 @@ Settings for the server process:
 | `VOICE2LEARN_DATABASE_PATH` | A folder that is kept and backed up | It holds every learner's progress |
 | `VOICE2LEARN_WEB_FOLDER` | The `dist` folder, if it is not `frontend/dist` | |
 | `VOICE2LEARN_API_DOCS` | `false` | Hides the interactive API pages |
-| `VOICE2LEARN_CLOUD_AI` | Leave unset | Nothing goes to a third company |
+
 | `VOICE2LEARN_STT_CONCURRENCY`, `VOICE2LEARN_STT_QUEUE` | 1 and 4 at first | See the limits below |
 
 Start **one** worker. The speech queue and the limit on sign-in attempts are kept in the memory of one process, so two workers would double both, and each loads its own model.

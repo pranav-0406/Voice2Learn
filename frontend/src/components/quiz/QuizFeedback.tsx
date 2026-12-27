@@ -8,7 +8,6 @@
  */
 
 import { useEffect } from 'react'
-import { motion } from 'framer-motion'
 import {
   AlertCircle,
   ArrowRight,
@@ -40,11 +39,7 @@ export function QuizFeedback({ feedback, onNext }: QuizFeedbackProps) {
   }, [feedback])
 
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.96, y: 12 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.3, ease: 'easeOut' }}
+    <div
       className={`quiz-feedback-card ${already ? '' : isCorrect ? 'correct' : 'incorrect'}`}
       role="status"
       aria-live="polite"
@@ -140,6 +135,6 @@ export function QuizFeedback({ feedback, onNext }: QuizFeedbackProps) {
           <ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>
-    </motion.div>
+    </div>
   )
 }

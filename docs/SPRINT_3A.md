@@ -2,7 +2,7 @@
 
 25 December 2026. Branch `fix/prevent-silent-transcription`, uncommitted and unstaged. No package was added.
 
-**Evidence level.** Every check used a temporary database, synthetic learners and scripted transcripts, with no Groq key or model configured. The browser tests drive the real app, but the words are supplied by the test. Nothing here shows how well speech is recognised, or how a real learner copes.
+**Evidence level.** Every check used a temporary database, synthetic learners and scripted transcripts. The browser tests drive the real app, but the words are supplied by the test. Nothing here shows how well speech is recognised, or how a real learner copes.
 
 ## What was wrong and is now fixed
 
@@ -11,7 +11,7 @@
 | 1 | "Open social science" opened a **quiz**, and "open social science lesson" opened **Science** | Both open Social Science | `interpreter.py`, `navigation.ts` |
 | 2 | "Don't open quiz", "I don't want a quiz" and "exit quiz" all opened a quiz. "Don't go home" went home | A refusal goes nowhere and says so. "Exit quiz" goes home | `voice/navigation.py` |
 | 3 | "Open maths or english" picked English | The app asks which one | `voice/navigation.py`, `runtime.py` |
-| 4 | "Conform" was close enough to "confirm" to submit an answer that was waiting. A language model could also return "confirm" | Submitting, confirming and signing out need the exact words, and a model can never return confirm or sign out | `interpreter.py`, `understanding.py` |
+| 4 | "Conform" was close enough to "confirm" to submit an answer that was waiting. | Submitting, confirming and signing out need the exact words | `interpreter.py`, `understanding.py` |
 | 5 | "Geography unit 1" opened a History chapter. "Maths chapter ten" and "the second chapter of maths" opened chapter 1 | Each opens the right chapter, or says it does not exist | `resolver.py` |
 | 6 | 12 of the 24 chapters have no lesson. The app said "I have opened Science Unit 5" and showed the dashboard | It says there is no lesson yet and shows that subject's chapters | `runtime.py` |
 | 7 | The chapter lookup returned `/dashboard?subject=…`, which no page read | The chapter list opens on that subject | `SubjectExplorer.tsx` |
@@ -76,7 +76,7 @@ Findings 1 to 5 were reproduced before the change by running the phrases through
 
 Sign-out has no route. The app deletes its token, and a copied token would stay valid until it expires.
 
-`POST /api/agent/run` now reads the subject from `context.current_url`, for example `/quiz?subject=english`. It answers unclear requests, chapter lists and "chapter 2" itself, before any language model.
+`POST /api/agent/run` now reads the subject from `context.current_url`, for example `/quiz?subject=english`. It answers unclear requests, chapter lists and "chapter 2" itself.
 
 ## Results
 
@@ -89,7 +89,7 @@ Sign-out has no route. The app deletes its token, and a copied token would stay 
 Backend, from `backend`:
 
 ```powershell
-$env:STT_PROVIDER='local'; $env:GROQ_API_KEY=' '; $env:VOICE2LEARN_GROQ_API_KEY=' '; $env:VOICE2LEARN_DATABASE_PATH="$env:TEMP\v2l-test.sqlite3"; .\.venv\Scripts\python.exe -m pytest tests -q
+$env:VOICE2LEARN_DATABASE_PATH="$env:TEMP\v2l-test.sqlite3"; .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
 Browser, from `frontend` (about two minutes; add `navigation` for the new tests only):
@@ -103,7 +103,7 @@ npx playwright test --trace off
 - **Not hands-free:** starting the microphone and signing in. "Try again" works by voice since Sprint 3B. The PIN is typed on purpose.
 - Speech cannot interrupt the app while it is talking.
 - Commands are matched as whole phrases in English. Other wordings go to the lookup, which asks when it finds nothing.
-- With a Groq key set, other wordings go to that model. That path was not run in this sprint.
+
 - "Yes" to signing out or submitting can come from someone else in the room.
 - If the connection drops after an answer is sent, the app cannot tell whether it was saved.
 - On a phone the voice bar hides its text, so the sign-out question is only spoken there. This was fixed in Sprint 3B.

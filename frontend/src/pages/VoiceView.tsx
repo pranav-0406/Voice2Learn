@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import { Keyboard, Mic, RotateCcw, Volume2 } from 'lucide-react'
 import {
   Button,
@@ -123,14 +122,10 @@ export function VoiceView() {
         {typedError && <Notice>{typedError}</Notice>}
       </Card>
 
-      <AnimatePresence>
         {result && (
-          <motion.section
+          <section
             className="voice-result"
             id="voice-result-section"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
           >
             <Card>
               <p className="eyebrow">YOU ASKED</p>
@@ -185,9 +180,8 @@ export function VoiceView() {
                 </p>
               )}
             </Card>
-          </motion.section>
+          </section>
         )}
-      </AnimatePresence>
     </Page>
   )
 }

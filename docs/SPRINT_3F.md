@@ -49,7 +49,7 @@ $env:VITE_API_BASE_URL=''; npm run build
 Then, from `backend`:
 
 ```powershell
-$env:VOICE2LEARN_DATABASE_PATH="$env:TEMP\v2l-mic-test\test.sqlite3"; $env:VOICE2LEARN_CLOUD_AI='false'; $env:VOICE2LEARN_STT_PROVIDER='local'; $env:VOICE2LEARN_WEB_FOLDER='..\frontend\dist'; .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8020
+$env:VOICE2LEARN_DATABASE_PATH="$env:TEMP\v2l-mic-test\test.sqlite3"; $env:VOICE2LEARN_WEB_FOLDER='..\frontend\dist'; .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8020
 ```
 
 Open <http://localhost:8020> and follow [MIC_CHECK.md](MIC_CHECK.md). Close that terminal afterwards.

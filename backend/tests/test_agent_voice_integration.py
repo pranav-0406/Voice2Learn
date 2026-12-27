@@ -1,22 +1,13 @@
 """Regression tests for natural-language voice agent integration and safety (Phase 2 fix)."""
 
-from pathlib import Path
-from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
 from app.agent.runtime import AgentRuntime, is_valid_route
-from app.agent.schemas import (
-    ActionType,
-    AgentAction,
-    AgentContext,
-    AgentRunRequest,
-)
-from app.core.config import Settings, get_settings
+from app.core.config import get_settings
 from app.curriculum.resolver import CurriculumResolver
 from app.db.database import Database
 from app.main import app
-from app.qa.groq import GroqLLMProvider
 from app.voice.interpreter import interpret_text
 
 pytestmark = pytest.mark.usefixtures("signed_in")
@@ -26,7 +17,6 @@ pytestmark = pytest.mark.usefixtures("signed_in")
 def agent_test_client(tmp_path, monkeypatch):
     database_path = tmp_path / "voice2learn-integration.sqlite3"
     monkeypatch.setenv("VOICE2LEARN_DATABASE_PATH", str(database_path))
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     get_settings.cache_clear()
     with TestClient(app) as test_client:
         db = Database(database_path)
@@ -38,23 +28,6 @@ def agent_test_client(tmp_path, monkeypatch):
 
 # =====================================================================
 # 1. Model Configuration & Settings
-# =====================================================================
-
-def test_groq_llm_model_defaults_to_accessible_model() -> None:
-    settings = Settings()
-    assert settings.groq_llm_model == "openai/gpt-oss-20b"
-    assert settings.groq_agent_model == "openai/gpt-oss-120b"
-
-
-def test_groq_llm_provider_initialization() -> None:
-    settings = Settings(cloud_ai=True, groq_api_key="mock_key", groq_llm_model="openai/gpt-oss-20b")
-    provider = GroqLLMProvider(settings)
-    assert provider.configured is True
-    assert provider._model == "openai/gpt-oss-20b"
-
-
-# =====================================================================
-# 2. Fast-Path Deterministic Rules
 # =====================================================================
 
 @pytest.mark.parametrize(
@@ -236,30 +209,3 @@ def test_is_valid_route() -> None:
     assert is_valid_route("/admin/delete_all") is False
     assert is_valid_route("https://external-site.com") is False
     assert is_valid_route("/concept/../../etc/passwd") is False
-
-
-def test_agent_rejects_hallucinated_route_and_marks_failed(agent_test_client) -> None:
-    _, db, resolver, runtime = agent_test_client
-
-    # Mock tool call returning a hallucinated/invalid URL
-    fake_tool = MagicMock()
-    fake_tool.function.name = "navigate"
-    fake_tool.function.arguments = '{"url": "/unauthorized/internal-page", "reason": "Hallucinated page"}'
-
-    fake_msg = MagicMock()
-    fake_msg.tool_calls = [fake_tool]
-    fake_msg.content = None
-
-    fake_client = MagicMock()
-    fake_client.chat.completions.create.return_value.choices = [MagicMock(message=fake_msg)]
-
-    with patch.object(runtime, "_get_groq_client", return_value=fake_client):
-        req = AgentRunRequest(
-            prompt="open unauthorized internal page",
-            context=AgentContext(learner_id="test", current_url="/dashboard"),
-        )
-        res = runtime.run(req)
-
-        assert res.status == "failed"
-        assert res.target_url is None
-        assert "not an allowed lesson route" in res.final_message

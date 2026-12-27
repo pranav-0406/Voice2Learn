@@ -22,12 +22,7 @@ from app.api.schemas import (
 from app.core.config import get_settings
 from app.stt.provider import (
     STTAudioTooLongError,
-    STTAuthenticationError,
-    STTConfigurationError,
     STTModelError,
-    STTProviderError,
-    STTRateLimitError,
-    STTTimeoutError,
     STTTranscriptionError,
     STTUnavailableError,
     SpeechToTextProvider,
@@ -36,7 +31,7 @@ from app.stt.provider import (
 from app.stt.queue import ClientLeftError, SpeechBusyError, SpeechQueue
 from app.voice.meaning import Topic, interpret, scene_of
 from app.voice.turns import turn_state
-from app.voice.understanding import Understanding, get_default_llm_provider, understand
+from app.voice.understanding import Understanding, understand
 
 logger = logging.getLogger(__name__)
 
@@ -116,31 +111,6 @@ async def transcribe_audio(
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="The recording is too long"
         ) from error
-    except STTConfigurationError as error:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(error),
-        ) from error
-    except STTAuthenticationError as error:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Speech recognition provider authentication failed.",
-        ) from error
-    except STTRateLimitError as error:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Speech recognition rate limit reached. Please try again shortly.",
-        ) from error
-    except STTTimeoutError as error:
-        raise HTTPException(
-            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
-            detail="Speech recognition request timed out.",
-        ) from error
-    except STTProviderError as error:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(error),
-        ) from error
     except STTUnavailableError as error:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=NOT_SET_UP) from error
     except STTModelError as error:
@@ -196,7 +166,6 @@ def interpret_voice(
             (interpretation.request if interpretation.intent == "question" else None) or payload.text,
             context.model_dump(),
             interpretation,
-            get_default_llm_provider(get_settings()),
             assistant=assistant,
         )
     if understanding:

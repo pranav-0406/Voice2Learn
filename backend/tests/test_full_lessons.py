@@ -18,7 +18,6 @@ from app.main import app
 from app.voice.meaning import interpret, scene_of
 
 CURRICULUM = Path(__file__).resolve().parents[1] / "data" / "curriculum"
-OFFLINE = SimpleNamespace(groq_api_key=None, groq_agent_model="", groq_timeout_seconds=1)
 # What databases made by earlier versions hold.
 OLD_LINKS = {
     "eng-term1-ch02": "english-trees-walked",
@@ -63,7 +62,7 @@ def loaded(tmp_path_factory):
 
 def talk(database: Database):
     """A learner who speaks. It goes through the same two steps as in the browser."""
-    runtime = AgentRuntime(database, CurriculumResolver(database), OFFLINE)
+    runtime = AgentRuntime(database, CurriculumResolver(database))
     state = SimpleNamespace(choices=[])
 
     def say(text: str, screen: str = "/dashboard"):
@@ -159,7 +158,7 @@ def test_words_that_name_no_lesson_open_nothing(database, words: str) -> None:
     ],
 )
 def test_talking_about_a_full_lesson_does_not_open_it(database, words: str) -> None:
-    runtime = AgentRuntime(database, CurriculumResolver(database), OFFLINE)
+    runtime = AgentRuntime(database, CurriculumResolver(database))
     heard = interpret(words, scene_of({"screen": "/dashboard"}, runtime.topics))
     assert heard.command is None and heard.request is None
 
@@ -226,7 +225,7 @@ def test_only_lesson_addresses_are_allowed(url: str, valid: bool) -> None:
 
 
 def test_a_model_cannot_open_a_lesson_that_does_not_exist(database) -> None:
-    runtime = AgentRuntime(database, CurriculumResolver(database), OFFLINE)
+    runtime = AgentRuntime(database, CurriculumResolver(database))
     assert runtime._exists("/lesson/science-measurements") and runtime._exists("/concept/sci-ch01-c01")
     assert not runtime._exists("/lesson/science-invented") and not runtime._exists("/concept/sci-ch99-c01")
 

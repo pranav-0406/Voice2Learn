@@ -18,17 +18,7 @@ from app.stt.provider import (
     get_stt_provider,
 )
 from app.voice.interpreter import Interpretation
-from app.voice.understanding import (
-    Understanding,
-    _parse,
-    understand,
-    _is_command_valid_in_context,
-    ALLOWED_COMMANDS,
-    QUIZ_ONLY_COMMANDS,
-    LESSON_ONLY_COMMANDS,
-)
-from app.qa.ollama import OllamaUnavailableError
-from app.qa.groq import LanguageModelUnavailableError
+from app.voice.understanding import understand
 
 pytestmark = pytest.mark.usefixtures("signed_in")
 
@@ -66,10 +56,6 @@ class BrokenAudioProvider:
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("VOICE2LEARN_DATABASE_PATH", str(tmp_path / "voice-test.sqlite3"))
-    # Prevent any live Groq or Ollama LLM calls in interpret endpoint tests.
-    # STT (Groq Whisper) tests use their own separate fixture in test_groq_stt.py.
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
-    monkeypatch.delenv("VOICE2LEARN_OLLAMA_MODEL", raising=False)
     get_settings.cache_clear()
     with TestClient(app) as test_client:
         yield test_client
@@ -142,188 +128,20 @@ def test_interpret_keeps_educational_questions_out_of_command_matching(client, s
     assert response.json()["command"] is None
 
 
-def test_structured_provider_result_is_validated_without_allowing_arbitrary_actions() -> None:
+def test_interpreter_returns_unsupported_for_unknown_intent() -> None:
     fallback = Interpretation(intent="unknown", confidence=0.2)
-    valid = _parse(
-        '{"category":"application","command":"OPEN_QUIZ","confidence":0.91,"response":null,"clarification":null}',
-        fallback,
-    )
-    invalid = _parse(
-        '{"category":"application","command":"RUN_CODE","confidence":0.99}',
-        fallback,
-    )
-    malformed = _parse("[]", fallback)
-
-    assert isinstance(valid, Understanding)
-    assert valid.interpretation.command == "OPEN_QUIZ"
-    assert invalid is None
-    assert malformed is None
-
-
-def test_structured_provider_allows_every_frontend_supported_command() -> None:
-    parsed = _parse(
-        '{"category":"application","command":"NEXT_SECTION","confidence":0.9}',
-        Interpretation(intent="unknown", confidence=0.2),
-    )
-
-    assert parsed is not None
-    assert parsed.interpretation.command == "NEXT_SECTION"
-
-
-def test_malformed_structured_learning_response_degrades_to_clarification() -> None:
-    class MalformedProvider:
-        configured = True
-
-        def answer(self, question: str) -> str:
-            return "Matter is anything that has mass and takes up space."
-
-    result = understand(
-        "What is matter?",
-        {"screen": "/lesson/science-matter-basics", "lesson_topic": "matter"},
-        Interpretation(intent="question", confidence=0.9),
-        MalformedProvider(),
-    )
-
-    # When the model returns invalid JSON for a question, the fallback preserves the question
-    # intent (category="learning") so the voice layer can still prompt for clarification.
-    assert result.category == "learning"
-    assert result.interpretation.command is None
-    assert result.clarification
-
-
-def test_provider_failure_degrades_to_clarification() -> None:
-    class BrokenProvider:
-        configured = True
-
-        def answer(self, question: str) -> str:
-            raise OllamaUnavailableError("provider unavailable")
-
-    fallback = Interpretation(intent="unknown", confidence=0.2)
-
-    result = understand("I am bored", {"screen": "/dashboard"}, fallback, BrokenProvider())
-
-    assert result.category == "clarification"
-    assert result.interpretation.command is None
-
-
-def test_groq_llm_provider_failure_degrades_to_clarification() -> None:
-    """M07: LanguageModelUnavailableError from GroqLLMProvider must degrade gracefully."""
-    class BrokenGroqProvider:
-        configured = True
-
-        def answer(self, question: str) -> str:
-            raise LanguageModelUnavailableError("groq rate limit")
-
-    fallback = Interpretation(intent="unknown", confidence=0.2)
-    result = understand("something unclear", {"screen": "/dashboard"}, fallback, BrokenGroqProvider())
-
-    assert result.category == "clarification"
-    assert result.interpretation.command is None
-    assert result.clarification is not None
-
-
-def test_null_provider_returns_unsupported_for_unknown_intent() -> None:
-    """M07: When no provider is configured, unknown intent yields unsupported without crashing."""
-    from app.voice.understanding import NullLLMProvider
-    fallback = Interpretation(intent="unknown", confidence=0.2)
-    result = understand("random words here", {"screen": "/quiz"}, fallback, NullLLMProvider())
+    result = understand("random words here", {"screen": "/quiz"}, fallback)
 
     assert result.category == "unsupported"
     assert result.interpretation.command is None
 
 
-def test_null_provider_returns_learning_for_question_intent() -> None:
-    """M07: When no provider is configured, question intent yields learning category."""
-    from app.voice.understanding import NullLLMProvider
+def test_interpreter_returns_learning_for_question_intent() -> None:
     fallback = Interpretation(intent="question", confidence=0.9)
-    result = understand("What is photosynthesis?", {"screen": "/concept/1"}, fallback, NullLLMProvider())
+    result = understand("What is photosynthesis?", {"screen": "/concept/1"}, fallback)
 
     assert result.category == "learning"
     assert result.interpretation.command is None
-
-
-@pytest.mark.parametrize(
-    ("spoken", "model_json", "category", "command"),
-    [
-        (
-            "I'm bored; let's do something.",
-            '{"category":"application","command":"OPEN_QUIZ","confidence":0.88,"response":null,"clarification":null}',
-            "application",
-            "OPEN_QUIZ",
-        ),
-        (
-            "Explain that like I am younger.",
-            '{"category":"follow_up","command":null,"confidence":0.86,"response":"I can explain it more simply.","clarification":null}',
-            "follow_up",
-            None,
-        ),
-    ],
-)
-def test_structured_provider_handles_unseen_natural_requests(
-    spoken: str, model_json: str, category: str, command: str | None
-) -> None:
-    class FakeProvider:
-        configured = True
-
-        def answer(self, question: str) -> str:
-            assert spoken in question
-            return model_json
-
-    result = understand(
-        spoken,
-        {"screen": "/dashboard", "recent_turns": ["Tell me about matter"]},
-        Interpretation(intent="unknown", confidence=0.2),
-        FakeProvider(),
-    )
-
-    assert result.category == category
-    assert result.interpretation.command == command
-
-
-def test_interpret_endpoint_uses_structured_provider_with_context(client, monkeypatch) -> None:
-    monkeypatch.setenv("VOICE2LEARN_OLLAMA_MODEL", "test-model")
-    get_settings.cache_clear()
-
-    class FakeResponse:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-        def read(self):
-            return (
-                b'{"response":"{\\"category\\":\\"learning\\",'
-                b'\\"command\\":null,\\"confidence\\":0.95,'
-                b'\\"response\\":\\"Matter is anything that has mass and takes up space.\\",'
-                b'\\"clarification\\":null}"}'
-            )
-
-    captured: dict[str, bytes] = {}
-
-    def fake_urlopen(request, timeout):
-        captured["body"] = request.data
-        return FakeResponse()
-
-    monkeypatch.setattr("app.qa.ollama.urlopen", fake_urlopen)
-    response = client.post(
-        "/api/voice/interpret",
-        json={
-            "text": "What is matter?",
-            "context": {
-                "screen": "/lesson/science-matter-basics",
-                "lesson_topic": "matter",
-                "recent_turns": ["learner: explain solids"],
-            },
-        },
-    )
-
-    assert response.status_code == 200
-    assert response.json()["category"] == "learning"
-    assert response.json()["intent"] == "question"
-    assert "mass" in response.json()["response"]
-    assert b"Matter Around Us" in captured["body"]
-    assert b'"format": "json"' in captured["body"]
 
 
 def test_interpret_uses_quiz_answer_only_in_active_quiz_context(client) -> None:
@@ -529,129 +347,6 @@ def test_interpret_m07_new_conversational_variants(
 
 
 # ─── M07: Context validation ──────────────────────────────────────────────────
-
-def test_context_allows_quiz_command_in_quiz_screen() -> None:
-    """M07: Quiz-only commands are valid when active_quiz=True."""
-    assert _is_command_valid_in_context("HINT", {"active_quiz": True, "screen": "/quiz"}) is True
-    # Only the learner's own plain words may ask to submit. A model's guess may not, even in a quiz.
-    assert _is_command_valid_in_context("SUBMIT_ANSWER", {"active_quiz": True, "screen": "/quiz"}) is False
-    assert _is_command_valid_in_context("SELECT_OPTION_A", {"active_quiz": True, "screen": "/quiz"}) is True
-
-
-def test_context_rejects_quiz_commands_outside_quiz() -> None:
-    """M07: Quiz-only commands are rejected when not in quiz context."""
-    assert _is_command_valid_in_context("HINT", {"active_quiz": False, "screen": "/dashboard"}) is False
-    assert _is_command_valid_in_context("SUBMIT_ANSWER", {"active_quiz": False, "screen": "/concept/1"}) is False
-    assert _is_command_valid_in_context("SELECT_OPTION_B", {"active_quiz": False, "screen": "/lesson/sci"}) is False
-
-
-def test_context_allows_lesson_commands_in_lesson_screen() -> None:
-    """M07: Lesson-only commands are valid on lesson/concept screens."""
-    assert _is_command_valid_in_context("NEXT_CONCEPT", {"active_quiz": False, "screen": "/concept/5"}) is True
-    assert _is_command_valid_in_context("PREV_CONCEPT", {"active_quiz": False, "screen": "/lesson/sci"}) is True
-    assert _is_command_valid_in_context("READ_LESSON", {"active_quiz": False, "screen": "/concept/1"}) is True
-
-
-def test_context_rejects_lesson_commands_outside_lesson() -> None:
-    """M07: Lesson-only commands are rejected outside lesson/concept screens."""
-    assert _is_command_valid_in_context("NEXT_CONCEPT", {"active_quiz": False, "screen": "/dashboard"}) is False
-    assert _is_command_valid_in_context("READ_LESSON", {"active_quiz": True, "screen": "/quiz"}) is False
-
-
-def test_context_allows_global_commands_everywhere() -> None:
-    """M07: Global commands (navigation, help, stop) are always valid."""
-    for cmd in ["OPEN_DASHBOARD", "OPEN_QUIZ", "GO_BACK", "HELP", "STOP_SPEAKING", "STOP_LISTENING", "CANCEL"]:
-        assert _is_command_valid_in_context(cmd, {"active_quiz": False, "screen": "/dashboard"}) is True
-        assert _is_command_valid_in_context(cmd, {"active_quiz": True, "screen": "/quiz"}) is True
-
-
-def test_context_rejects_commands_not_in_allowlist() -> None:
-    """M07: Commands not in ALLOWED_COMMANDS are always rejected."""
-    assert _is_command_valid_in_context("RUN_ARBITRARY_CODE", {"screen": "/quiz", "active_quiz": True}) is False
-    assert _is_command_valid_in_context("OPEN_SHELL", {"screen": "/", "active_quiz": False}) is False
-
-
-def test_llm_command_blocked_by_context_in_parse() -> None:
-    """M07: _parse disallows quiz commands if context shows non-quiz screen."""
-    fallback = Interpretation(intent="unknown", confidence=0.2)
-    context = {"active_quiz": False, "screen": "/dashboard"}
-    result = _parse(
-        '{"category":"application","command":"SUBMIT_ANSWER","confidence":0.95,"response":null,"clarification":null}',
-        fallback,
-        context,
-    )
-    # Command is blocked — result may be a clarification or None
-    if result is not None:
-        assert result.interpretation.command is None
-        assert result.category == "clarification"
-
-
-# ─── M07: Allowed/disallowed command set integrity ────────────────────────────
-
-def test_quiz_only_commands_are_subset_of_allowed_commands() -> None:
-    assert QUIZ_ONLY_COMMANDS.issubset(ALLOWED_COMMANDS)
-
-
-def test_lesson_only_commands_are_subset_of_allowed_commands() -> None:
-    assert LESSON_ONLY_COMMANDS.issubset(ALLOWED_COMMANDS)
-
-
-# ─── M07: Groq LLM provider unit tests ───────────────────────────────────────
-
-def test_groq_llm_provider_not_configured_without_key() -> None:
-    """M07: GroqLLMProvider.configured is False when no API key."""
-    from app.qa.groq import GroqLLMProvider
-    provider = GroqLLMProvider(Settings(groq_api_key=None))
-    assert provider.configured is False
-
-
-def test_groq_llm_provider_raises_when_unconfigured() -> None:
-    """M07: Calling answer() when not configured raises LanguageModelUnavailableError."""
-    from app.qa.groq import GroqLLMProvider
-    provider = GroqLLMProvider(Settings(groq_api_key=None))
-    with pytest.raises(LanguageModelUnavailableError):
-        provider.answer("test")
-
-
-# ─── M07: get_default_llm_provider selection ─────────────────────────────────
-
-def test_get_default_provider_prefers_ollama_when_configured(monkeypatch) -> None:
-    """M07: Ollama is used first when its model is configured."""
-    from app.voice.understanding import get_default_llm_provider
-    from app.qa.ollama import OllamaProvider
-    monkeypatch.setenv("VOICE2LEARN_OLLAMA_MODEL", "mistral")
-    get_settings.cache_clear()
-    provider = get_default_llm_provider(get_settings())
-    assert isinstance(provider, OllamaProvider)
-    get_settings.cache_clear()
-
-
-def test_get_default_provider_falls_back_to_groq_when_ollama_unconfigured(monkeypatch) -> None:
-    """M07: GroqLLMProvider is used when cloud services are allowed and only its key is present."""
-    from app.voice.understanding import get_default_llm_provider
-    from app.qa.groq import GroqLLMProvider
-    monkeypatch.delenv("VOICE2LEARN_OLLAMA_MODEL", raising=False)
-    monkeypatch.setenv("GROQ_API_KEY", "test-key-abc123")
-    monkeypatch.setenv("VOICE2LEARN_CLOUD_AI", "true")
-    get_settings.cache_clear()
-    provider = get_default_llm_provider(get_settings())
-    assert isinstance(provider, GroqLLMProvider)
-    get_settings.cache_clear()
-
-
-def test_get_default_provider_returns_null_when_nothing_configured(monkeypatch) -> None:
-    """M07: NullLLMProvider is returned when neither Ollama nor Groq is configured."""
-    from app.voice.understanding import get_default_llm_provider, NullLLMProvider
-    monkeypatch.delenv("VOICE2LEARN_OLLAMA_MODEL", raising=False)
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
-    monkeypatch.delenv("GROQ_APIKEY", raising=False)
-    get_settings.cache_clear()
-    provider = get_default_llm_provider(get_settings())
-    assert isinstance(provider, NullLLMProvider)
-    get_settings.cache_clear()
-
-
-# ─── M07: Regression tests ────────────────────────────────────────────────────
 
 def test_interpret_still_recognises_core_commands_after_m07_extension(client) -> None:
     """Regression: M07 extensions must not break original commands."""

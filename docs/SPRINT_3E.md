@@ -61,7 +61,7 @@ With instant recognition 3E has 215 right and 12 cut off early. With nobody spea
 - "Sign in and start voice" is the last touch. The browser may ask for the microphone once.
 - The PIN is typed, never spoken. Signing out and submitting an answer need a spoken "yes".
 - Lesson questions outside the lessons: 0 of 28 check questions were answered wrongly, before 8 of 28.
-- Cloud keys are ignored unless `VOICE2LEARN_CLOUD_AI=true`. Nothing is downloaded at run time. See `docs/OFFLINE_READINESS.md`.
+- The application reads the installed model from disk. See [Offline readiness](OFFLINE_READINESS.md).
 
 **A touch is still needed** for these:
 

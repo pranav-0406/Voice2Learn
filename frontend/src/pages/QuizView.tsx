@@ -11,7 +11,6 @@
 
 import { useCallback, useEffect, useState, useRef } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
 import {
   Award,
   BookOpen,
@@ -631,20 +630,16 @@ export function QuizView({ learner }: QuizViewProps) {
         )}
 
         {/* Feedback Phase */}
-        <AnimatePresence>
           {phase === 'feedback' && feedback && (
             <QuizFeedback
               feedback={feedback}
               onNext={loadNext}
             />
           )}
-        </AnimatePresence>
 
         {/* Finished / Empty Pool Phase */}
         {phase === 'finished' && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
+          <div
             className="quiz-finished-card"
             role="status"
           >
@@ -699,7 +694,7 @@ export function QuizView({ learner }: QuizViewProps) {
                 ))}
               </div>
             </div>
-          </motion.div>
+          </div>
         )}
       </div>
     </Page>

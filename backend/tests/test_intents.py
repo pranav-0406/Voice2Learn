@@ -16,7 +16,6 @@ from app.voice.interpreter import NEEDS_PLAIN_WORDS, interpret_text
 @pytest.fixture
 def client(tmp_path, monkeypatch, signed_in):
     monkeypatch.setenv("VOICE2LEARN_DATABASE_PATH", str(tmp_path / "intents.sqlite3"))
-    monkeypatch.delenv("VOICE2LEARN_OLLAMA_MODEL", raising=False)
     get_settings.cache_clear()
     with TestClient(app) as test_client:
         yield test_client
@@ -146,5 +145,5 @@ def test_a_plain_request_still_works(spoken: str) -> None:
     assert interpret_text(spoken, True).command in {"SUBMIT_ANSWER", "LOG_OUT"}
 
 
-def test_a_language_model_cannot_choose_what_needs_plain_words() -> None:
-    assert not NEEDS_PLAIN_WORDS & {command.id for command in COMMANDS if command.model_may_choose}
+def test_high_impact_commands_require_plain_words() -> None:
+    assert not NEEDS_PLAIN_WORDS & {command.id for command in COMMANDS if command.allows_near_match}

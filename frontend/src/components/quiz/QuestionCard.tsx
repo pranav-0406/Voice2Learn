@@ -9,7 +9,6 @@
  *  - Submit button, with a yes or no step after a spoken submit
  */
 
-import { motion } from 'framer-motion'
 import { Check, HelpCircle, Lightbulb, Volume2 } from 'lucide-react'
 import { speakText, speechSupported } from '../../speech'
 import { optionLetter, questionSpeech } from '../../voice/quizAnswer'
@@ -102,10 +101,7 @@ export function QuestionCard({
         </button>
 
         {hintOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
+          <div
             className="quiz-card__hint-content"
             role="region"
             aria-label="Question Hint"
@@ -125,7 +121,7 @@ export function QuestionCard({
                 </button>
               )}
             </div>
-          </motion.div>
+          </div>
         )}
       </div>
 
@@ -141,15 +137,13 @@ export function QuestionCard({
           const isSelected = selectedChoice === choice
 
           return (
-            <motion.button
+            <button
               key={`${index}-${choice}`}
               type="button"
               id={`quiz-option-${optionLetter(index)}`}
               className={`quiz-choice-btn ${isSelected ? 'selected' : ''}`}
               disabled={disabled}
               onClick={() => onSelectChoice(choice)}
-              whileHover={{ scale: disabled ? 1 : 1.015 }}
-              whileTap={{ scale: disabled ? 1 : 0.985 }}
               aria-pressed={isSelected}
               data-voice-label={`Option ${optionLetter(index)}`}
               data-voice-target={isSelected ? 'answer' : undefined}
@@ -184,7 +178,7 @@ export function QuestionCard({
                   <Check size={14} color="#ffffff" strokeWidth={3} />
                 </span>
               )}
-            </motion.button>
+            </button>
           )
         })}
       </div>

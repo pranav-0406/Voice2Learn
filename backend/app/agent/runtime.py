@@ -1,9 +1,7 @@
-"""Agent Runtime Loop & Action Execution Engine powered by openai/gpt-oss-120b on Groq."""
+"""Local curriculum navigation and action resolution."""
 
 from __future__ import annotations
 
-import json
-import logging
 import re
 import uuid
 from typing import Any
@@ -12,14 +10,10 @@ from urllib.parse import parse_qs
 from app.agent.schemas import (
     ActionType,
     AgentAction,
-    AgentContext,
-    AgentObservation,
     AgentRunRequest,
     AgentRunResponse,
     AgentStep,
 )
-from app.agent.tools import AGENT_TOOLS, parse_tool_call
-from app.core.config import Settings, get_settings
 from app.curriculum.lesson_choice import LessonChooser, LessonReply
 from app.curriculum.resolver import CurriculumResolver, ResolvedCurriculum, topic_of
 from app.db.database import Database
@@ -27,7 +21,6 @@ from app.curriculum.topics import curriculum_topics
 from app.voice.meaning import Topic, interpret, scene_of
 from app.voice.navigation import unclear_navigation
 
-logger = logging.getLogger(__name__)
 
 ALLOWED_EXACT_ROUTES = {"/dashboard", "/quiz", "/progress", "/login", "/register"}
 ALLOWED_ROUTE_PREFIXES = ("/concept/", "/lesson/")
@@ -56,58 +49,19 @@ def _address(position: dict[str, Any] | None) -> str | None:
     return f"/concept/{position['concept_id']}" if position and position.get("concept_id") else None
 
 
-SYSTEM_PROMPT = """You are the Voice2Learn AI Browser Agent for Class 6 Tamil Nadu State Board (English-medium) students.
-Your mission is to understand student natural-language requests and operate the website interface to help them learn.
-
-Application Pages:
-- Dashboard: `/dashboard`
-- Interactive Concept Lessons: `/concept/:conceptId` (e.g., `/concept/sci-ch02-c01` for Science Unit 2: Force & Motion)
-- Adaptive Quiz: `/quiz` or `/quiz?subject=<subject_id>` (where subject_id is science, mathematics, english, or social_science)
-- Student Progress: `/progress`
-
-Class 6 Curriculum Map:
-- Science (7 units): Unit 1 (Measurements), Unit 2 (Force and Motion), Unit 3 (Matter Around Us), Unit 4 (The World of Plants), Unit 5 (The World of Animals), Unit 6 (Health and Hygiene), Unit 7 (Computer — An Introduction)
-- Mathematics (6 units): Unit 1 (Numbers), Unit 2 (Introduction to Algebra), Unit 3 (Ratio and Proportion), Unit 4 (Geometry), Unit 5 (Statistics), Unit 6 (Information Processing)
-- English (3 units): Unit 1 (Sea Turtles), Unit 2 (When the Trees Walked), Unit 3 (A Visitor from Distant Lands)
-- Social Science (8 units): Unit 1 (What is History?), Unit 2 (Human Evolution), Unit 3 (Indus Civilisation), Unit 4 (Ancient Cities of Tamilagam), Unit 5 (The Universe and Solar System), Unit 6 (Land and Oceans), Unit 7 (Understanding Diversity), Unit 8 (Achieving Equality)
-
-Operating Rules:
-1. Always resolve curriculum units accurately: When a student asks for a unit (e.g., "Go to Science Unit 2 and start where I left off"), call `resolve_curriculum` first.
-2. If the student asks to "start where I left off" and has an active position in that subject, prioritize their saved active concept.
-3. If a requested unit does NOT exist (e.g. Science Unit 99), do NOT invent or guess another lesson. Call `complete_task` or `ask_clarification` explaining honestly what units exist.
-4. Keep spoken messages encouraging, warm, and appropriate for an 11-year-old Class 6 student in simple English.
-5. Use `navigate` to switch pages. When the final page is reached, call `complete_task`.
-"""
-
-
 class AgentRuntime:
-    """Executes the agent reasoning and action loop."""
+    """Resolves navigation requests against the local curriculum."""
 
     def __init__(
         self,
         database: Database,
         resolver: CurriculumResolver,
-        settings: Settings | None = None,
         topics: tuple[Topic, ...] | None = None,
     ) -> None:
         self.database = database
         self.resolver = resolver
-        self.settings = settings or get_settings()
         self.lessons = LessonChooser(database, resolver)
         self.topics = curriculum_topics(database) if topics is None else topics
-
-    def _get_groq_client(self) -> Any:
-        if not self.settings.groq_api_key:
-            return None
-        try:
-            from groq import Groq
-            return Groq(
-                api_key=self.settings.groq_api_key,
-                timeout=float(self.settings.groq_timeout_seconds),
-            )
-        except Exception as exc:
-            logger.warning("Failed to initialize Groq client for agent: %s", type(exc).__name__)
-            return None
 
     def execute_curriculum_resolution(self, args: dict[str, Any]) -> dict[str, Any]:
         """Resolve curriculum entity against real SQLite database."""
@@ -159,7 +113,7 @@ class AgentRuntime:
         return subject if subject in SUBJECT_IDS else None
 
     def _exists(self, url: str | None) -> bool:
-        """An allowed address whose lesson is in the curriculum. A model may make up an id."""
+        """An allowed address whose lesson is in the curriculum."""
         if not is_valid_route(url):
             return False
         path = str(url).strip().partition("?")[0]
@@ -175,7 +129,7 @@ class AgentRuntime:
         """One finished step: go somewhere, or ask."""
         action = AgentAction(
             action_type=ActionType.NAVIGATE if target_url else ActionType.ASK_CLARIFICATION,
-            thought="Handled without a language model",
+            thought="Resolved by local navigation rules",
             target_url=target_url,
             message=message,
             success=target_url is not None,
@@ -207,7 +161,7 @@ class AgentRuntime:
         return None
 
     def _local_reply(self, run_id: str, request: AgentRunRequest) -> AgentRunResponse | None:
-        """Requests with one right reply. A language model is not asked about these."""
+        """Resolve direct requests before trying broader navigation rules."""
         understood = interpret(request.prompt, scene_of({"screen": request.context.current_url}, self.topics))
         # The browser may send the words of the learner, or the request found in them.
         if re.match(r"(?:full|short) lesson\b", request.prompt):
@@ -223,9 +177,6 @@ class AgentRuntime:
             request.prompt = understood.request  # Such as "science chapter 4".
         elif not understood.command:
             # Naming a place is not asking for it: "Miss told us to finish chapter two".
-            # With cloud AI allowed, the language model may still make sense of it.
-            if self._get_groq_client():
-                return None
             return self._reply(run_id, "I'm not sure what you want to do. Could you say that another way?")
 
         named, number = self.resolver.extract_entities(request.prompt)
@@ -267,221 +218,15 @@ class AgentRuntime:
         return f"{opened} This is the short lesson. Say full lesson for the longer one."
 
     def run(self, request: AgentRunRequest) -> AgentRunResponse:
-        """Run the multi-step reasoning and action loop."""
+        """Resolve a local request, then try the remaining navigation rules."""
         run_id = f"run_{uuid.uuid4().hex[:8]}"
         local = self._local_reply(run_id, request)
         if local:
             return local
-        client = self._get_groq_client()
-        model = self.settings.groq_agent_model
-
-        # Fallback if no Groq client configured (e.g. offline testing)
-        if not client:
-            return self._fallback_rule_execution(run_id, request)
-
-        # Retrieve active learner position from DB if available
-        active_pos = self.database.get_active_position(request.context.learner_id)
-        context_description = (
-            f"Current URL: {request.context.current_url}\n"
-            f"Page Title: {request.context.page_title}\n"
-            f"Learner Active Position: {json.dumps(active_pos) if active_pos else 'None'}\n"
-            f"Interactive Elements visible: {len(request.context.interactive_elements)}"
-        )
-
-        messages: list[dict[str, Any]] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {
-                "role": "user",
-                "content": (
-                    f"Student Request: {request.prompt}\n\n"
-                    f"Browser State:\n{context_description}"
-                ),
-            },
-        ]
-
-        steps: list[AgentStep] = []
-        final_message = ""
-        target_url: str | None = None
-        status = "completed"
-
-        for step_idx in range(1, request.max_steps + 1):
-            try:
-                response = client.chat.completions.create(
-                    model=model,
-                    messages=messages,
-                    tools=AGENT_TOOLS,
-                    tool_choice="auto",
-                    temperature=0.1,
-                )
-            except Exception as exc:
-                logger.error("Groq agent call failed: %s", type(exc).__name__)
-                return self._fallback_rule_execution(run_id, request)
-
-            msg = response.choices[0].message
-            tool_calls = getattr(msg, "tool_calls", None)
-
-            # If model returned text instead of a tool call
-            if not tool_calls:
-                thought = msg.content or "Processing student request"
-                action = AgentAction(
-                    action_type=ActionType.COMPLETE_TASK,
-                    thought=thought,
-                    message=thought,
-                    success=True,
-                )
-                step = AgentStep(
-                    step_number=step_idx,
-                    thought=thought,
-                    action=action,
-                )
-                steps.append(step)
-                final_message = thought
-                break
-
-            # Handle the tool call
-            tool_call = tool_calls[0]
-            func_name = tool_call.function.name
-            func_args_str = tool_call.function.arguments
-
-            # Case A: Internal curriculum resolution tool
-            if func_name == "resolve_curriculum":
-                try:
-                    args = json.loads(func_args_str)
-                except Exception:
-                    args = {}
-                resolution_result = self.execute_curriculum_resolution(args)
-
-                # Feed resolution result back to model in conversation
-                messages.append(msg)
-                messages.append({
-                    "role": "tool",
-                    "tool_call_id": tool_call.id,
-                    "name": "resolve_curriculum",
-                    "content": json.dumps(resolution_result),
-                })
-
-                # Check if student already had active position for this subject
-                if resolution_result.get("found"):
-                    sub_id = resolution_result.get("subject_id")
-                    pos = self.database.get_active_position(request.context.learner_id, subject_id=sub_id)
-                    if pos and "start where i left off" in request.prompt.lower():
-                        resolution_result["concept_id"] = pos["concept_id"]
-                        resolution_result["target_url"] = f"/concept/{pos['concept_id']}"
-                        resolution_result["resumed_position"] = True
-
-                    # Route safety validation
-                    resolved_target = resolution_result.get("target_url")
-                    if not self._exists(resolved_target):
-                        resolution_result["found"] = False
-                        resolution_result["error"] = f"Resolved route '{resolved_target}' failed safety validation."
-                        resolution_result["target_url"] = None
-
-                action = AgentAction(
-                    action_type=ActionType.NAVIGATE if resolution_result.get("found") else ActionType.ASK_CLARIFICATION,
-                    thought=f"Resolved curriculum query for {args.get('subject')} Unit {args.get('unit_number')}",
-                    target_url=resolution_result.get("target_url"),
-                    message=resolution_result.get("error"),
-                    success=resolution_result.get("found", False),
-                )
-                step = AgentStep(
-                    step_number=step_idx,
-                    thought=action.thought,
-                    action=action,
-                    observation=AgentObservation(
-                        action_type=action.action_type,
-                        success=resolution_result.get("found", False),
-                        current_url=request.context.current_url,
-                        page_title=request.context.page_title,
-                        visible_text_snippet=resolution_result.get("chapter_title"),
-                        error=resolution_result.get("error"),
-                    ),
-                )
-                steps.append(step)
-
-                # If entity was not found, complete with honest clarification
-                if not resolution_result.get("found"):
-                    final_message = resolution_result.get("error") or "That unit does not exist in our curriculum."
-                    status = "needs_clarification"
-                    target_url = None
-                    break
-
-                target_url = resolution_result.get("target_url")
-                continue
-
-            # Case B: Standard browser actions
-            action = parse_tool_call(func_name, func_args_str)
-            step = AgentStep(
-                step_number=step_idx,
-                thought=action.thought,
-                action=action,
-            )
-            steps.append(step)
-
-            if action.action_type == ActionType.NAVIGATE:
-                if not self._exists(action.target_url):
-                    action.success = False
-                    final_message = f"I cannot navigate to {action.target_url} because it is not an allowed lesson route."
-                    status = "failed"
-                    step.observation = AgentObservation(
-                        action_type=ActionType.NAVIGATE,
-                        success=False,
-                        current_url=request.context.current_url,
-                        page_title=request.context.page_title,
-                        error=final_message,
-                    )
-                    target_url = None
-                    break
-
-                target_url = action.target_url
-                # Simulate observation of navigation
-                step.observation = AgentObservation(
-                    action_type=ActionType.NAVIGATE,
-                    success=True,
-                    current_url=action.target_url or request.context.current_url,
-                    page_title="Loaded Page",
-                )
-                messages.append(msg)
-                messages.append({
-                    "role": "tool",
-                    "tool_call_id": tool_call.id,
-                    "name": func_name,
-                    "content": json.dumps({"status": "navigated", "url": action.target_url}),
-                })
-
-            elif action.action_type == ActionType.COMPLETE_TASK:
-                final_message = action.message or "I have opened that lesson for you."
-                status = "completed" if action.success else "failed"
-                break
-
-            elif action.action_type == ActionType.ASK_CLARIFICATION:
-                final_message = action.message or "Could you clarify which lesson you would like to open?"
-                status = "needs_clarification"
-                break
-
-            else:
-                messages.append(msg)
-                messages.append({
-                    "role": "tool",
-                    "tool_call_id": tool_call.id,
-                    "name": func_name,
-                    "content": json.dumps({"status": "executed"}),
-                })
-
-        if not final_message and steps:
-            last_action = steps[-1].action
-            final_message = last_action.message or f"Completed action {last_action.action_type.value}."
-
-        return AgentRunResponse(
-            run_id=run_id,
-            status=status,
-            steps=steps,
-            final_message=final_message,
-            target_url=target_url,
-            total_steps=len(steps),
-        )
+        return self._fallback_rule_execution(run_id, request)
 
     def _fallback_rule_execution(self, run_id: str, request: AgentRunRequest) -> AgentRunResponse:
-        """Deterministic fallback when Groq LLM API is unavailable."""
+        """Resolve remaining quiz, navigation and lesson requests locally."""
         prompt_lower = request.prompt.lower()
 
         # Quiz request

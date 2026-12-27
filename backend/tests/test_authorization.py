@@ -16,7 +16,7 @@ from app.main import app
 PUBLISHED_KEY = "voice2learn-development-secret-key-class6"
 
 # Everything else must need a token. Add a route here only if it exposes no
-# learner data and cannot run speech recognition or a language model.
+# learner data and cannot run speech recognition.
 PUBLIC_ROUTES = {
     ("GET", "/api/health"),
     ("POST", "/api/auth/register"),

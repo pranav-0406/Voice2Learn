@@ -36,7 +36,7 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
   "message": "...",
   "offline": true,
   "speech": {"provider": "local", "state": "loaded"},
-  "language_model": {"provider": "none", "state": "not_configured"},
+
   "lessons": "ready"
 }
 ```
@@ -421,7 +421,7 @@ Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `
 * The commands, their wording and their help are in `backend/app/voice/intents.py`. Longer sentences are read by `backend/app/voice/meaning.py`, together with what is on the screen. See `docs/SPRINT_3E.md`.
 
 #### `POST /api/agent/run`
-* **Purpose:** Find the page that a request names. Built-in rules do this without a language model. A cloud model is used only when `VOICE2LEARN_CLOUD_AI=true` and a key is set.
+* **Purpose** Resolve the request against local curriculum records and supported application routes.
 * A sentence with neither a command nor a place in it opens nothing, and the reply asks for other words.
 * **Request Body:** `AgentRunRequest` (prompt, context, max_steps).
 * **Subject on screen:** `context.current_url` may hold a query, such as `/quiz?subject=english`. It decides what "chapter 2" means. See `docs/SPRINT_3A.md`.

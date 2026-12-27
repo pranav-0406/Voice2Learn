@@ -2,7 +2,7 @@
 
 25 December 2026. Local branch `feature/voice2learn-hands-free`, not pushed. No package was added.
 
-**Evidence level.** Layout was checked in real Chrome. Speech output, the microphone and the words heard were all supplied by the tests, on a temporary database with synthetic learners and no Groq key. No real phone, screen reader, voice or learner was involved.
+**Evidence level.** Layout was checked in real Chrome. Speech output, the microphone and the words heard were all supplied by the tests, on a temporary database with synthetic learners. No real phone, screen reader, voice or learner was involved.
 
 ## What was wrong and is now fixed
 
@@ -34,7 +34,7 @@
 
 - It exists only while a failure is on screen, so it cannot reach another page. Elsewhere the reply is "Nothing on this page needs to be loaded again, so I did nothing."
 - One failure can be retried once. Two presses and a spoken request together make one load.
-- "Don't try again" and "no, do not retry" do nothing. A language model is never allowed to return this command.
+- "Don't try again" and "no, do not retry" do nothing.
 - It only repeats page loads. A failed answer is never sent again. Since Sprint 3C the app looks up whether it was saved, and "try again" repeats that check. As before, a lesson that opens saves the learner's place, once.
 - A late result is dropped after the learner leaves the page or signs out. If the session has ended, the sign-in page opens.
 

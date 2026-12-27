@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
-import { AnimatePresence, MotionConfig } from 'framer-motion'
 
 import { Navbar, MobileNav } from './components/layout/Navbar'
 import { VoiceStatusBar } from './components/voice/VoiceStatusBar'
@@ -61,7 +60,6 @@ function AuthenticatedShell({
       />
 
       <main className="main-content" id="main-content" tabIndex={-1}>
-        <AnimatePresence mode="wait">
           <Routes>
             <Route path="/dashboard" element={<Dashboard learner={learner} />} />
             <Route path="/lesson/:id" element={<LessonView />} />
@@ -71,7 +69,6 @@ function AuthenticatedShell({
             <Route path="/progress" element={<ProgressView learner={learner} />} />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
-        </AnimatePresence>
       </main>
 
       {/* Persistent voice control bar — always accessible from all screens */}
@@ -206,9 +203,7 @@ function Shell() {
 export default function App() {
   return (
     <BrowserRouter>
-      <MotionConfig reducedMotion="user">
         <Shell />
-      </MotionConfig>
     </BrowserRouter>
   )
 }

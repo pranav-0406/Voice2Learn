@@ -205,11 +205,11 @@ test('the sign-in page says when voice is not ready, and notices when it is', as
   await expect(voiceButton(page)).toBeDisabled()
 })
 
-test('sending voice to a company is said before the learner agrees', async ({ page }) => {
-  await page.route('**/api/health', route => route.fulfill({ json: { speech: { provider: 'groq', state: 'unknown' } } }))
+test('voice requires local recognition on the server', async ({ page }) => {
+  await page.route('**/api/health', route => route.fulfill({ json: { speech: { provider: 'remote', state: 'unknown' } } }))
   await page.goto('/')
-  await expect(page.locator('#auth-voice-help')).toContainText('sent over the internet to groq')
-  await expect(page.locator('#auth-voice-help')).not.toContainText('This computer turns')
+  await expect(page.locator('#auth-voice-help')).toContainText('needs local speech recognition')
+  await expect(page.locator('#btn-auth-voice')).toBeDisabled()
 })
 
 test('an ended session closes the microphone, and signing in with voice goes back to the same page', async ({ page }) => {

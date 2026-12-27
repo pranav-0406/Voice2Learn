@@ -60,7 +60,7 @@ The design and implementation of Voice2Learn are grounded in peer-reviewed resea
    **Publisher / Venue:** *International Conference on Machine Learning (ICML)* (PMLR)  
    **URL:** `https://proceedings.mlr.press/v202/radford23a.html`  
    **Contribution:** Introduces Whisper, an encoder-decoder transformer trained on 680,000 hours of multilingual audio, demonstrating high zero-shot robustness across accents.  
-   **Relevance to Voice2Learn:** Forms the core speech-to-text foundation via `faster-whisper` and Groq Whisper Cloud (`whisper-large-v3-turbo`).  
+   **Relevance to Voice2Learn:** Faster-Whisper transcribes spoken English on the local server.
    **Differences / Limitations:** Raw Whisper is a batch transcription model; it lacks native Voice Activity Detection and command dispatching.
 
 ### 2.3 Retrieval-Augmented Generation & Guardrails
@@ -92,7 +92,7 @@ The design and implementation of Voice2Learn are grounded in peer-reviewed resea
 | **Curriculum Grounding** | Broad internet training; hallucinations common | Web snippets / Wikipedia | Structured syllabus (Web videos + static forms) | None (transcribes raw text only) | **Strictly bounded to TN Class 6 Textbook Units** |
 | **Acoustic Echo Handling** | Push-to-talk in app | Push-to-talk or hardware multi-mic arrays | N/A (Audio playback only) | Requires noise-canceling headset | **Software Acoustic Echo Gate (Zero hardware need)** |
 | **Adaptive Psychometrics** | None (Dynamic conversation only) | None | Basic skill mastery trees | None | **Live Item Response / Elo rating adjustment (K=32)** |
-| **Child Data Privacy** | Cloud account, email, chats stored | Voice recordings stored for model training | Full student name, school account | Desktop local license | **Ephemeral voice processing; Nickname + PIN only; Zero audio stored** |
+| **Child Data Privacy** | Cloud account, email, chats stored | Voice recordings stored for model training | Full student name, school account | Desktop local license | Nickname and PIN sign-in. The server deletes temporary audio after transcription. |
 
 ---
 
@@ -107,6 +107,6 @@ The design and implementation of Voice2Learn are grounded in peer-reviewed resea
 * **Classroom Acoustic Noise:** In a noisy multi-student classroom, microphone capture can pick up background chatter.  
   * *Mitigation:* Voice2Learn implements an initial 300ms ambient noise floor calibration and exposes a user-adjustable microphone threshold modal (`v2l-mic-threshold`).
 * **Hardware Constraints in Public Schools:** Rural and low-income schools often lack dedicated modern NVIDIA GPUs.  
-  * *Mitigation:* The dual-provider architecture allows low-power laptops to use either CPU-quantized int8 models or lightweight cloud inference via Groq LPUs.
+  * *Mitigation:* The default speech configuration uses 8-bit CPU inference. Measure latency on the demonstration laptop.
 * **Child Accent Variation:** Non-native Indian English accents can experience higher error rates on standard models.  
   * *Mitigation:* The system uses curated phonetic prompts (`DEFAULT_STT_PROMPT` including Tamil Nadu geographic and curricular keywords) and Whisper models trained on diverse multilingual datasets.

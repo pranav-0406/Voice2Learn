@@ -1,6 +1,5 @@
 """Naming a page is not asking for it: reports, plans, second thoughts and refusals open nothing."""
 
-from types import SimpleNamespace
 
 import pytest
 
@@ -81,8 +80,7 @@ def test_a_request_after_a_story_still_counts(words: str, scene) -> None:
 def topics(tmp_path_factory):
     database = Database(tmp_path_factory.mktemp("topics") / "new.sqlite3")
     database.initialize()
-    offline = SimpleNamespace(groq_api_key=None, groq_agent_model="", groq_timeout_seconds=1)
-    return AgentRuntime(database, CurriculumResolver(database), offline).topics
+    return AgentRuntime(database, CurriculumResolver(database)).topics
 
 
 @pytest.mark.parametrize(

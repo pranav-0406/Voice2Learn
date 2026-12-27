@@ -2,7 +2,13 @@
 
 Voice2Learn is a voice-first adaptive learning assistant for children with mobility challenges.
 
-By default nothing leaves the computer: no cloud recognition, no cloud model and no downloads. `docs/OFFLINE_READINESS.md` says what has to be installed first, and `docs/HOSTING.md` how to serve the built app from one address.
+[User manual](docs/MANUAL.md) · [Offline installation](docs/OFFLINE_READINESS.md) · [Architecture](docs/PROJECT_TECHNICAL_SPECIFICATION.md) · [Hosting](docs/HOSTING.md)
+
+## How it works
+
+Students can listen to Class 6 lessons, practise questions and check progress in English. The React and TypeScript interface captures speech through Web Audio. A FastAPI server runs Faster-Whisper locally, matches requests to the current screen and reads curriculum material from SQLite. The browser reads responses with an installed English voice.
+
+For a complete session, follow the offline installation guide above. The following commands start the API for development.
 
 ## Backend setup (Windows PowerShell)
 
@@ -25,22 +31,6 @@ The backend is available at `http://localhost:8000`; check readiness at
 `http://localhost:8000/api/health` and open the interactive API documentation at
 `http://localhost:8000/docs`.
 
-### Enable local Ollama understanding
-
-Ollama is configured locally at `http://127.0.0.1:11434`. Install a model once
-and set the provider before starting the backend:
-
-```powershell
-ollama pull gemma3:4b
-$env:VOICE2LEARN_OLLAMA_MODEL = "gemma3:4b"
-python -m uvicorn app.main:app --reload
-```
-
-The backend sends structured prompts with Ollama's JSON response format enabled.
-Keep cloud credentials out of the browser and source control. For cloud models,
-sign in with `ollama signin` or configure `OLLAMA_API_KEY` in the backend
-process only; the current provider is intentionally local-only.
-
 Run the automated backend checks from `backend` with:
 
 ```powershell
@@ -51,7 +41,7 @@ To override the permitted development frontend origins, set a comma-separated
 `VOICE2LEARN_CORS_ORIGINS` environment variable. The default permits the Vite
 development servers at `http://localhost:5173` and `http://127.0.0.1:5173`.
 
-SQLite is initialized and seeded with the sample Science lesson when the server
+SQLite is initialized and seeded with the Class 6 curriculum when the server
 starts. By default the local database is `backend/data/voice2learn.sqlite3`.
 Set `VOICE2LEARN_DATABASE_PATH` before starting the server to use a different
 database file.
@@ -89,13 +79,6 @@ It reports cold model-load time and warm transcription time for `tiny`, `base`,
 and `small` on CPU and CUDA. A device/model marked unavailable must not be
 treated as a performance result.
 
-## Context-aware voice understanding
+## Voice requests
 
-Voice interpretation uses a two-stage design. Clear, common actions use the
-fast deterministic interpreter. When `VOICE2LEARN_OLLAMA_MODEL` is configured,
-uncertain requests are sent to the local Ollama model with the current route,
-quiz/lesson context, and the last four utterances. The model must return
-structured JSON; commands are checked against the application allowlist before
-the frontend can execute them. Without Ollama, the app keeps the deterministic
-commands and identifies ordinary questions, but it does not pretend to
-understand arbitrary requests.
+The interpreter checks phrasing, negation and the current screen. A lesson question uses word matching against the stored curriculum. If there is too little evidence, the app asks for clarification or explains the available subjects. See [Technology choices](docs/TECHNOLOGY_DECISIONS.md).

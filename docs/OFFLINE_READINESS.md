@@ -44,21 +44,20 @@ cd ..\backend; .\.venv\Scripts\python.exe -m app.tools.check_demo
 
 Then open `http://127.0.0.1:8000`. One server gives both the pages and the API. Build again only after the pages change. `check_demo` says so when the built pages are older than the source.
 
-`check_demo` changes nothing and refuses every internet connection while it runs. It checks that cloud services are off, that the model loads and handles one second of silence, that the lessons are in the database, that the pages are built and that the port is free.
+`check_demo` changes nothing and refuses every internet connection while it runs. It checks that the model loads and handles one second of silence, that the lessons are in the database, that the pages are built and that the port is free.
 
-## What makes offline the default
+## How the demo works offline
 
 | Path that could reach the internet | Now |
 |---|---|
-| Speech recognition | Faster-Whisper from the disk. `VOICE2LEARN_STT_PROVIDER=groq` and any Groq key are ignored unless `VOICE2LEARN_CLOUD_AI=true` |
-| Assistant and lesson answers | Rules and word matching in local text. A Groq key is ignored in the same way |
-| Ollama | Optional. Only an address on this computer, and only a model that runs on it. Models with names such as `gpt-oss:120b-cloud` are run by a company, so they count as cloud |
+| Speech recognition | Faster-Whisper reads model files from disk |
+| Assistant and lesson answers | Rules and word matching over local curriculum text |
 | First start | A missing model gives a clear message, and never a download |
 | Reading aloud | Only voices installed on the computer. A browser voice that needs the internet is never used, even when there is no other. The sign-in page then says that answers will be written |
 | Fonts, analytics, tracking | None |
 | The built page | Its security policy lets the browser talk to its own server only |
 
-The gate is in one place, `backend/app/core/config.py`. Before Sprint 3E, a Groq key left in `backend/.env` was enough to send every recording to Groq.
+
 
 `GET /api/health` reports what is true now: which parts are configured, available on the disk, loaded, or unknown. It never starts a download, and never shows keys or folders.
 

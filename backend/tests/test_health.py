@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings, get_settings
 from app.main import app
-from app.stt.provider import FasterWhisperProvider, GroqWhisperProvider, get_stt_provider
+from app.stt.provider import FasterWhisperProvider, get_stt_provider
 
 client = TestClient(app)
 
@@ -41,7 +41,6 @@ def test_health_reports_what_the_speech_service_reports(server, state) -> None:
         "message": "Voice2Learn is running" if works else "Voice2Learn is running, but a part of it is missing",
         "offline": True,
         "speech": {"provider": "local", "state": state},
-        "language_model": {"provider": "none", "state": "not_configured"},
         "lessons": "ready",
     }
 
@@ -65,16 +64,6 @@ def test_health_loads_nothing_and_shows_no_paths_or_keys(server, tmp_path) -> No
     assert reply.json()["speech"]["state"] == "available"
     assert local._model is None
     assert "private-model-folder" not in reply.text
-
-
-def test_health_does_not_guess_whether_a_cloud_service_works(server) -> None:
-    cloud = {"cloud_ai": True, "stt_provider": "groq", "groq_api_key": "fake-key-for-tests"}
-    server(GroqWhisperProvider(Settings(**cloud)), **cloud)
-    reply = client.get("/api/health")
-    assert reply.json()["offline"] is False
-    assert reply.json()["speech"] == {"provider": "groq", "state": "unknown"}
-    assert reply.json()["language_model"] == {"provider": "groq", "state": "unknown"}
-    assert "fake-key" not in reply.text
 
 
 def test_cors_allows_local_vite_origin() -> None:

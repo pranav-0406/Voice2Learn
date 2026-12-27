@@ -29,12 +29,12 @@ function voiceChoice(health: Health | null | 'unreachable'): { ready: boolean; t
   if (health.speech.state === 'unavailable') {
     return { ready: false, text: `Voice is not set up on ${host ?? 'this computer'}. Everything else works without it.` }
   }
-  const where =
-    health.speech.provider !== 'local'
-      ? `Your voice is sent over the internet to ${health.speech.provider}, a company that turns speech into words.`
-      : host
-        ? `Your voice is sent to ${host}, which turns it into words. It keeps no recording.`
-        : 'This computer turns your voice into words. No recording is kept or sent anywhere.'
+  if (health.speech.provider !== 'local') {
+    return { ready: false, text: 'This server needs local speech recognition before voice can start.' }
+  }
+  const where = host
+    ? `Your voice is sent to ${host}, which turns it into words. It keeps no recording.`
+    : 'This computer turns your voice into words. No recording is kept or sent anywhere.'
   const silent = hasOnlyOnlineVoices()
     ? ' This computer has no English voice of its own, so I will write my answers and not say them.'
     : ''

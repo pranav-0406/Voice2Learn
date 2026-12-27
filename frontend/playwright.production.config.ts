@@ -50,8 +50,6 @@ export default defineConfig({
       VITE_API_BASE_URL: '',
       VOICE2LEARN_WEB_FOLDER: pages,
       VOICE2LEARN_DATABASE_PATH: path.join(folder, 'smoke.sqlite3'),
-      VOICE2LEARN_CLOUD_AI: 'false',
-      VOICE2LEARN_STT_PROVIDER: 'local',
     },
   },
 })

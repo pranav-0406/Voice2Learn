@@ -39,8 +39,6 @@ def outside_connections(monkeypatch):
 
 def test_sign_in_lessons_quiz_and_restart_need_no_internet(tmp_path, monkeypatch, outside_connections) -> None:
     monkeypatch.setenv("VOICE2LEARN_DATABASE_PATH", str(tmp_path / "offline.sqlite3"))
-    for name in ("GROQ_API_KEY", "VOICE2LEARN_GROQ_API_KEY", "VOICE2LEARN_OLLAMA_MODEL"):
-        monkeypatch.setenv(name, "")
     get_settings.cache_clear()
     account = {"nickname": "synthetic-offline", "pin": "4321"}
     with TestClient(app) as client:
@@ -64,14 +62,6 @@ def test_sign_in_lessons_quiz_and_restart_need_no_internet(tmp_path, monkeypatch
     assert outside_connections == []
 
 
-LEGACY_CLOUD_SETTINGS = {
-    "STT_PROVIDER": "groq",
-    "GROQ_API_KEY": "fake-key-for-tests",
-    "VOICE2LEARN_GROQ_API_KEY": "fake-key-for-tests",
-    "VOICE2LEARN_OLLAMA_MODEL": "gpt-oss:120b-cloud",
-}
-
-
 @pytest.fixture
 def local_whisper(monkeypatch, tmp_path):
     """A stand-in for the model on disk. It records how it was asked for."""
@@ -93,13 +83,9 @@ def local_whisper(monkeypatch, tmp_path):
     return types.SimpleNamespace(folder=tmp_path, requested=requested)
 
 
-def test_old_cloud_settings_send_nothing_out(tmp_path, monkeypatch, outside_connections, local_whisper) -> None:
+def test_recognition_and_questions_stay_local(tmp_path, monkeypatch, outside_connections, local_whisper) -> None:
     """A key that is still in the environment is not permission to use it."""
     monkeypatch.setenv("VOICE2LEARN_DATABASE_PATH", str(tmp_path / "legacy.sqlite3"))
-    monkeypatch.delenv("VOICE2LEARN_CLOUD_AI", raising=False)
-    monkeypatch.delenv("VOICE2LEARN_STT_PROVIDER", raising=False)
-    for name, value in LEGACY_CLOUD_SETTINGS.items():
-        monkeypatch.setenv(name, value)
     get_settings.cache_clear()
     get_stt_provider.cache_clear()
     with TestClient(app) as client:
@@ -119,23 +105,6 @@ def test_old_cloud_settings_send_nothing_out(tmp_path, monkeypatch, outside_conn
     assert outside_connections == []
     assert health["offline"] is True
     assert health["speech"] == {"provider": "local", "state": "loaded"}
-    assert health["language_model"] == {"provider": "none", "state": "not_configured"}
-
-
-@pytest.mark.parametrize(
-    ("url", "model", "allowed"),
-    [
-        ("http://127.0.0.1:11434", "gemma3:4b", True),
-        ("http://localhost:11434", "gemma3:4b", True),
-        # Ollama passes these prompts on to its own cloud.
-        ("http://127.0.0.1:11434", "gpt-oss:120b-cloud", False),
-        ("http://192.168.1.20:11434", "gemma3:4b", False),
-        ("https://ollama.example", "gemma3:4b", False),
-    ],
-)
-def test_ollama_counts_as_local_only_on_this_computer(url, model, allowed) -> None:
-    assert (Settings(ollama_base_url=url, ollama_model=model).ollama_model is not None) is allowed
-    assert Settings(cloud_ai=True, ollama_base_url=url, ollama_model=model).ollama_model == model
 
 
 def test_the_speech_model_is_only_taken_from_this_computer(local_whisper) -> None:
@@ -154,3 +123,18 @@ def test_an_incomplete_speech_model_is_reported_and_not_completed(local_whisper,
         provider.prepare()
     assert provider.state() == "unavailable"
     assert outside_connections == []
+
+
+def test_stt_default_prompt_contains_tamil_nadu_and_curriculum_terms(monkeypatch) -> None:
+    """M06: Default STT prompt biases Whisper toward authentic TN curriculum terms."""
+    monkeypatch.delenv("VOICE2LEARN_STT_PROMPT", raising=False)
+    get_settings.cache_clear()
+    settings = get_settings()
+
+    prompt = settings.stt_prompt
+    assert "Tamil Nadu" in prompt
+    assert "Samacheer Kalvi" in prompt
+    assert "Chola" in prompt
+    assert "photosynthesis" in prompt
+    assert "fraction" in prompt
+    assert "option A" in prompt

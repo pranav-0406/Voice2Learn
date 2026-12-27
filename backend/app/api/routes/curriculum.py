@@ -24,7 +24,6 @@ from app.api.schemas import (
 from app.curriculum.resolver import CurriculumResolver
 from app.db.database import Database
 from app.qa.assistant import CurriculumAssistant
-from app.voice.understanding import get_default_llm_provider
 
 router = APIRouter(prefix="/curriculum", tags=["curriculum"])
 
@@ -148,11 +147,9 @@ def ask_curriculum_question(
 
     Returns the grounded answer, supported boolean, and source chapter/concept metadata.
     """
-    provider = get_default_llm_provider()
     result = assistant.answer_question(
         query=payload.question,
         context=payload.context or {},
-        provider=provider,
         subject_id=payload.subject_id,
         chapter_id=payload.chapter_id,
         concept_id=payload.concept_id,
