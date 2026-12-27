@@ -31,7 +31,7 @@ check('"wait" is met with patience', await until(async () => /take your time/i.t
 
 await page.click('#topics')
 await until(() => page.locator('#map').isVisible())
-check('new lessons are marked as drafts', await page.locator('#map button', { hasText: 'Draft' }).count() === 12)
+check('new lessons are marked as drafts', await page.locator('#map .drafts button').count() === 12)
 await page.waitForTimeout(900); await page.screenshot({ path: `${out}/drafts.png` })
 await say('scroll down')
 check('the page scrolls when asked', await until(() => page.evaluate(() => scrollY > 100), 4000))
@@ -56,7 +56,7 @@ check('or remove the PIN', await other.evaluate(async () => (await fetch('/api/p
 await other.fill('#pin', '1111'); await other.press('#pin', 'Enter')
 await other.waitForFunction(() => /not right/.test(document.getElementById('summary').textContent))
 await other.fill('#pin', '4826'); await other.press('#pin', 'Enter')
-await other.locator('#people button', { hasText: 'Kavin' }).waitFor()
+await other.locator('#people button', { hasText: 'Kavin' }).waitFor({ state: 'attached' })
 check('the right PIN opens it', true)
 for (let i = 0; i < 5; i++) await other.evaluate(() => fetch('/api/pin/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"pin":"0000"}' }))
 check('five wrong tries bring a wait', await other.evaluate(async () => (await fetch('/api/pin/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"pin":"4826"}' })).status) === 429)

@@ -198,30 +198,38 @@ function showMap(subjects) {
   const opening = $('map').hidden
   if (!opening && mapShown === JSON.stringify(subjects)) return
   mapShown = JSON.stringify(subjects)
-  $('map').replaceChildren(...subjects.filter(subject => subject.lessons.length).map(subject => {
+  const tank = lesson => {
+    const item = document.createElement('li'), button = document.createElement('button'), name = document.createElement('span'), level = document.createElement('small')
+    const known = lesson.known === null ? 0 : Math.max(1, Math.round(lesson.known * 10))
+    button.type = 'button'
+    button.style.setProperty('--full', known / 10)
+    button.toggleAttribute('data-here', lesson.here)
+    name.textContent = lesson.title
+    level.textContent = lesson.known === null ? '' : `${known} in 10`
+    button.setAttribute('aria-label', `${lesson.title}, ${lesson.draft ? 'draft, ' : ''}${lesson.known === null ? 'not started' : `known about ${known} in 10`}`)
+    button.append(name, level)
+    button.onclick = () => { closeMap(); send({ type: 'open', lesson: lesson.id }) }
+    item.append(button)
+    return item
+  }
+  const group = (subject, heading, lessons) => {
     const column = document.createElement('section'), title = document.createElement('h2'), list = document.createElement('ul')
     column.dataset.colour = subject.subject
-    title.textContent = subject.subject[0].toUpperCase() + subject.subject.slice(1)
-    list.append(...subject.lessons.map(lesson => {
-      const item = document.createElement('li'), button = document.createElement('button'), name = document.createElement('span'), level = document.createElement('small')
-      const known = lesson.known === null ? 0 : Math.max(1, Math.round(lesson.known * 10))
-      button.type = 'button'
-      button.style.setProperty('--full', known / 10)
-      button.toggleAttribute('data-here', lesson.here)
-      name.textContent = lesson.title
-      level.textContent = [lesson.draft && 'Draft', lesson.known !== null && `${known} in 10`].filter(Boolean).join(', ')
-      button.setAttribute('aria-label', `${lesson.title}, ${lesson.known === null ? 'not started' : `known about ${known} in 10`}`)
-      button.append(name, level)
-      button.onclick = () => { closeMap(); send({ type: 'open', lesson: lesson.id }) }
-      item.append(button)
-      return item
-    }))
+    title.textContent = heading[0].toUpperCase() + heading.slice(1)
+    list.append(...lessons.map(tank))
     column.append(title, list)
     return column
-  }))
+  }
+  const checked = subjects.map(subject => [subject, subject.lessons.filter(lesson => !lesson.draft)]).filter(([, lessons]) => lessons.length)
+  const drafts = subjects.map(subject => [subject, subject.lessons.filter(lesson => lesson.draft)]).filter(([, lessons]) => lessons.length)
+  $('map').replaceChildren(
+    ...checked.map(([subject, lessons]) => group(subject, subject.subject, lessons)),
+    ...drafts.map(([subject, lessons]) => { const row = group(subject, `${subject.subject} drafts, not checked by a teacher yet`, lessons); row.className = 'drafts'; return row }))
   $('map').hidden = false
   document.body.classList.add('mapping')
   $('topics').setAttribute('aria-expanded', 'true')
+  $('topics').textContent = 'Close'
+  $('topics').setAttribute('aria-label', 'Close topics')
   if (opening) { matter.show('draw:none'); diagram.show('draw:none') }
 }
 function hideMap() {
@@ -229,6 +237,9 @@ function hideMap() {
   $('map').hidden = true
   document.body.classList.remove('mapping')
   $('topics').setAttribute('aria-expanded', 'false')
+  $('topics').textContent = 'Topics'
+  $('topics').removeAttribute('aria-label')
+  $('caption').hidden = false
   drawScene()
   for (let i = 0; i < 8; i++) diagram.next() // it was complete, or nearly, when the topics opened
 }
@@ -249,8 +260,9 @@ function showCaption(line) {
   document.querySelectorAll('#choices button').forEach((button, i) => button.toggleAttribute('data-saying', i === read))
   if (read >= 0) return
   $('caption').textContent = line.text.replaceAll("'", '’')
-  // Keep the question in sight while a hint or a reply is in the large type.
-  if (question && line.text !== question.prompt) $('count').textContent += `. ${question.prompt}`
+  // The question stays in the large type. What the tutor says about it goes below, once.
+  $('caption').toggleAttribute('data-same', line.text === question?.prompt)
+  $('caption').hidden = false
   $('caption').toggleAttribute('data-long', line.text.length > 90)
 }
 
@@ -274,6 +286,8 @@ function showView(view, scene) {
   const question = view.question
   document.body.classList.toggle('asking', Boolean(question))
   $('count').textContent = question ? `Question ${question.number} of ${question.of}` : ''
+  $('question').hidden = !question
+  $('question').textContent = question?.prompt.replaceAll("'", '’') ?? ''
   $('choices').replaceChildren(...(question?.choices ?? []).map((choice, i) => {
     const item = document.createElement('li'), button = document.createElement('button'), letter = document.createElement('b')
     letter.textContent = LETTERS[i]
@@ -340,7 +354,7 @@ addEventListener('keydown', event => {
 })
 $('topics').onclick = async () => {
   if (!$('map').hidden) return closeMap()
-  try { showMap(await (await fetch(`/api/map?learner=${learnerId}`)).json()); mapWanted = true } catch { problem('The topics could not be loaded. Check that the app is still running.') }
+  try { showMap(await (await fetch(`/api/map?learner=${learnerId}`)).json()); mapWanted = true; $('caption').hidden = true } catch { problem('The topics could not be loaded. Check that the app is still running.') }
 }
 $('settings').onclick = () => $('settings-box').showModal()
 $('settings-box').addEventListener('change', ({ target }) => send({ type: 'setting', name: target.name, value: target.name === 'speed' ? Number(target.value) : target.value }))

@@ -15,8 +15,9 @@ function tenDots(known) {
 function row(kind, name, item) {
   const head = make('th', name)
   head.scope = 'row'
-  const line = make('tr', head, make('td', tenDots(item.known)), make('td', String(item.answers)), make('td', capital(item.level)))
-  line.className = kind
+  const none = item.answers === 0
+  const line = none ? make('tr', head, make('td', 'No answers yet'), make('td', ''), make('td', '')) : make('tr', head, make('td', tenDots(item.known)), make('td', String(item.answers)), make('td', capital(item.level)))
+  line.className = none ? `${kind} empty` : kind
   return line
 }
 
@@ -52,6 +53,7 @@ async function show(id) {
   $('mistakes').replaceChildren(...report.mistakes.map(item => make('tr', make('td', item.question), make('td', item.said), make('td', item.answer))))
   $('teach-section').hidden = !report.teach_backs.length
   $('teach').replaceChildren(...report.teach_backs.map(item => make('tr', make('td', item.lesson), make('td', item.result))))
+  $('people').hidden = document.querySelectorAll('#people button').length < 2 // nobody to choose between
   $('report').hidden = false
 }
 

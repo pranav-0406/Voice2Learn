@@ -102,7 +102,7 @@ void main() {
     vec2 f = px / 150. + vec2(time * .05, -time * .035); float curl = 0., share = .5;
     f += 1.1 * vec2(noise(f * 1.3 + time * .05), noise(f * 1.3 + 9.)) ;
     for (int i = 0; i < 4; i++) { curl += share * noise(f); f = mat2(1.6, 1.2, -1.2, 1.6) * f + 5.; share *= .5; }
-    float mist = (1. - exp(-d * d * .9)) * smoothstep(.22, .78, curl);
+    float mist = (1. - exp(-d * d * .9)) * smoothstep(.22, .78, curl) * mix(.12, 1., smoothstep(70., 170., px.y)); // thin behind the links at the top
     vec3 airy = mix(colour, mix(c * .72, c * 1.05, smoothstep(.3, .75, curl)), mist * .8);
     colour = mix(wet, airy, smoothstep(.25, .75, gas));
   }
@@ -332,7 +332,7 @@ export function createMatter(canvas) {
     if (!gl) {
       pen.fillStyle = css(page); pen.fillRect(0, 0, width, height)
       if (waterline) { pen.fillStyle = css(deep); pen.fillRect(0, waterline, width, height) }
-      for (let i = 0; i < count; i++) { const dot = dots[i]; if (dot.r < .5) continue; pen.globalAlpha = dot.gas > .5 ? .15 : 1; pen.fillStyle = css(dot.c); pen.beginPath(); pen.arc(dot.x, dot.y, dot.r * .55, 0, 6.29); pen.fill() }
+      for (let i = 0; i < count; i++) { const dot = dots[i]; if (dot.r < .5) continue; pen.globalAlpha = dot.gas > .5 ? .15 * Math.min(1, Math.max(.1, (dot.y - 70) / 100)) : 1; pen.fillStyle = css(dot.c); pen.beginPath(); pen.arc(dot.x, dot.y, dot.r * .55, 0, 6.29); pen.fill() }
       pen.globalAlpha = 1
       if (drawn && settled > .02) { pen.globalAlpha = settled; pen.drawImage(drawn, box.x, box.y, box.s, box.s); pen.globalAlpha = 1 }
       return

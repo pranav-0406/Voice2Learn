@@ -2,6 +2,23 @@
 
 Newest first. Each entry says what changed, why, and how it was checked. Test results are in [TESTING.md](TESTING.md).
 
+## 27 December 2026: a review with two design skills
+
+The screens were reviewed with [unslop](https://github.com/heydamir/unslop) at version 86c7e48, then the fixed screens with [unslop-anything](https://github.com/erkamyaman/unslop-anything) at version 2cb277b.
+
+| Problem found | Fix | Files |
+| --- | --- | --- |
+| In a quiz, the question was small and the tutor's remark was large | The question stays in the large type. The remark is below it. | `web/app.js`, `web/style.css` |
+| The links at the top were white on pale mist | The mist is thin there. The lowest contrast measured behind them, on one picture, is 8 to 1. | `web/matter.js` |
+| Twelve drafts made Topics one very long column, and each said "Draft" | They have their own rows under one heading | `web/app.js` |
+| A screen reader did not say that a lesson is a draft | It is in the button's name | `web/app.js` |
+| It was not clear how to leave Topics | The button says "Close" while they are open | `web/app.js` |
+| The conversation had no page heading for a screen reader | Added | `web/index.html` |
+| Progress repeated "not enough answers yet" in bold, and offered a choice of one learner | Subjects without answers are quiet, and the choice appears from two learners | `web/progress.js` |
+| The lesson maker's button touched the text above it | Space added | `web/style.css` |
+
+The detector of unslop-anything found nothing in the code. Kept on purpose: the bold condensed lettering and the moving pictures, which the owner asked for.
+
 ## 27 December 2026: the best of the first app
 
 The owner asked for the worthwhile work of the first Voice2Learn app to be brought into this one. The first app was only read, not changed. The ideas were written again to fit this app.
