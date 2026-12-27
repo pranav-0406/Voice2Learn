@@ -1,0 +1,70 @@
+// What came over from the first app: more time, spoken problems, voice scrolling, drafts and the adults' PIN.
+// Run it against a server with its own empty database: node tests/carried.mjs <folder for pictures>
+import { createRequire } from 'node:module'
+import { mkdirSync } from 'node:fs'
+const { chromium } = createRequire(new URL('../../frontend/package.json', import.meta.url))('@playwright/test')
+const out = process.argv[2] ?? 'pictures', address = process.env.V2L_URL ?? 'http://localhost:8430'
+if (address.endsWith(':8420')) throw new Error('This test adds a learner and a PIN. Use a server with its own database.')
+mkdirSync(out, { recursive: true })
+let failed = 0
+const check = (name, ok) => { if (!ok) failed++; console.log(`${ok ? 'pass' : 'FAIL'}  ${name}`) }
+const browser = await chromium.launch({ channel: 'msedge', args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] })
+const context = await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await context.newPage()
+const errors = []
+page.on('pageerror', error => errors.push(error.message))
+const until = async (test, limit = 20000) => { const end = Date.now() + limit; while (Date.now() < end) { if (await test()) return true; await page.waitForTimeout(100) } return false }
+const caption = () => page.locator('#caption').innerText()
+const say = async text => { await page.fill('#typed', text); await page.press('#typed', 'Enter') }
+
+await page.goto(address)
+await until(async () => await page.locator('#typed').isVisible() || await page.locator('#start').isEnabled(), 60000)
+if (await page.locator('#start').isVisible()) await page.click('#start')
+await page.click('#mute')
+await until(async () => /name/i.test(await caption()))
+await say('Kavin'); await until(async () => /did you say/i.test(await caption())); await say('yes')
+await until(async () => /start with/.test(await caption()))
+await say('can you give me more time')
+check('asking for more time is confirmed', await until(async () => /wait longer/.test(await caption())))
+check('and the setting changes', await until(() => page.locator('input[name=time][value=long]').isChecked()))
+await say('wait')
+check('"wait" is met with patience', await until(async () => /take your time/i.test(await caption())))
+
+await page.click('#topics')
+await until(() => page.locator('#map').isVisible())
+check('new lessons are marked as drafts', await page.locator('#map .drafts button').count() === 12)
+await page.waitForTimeout(900); await page.screenshot({ path: `${out}/drafts.png` })
+await say('scroll down')
+check('the page scrolls when asked', await until(() => page.evaluate(() => scrollY > 100), 4000))
+check('and the topics stay open', await page.locator('#map').isVisible())
+await say('go to the top')
+check('and back to the top', await until(() => page.evaluate(() => scrollY < 5), 4000))
+await page.locator('#map button', { hasText: 'Living in the desert' }).click()
+check('a draft says that no teacher has checked it', await until(async () => /has not checked/.test(await caption())))
+
+await page.goto(address + '/progress')
+await page.fill('#new-pin', '4826'); await page.click('#new-pin-form button[type=submit]')
+check('a PIN can be chosen', await until(async () => /saved/.test(await page.locator('#pin-note').innerText())))
+await page.screenshot({ path: `${out}/pin.png`, fullPage: true })
+const other = await (await browser.newContext()).newPage()
+await other.goto(address + '/progress')
+await other.locator('#lock').waitFor()
+await other.screenshot({ path: `${out}/locked.png` })
+check('another browser finds the page locked', await other.locator('#people').isHidden() && !(await other.locator('body').innerText()).includes('Kavin'))
+check('and cannot read the records directly', await other.evaluate(async () => (await fetch('/api/learners')).status) === 401)
+check('or delete a lesson', await other.evaluate(async () => (await fetch('/api/lessons/x', { method: 'DELETE' })).status) === 401)
+check('or remove the PIN', await other.evaluate(async () => (await fetch('/api/pin', { method: 'DELETE' })).status) === 401)
+await other.fill('#pin', '1111'); await other.press('#pin', 'Enter')
+await other.waitForFunction(() => /not right/.test(document.getElementById('summary').textContent))
+await other.fill('#pin', '4826'); await other.press('#pin', 'Enter')
+await other.locator('#people button', { hasText: 'Kavin' }).waitFor({ state: 'attached' })
+check('the right PIN opens it', true)
+for (let i = 0; i < 5; i++) await other.evaluate(() => fetch('/api/pin/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"pin":"0000"}' }))
+check('five wrong tries bring a wait', await other.evaluate(async () => (await fetch('/api/pin/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"pin":"4826"}' })).status) === 429)
+await page.reload(); await page.locator('#no-pin').click()
+check('the PIN can be removed', await until(async () => /removed/.test(await page.locator('#pin-note').innerText())))
+await page.goto(address)
+check('learners never need a PIN', await until(async () => await page.locator('#start').isEnabled(), 9000))
+check('no page errors', !errors.length)
+if (errors.length) console.log(errors)
+await browser.close()
+process.exit(failed ? 1 : 0)

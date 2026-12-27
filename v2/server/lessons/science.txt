@@ -1,0 +1,220 @@
+# science-matter-basics | Matter around us
+= mixed | what matter is
+Think of a chair, the water in your bottle, and the air you are breathing. All of that is matter. Matter is anything that has mass and takes up space. It is made of tiny pieces called particles.
+? What is one thing near you that is made of matter?
+= solid | solids
+In a solid, the particles stay close together. They only shake a little in their places. That is why a solid keeps its own shape, wherever you put it.
+? Can you think of something solid?
+= liquid | liquids
+In a liquid, the particles can slide past each other. So a liquid flows, and it takes the shape of its container. Pour water from a bottle into a bowl, and it becomes bowl shaped.
+? Which liquid did you drink today?
+= gas | gases
+In a gas, the particles are far apart and fly around freely. A gas spreads out until it fills all the space it has. That is how air fills a whole balloon.
+? Where else could you find a gas?
+= change | how matter changes
+Matter can change from one state to another. Warm up ice, and it melts into water. Keep heating the water, and it turns into water vapour, which is a gas. Cool water enough, and it freezes into ice again.
+? Have you ever watched something melt?
+Q Which state of matter keeps its own shape?
++ Solid
+- Liquid
+- Gas
+~ Think about a stone. What happens to its shape when you move it from your hand to a table?
+! A solid keeps its own shape because its particles stay close together.
+Q A liquid usually takes the shape of its what?
++ Container
+- Colour
+- Shadow
+~ Imagine pouring water from a bottle into a bowl. What decides the shape it has now?
+! A liquid flows until it takes the shape of its container.
+Q Why can a gas fill a balloon?
++ Its particles spread out
+- It has a fixed shape
+- It has no mass
+~ Imagine someone opening a bottle of perfume at the other end of the room. How does the smell reach you?
+! Gas particles spread out until they fill all the space inside.
+Q Which change can turn liquid water into water vapour?
++ Heating
+- Freezing
+- Breaking
+~ Think about a pot of water on a stove, just before you see steam.
+! Heating gives the particles enough energy to fly apart as vapour.
+Q Why does a solid have a fixed shape?
++ Its particles stay close together and only vibrate
+- Its particles move freely, far apart
+- It has no particles
+~ Think about whether the particles in a solid travel around or stay in their places.
+! The particles stay close together and only vibrate, so the shape does not change.
+
+# science-measurements | Measurements
+= pic:📏 | units everyone shares
+Measuring means comparing something unknown with a known standard. Scientists everywhere share the same standards, called S I units. Length is measured in metres, mass in kilograms, and time in seconds.
+? What is something you would measure in metres?
+= draw:units | bigger and smaller units
+Small words at the front change the size of a unit. Kilo means one thousand, so a kilometre is one thousand metres. Centi means one hundredth, and milli means one thousandth.
+? Would you measure an ant in kilometres or in millimetres?
+= pic:👁 | reading a scale correctly
+If you look at a ruler from the side, you read the wrong mark. That mistake is called parallax error, and you avoid it by keeping your eye directly above the mark. An instrument that does not show zero when it should has a zero error.
+? Have you used a ruler or a weighing scale before?
+Q What is the S I unit of length?
++ Metre
+- Kilometre
+- Foot
+~ The height of a door is about two of these.
+! The metre is the shared standard for length.
+Q How many metres are in one kilometre?
++ One thousand
+- One hundred
+- Ten
+~ Think about what the word kilo means at the front.
+! Kilo means one thousand, so one kilometre is one thousand metres.
+Q How do you avoid parallax error when you use a ruler?
++ Keep your eye directly above the mark
+- Use a longer ruler
+- Measure only in millimetres
+~ The mistake comes from where you look from.
+! Looking from directly above lines your eye up with the right mark.
+
+# science-force-motion | Force and motion
+= pic:🏏 | pushes and pulls
+A force is a push or a pull. It can make something move, stop, turn, or change shape. When you hit a ball with a bat, the bat pushes the ball.
+? What did you push or pull today?
+= pic:🧲 | touching and not touching
+Some forces need touch, like friction, or your muscles lifting a bag. Those are contact forces. Others work from a distance, like a magnet pulling a pin, or gravity pulling a mango to the ground.
+? What pulls you back down when you jump?
+= swing | kinds of motion
+Motion means changing place over time. A train on a straight track has linear motion, and a pendulum swinging to and fro has oscillatory motion. Speed is the distance divided by the time it took.
+? Can you think of something that swings to and fro?
+Q Which of these is a non-contact force?
++ Gravity
+- Friction
+- Muscular force
+~ Which one can pull you without touching you?
+! Gravity pulls things without touching them.
+Q A car travels one hundred and fifty kilometres in three hours. What is its speed?
++ Fifty kilometres per hour
+- Thirty kilometres per hour
+- Seventy five kilometres per hour
+~ Share the distance equally between the three hours.
+! One hundred and fifty divided by three is fifty.
+Q Which of these is oscillatory motion?
++ A pendulum swinging
+- A car driving straight
+- A ball rolling on the floor
+~ Look for something that keeps going to and fro.
+! A pendulum moves back and forth again and again, and that is oscillatory motion.
+
+# science-world-of-plants | The world of plants
+= pic:🥕 | roots
+A plant has roots below the ground and shoots above it. Some plants, like carrot and mango, have one main root, called a tap root. Others, like grass and paddy, have many thin roots, called fibrous roots.
+? Have you ever pulled a plant out and seen its roots?
+= pic:🍃 | how leaves make food
+Leaves are the kitchen of the plant. Using sunlight, water and carbon dioxide, they make food called glucose, and they give out oxygen. This is called photosynthesis.
+? Why do you think plants like sunny places?
+= pic:💧 | tiny openings
+Leaves have tiny openings called stomata. Gases go in and out through them, and some water escapes as well. That loss of water is called transpiration.
+? What do you think happens to a plant on a very hot day?
+Q Which plant has a tap root?
++ Carrot
+- Grass
+- Paddy
+~ Which one has a single thick root that people eat?
+! A carrot is one main root, which is a tap root.
+Q What are the two products of photosynthesis?
++ Glucose and oxygen
+- Carbon dioxide and water
+- Nitrogen and glucose
+~ One is the plant's food. The other is something we breathe in.
+! Leaves make glucose for food and give out oxygen.
+Q What do stomata do in a leaf?
++ They let gases and water vapour pass
+- They take in water from the soil
+- They turn sunlight into electricity
+~ Stomata are tiny openings. What could go through an opening in a leaf?
+! Stomata are pores where gases go in and out and water escapes.
+
+# science-world-of-animals | The world of animals
+= pic:🦠 | one cell or many
+Some living things have just one cell. Amoeba is one, and it moves by pushing out parts of itself called pseudopodia. Animals like us are made of many, many cells.
+? Can you guess why we can't see an amoeba with our eyes?
+= pic:🐟 | life in water
+A fish is built for water. Its body is streamlined, its fins help it move, and its gills take in oxygen from the water. A frog can live both ways. It breathes through its skin in water and with lungs on land.
+? Which animals have you seen living in water?
+= pic:🐪 | life in air and desert
+Birds have hollow bones, so their bodies are light enough to fly. Camels store fat in their humps, not water. Their wide feet do not sink into the sand.
+? What would be hard for you if you lived in a desert?
+Q What does a camel store in its hump?
++ Fat
+- Water
+- Salt
+~ Many people guess this one wrong. It is a store of energy, not a drink.
+! The hump is a store of fat that the camel uses for energy.
+Q Why do birds have hollow bones?
++ To make their bodies lighter for flight
+- To store water for long flights
+- To help them swim
+~ Which is easier to lift into the air, something heavy or something light?
+! Hollow bones weigh less, and that makes flying easier.
+Q How does an amoeba move?
++ With pseudopodia
+- With flagella
+- By jumping
+~ It pushes out parts of its own body, and the name means false feet.
+! An amoeba pushes out pseudopodia and flows along.
+
+# science-health-hygiene | Health and hygiene
+= pic:🍚 | food for energy and growth
+Different foods do different jobs. Rice and bread give you energy, because they have carbohydrates. Dal, eggs and meat have proteins, which build and repair your body.
+? What did you eat in your last meal?
+= pic:🍊 | vitamins and minerals
+Vitamins and minerals protect you. Too little vitamin C causes scurvy, and too little vitamin D causes rickets. Too little iron causes anaemia, and too little iodine causes goitre.
+? Which fruits do you like?
+= pic:🧼 | diseases that spread
+Some diseases pass from person to person, like cholera and the common cold. They are called communicable diseases. Others, like diabetes and asthma, do not spread. Keeping clean helps stop the ones that do.
+? When do you wash your hands?
+Q Too little of which vitamin causes scurvy?
++ Vitamin C
+- Vitamin A
+- Vitamin D
+~ Oranges and lemons have a lot of it.
+! Scurvy comes from too little vitamin C.
+Q What do proteins mainly do in the body?
++ Build and repair the body
+- Give quick energy
+- Keep the body cool
+~ Think of what your body needs to grow, or to heal a cut.
+! Proteins build the body and repair it.
+Q Which of these diseases can spread from person to person?
++ Cholera
+- Diabetes
+- Asthma
+~ Two of these cannot be caught from anyone. Which one can travel in dirty water?
+! Cholera is communicable, so it can spread.
+
+# science-computer-intro | Meet the computer
+= pic:💻 | what a computer does
+A computer takes in data, works on it, and gives you something useful. Charles Babbage is called the father of the computer. Ada Lovelace was the first programmer.
+? What have you seen people use a computer for?
+= pic:💡 | five generations
+The first computers used vacuum tubes and could fill a room. Then came transistors, then integrated circuits, then microprocessors. The fifth generation is about artificial intelligence.
+? Why do you think computers became smaller?
+= pic:🖥 | hardware and software
+Hardware is the part you can touch, like a keyboard, a microphone or a monitor. Software is the set of instructions that tells it what to do. The C P U is the part that does the thinking work. It has an arithmetic unit, a control unit and a memory unit.
+? You are talking to a computer now. Which part is hearing you?
+Q Who is called the father of the computer?
++ Charles Babbage
+- Alan Turing
+- Bill Gates
+~ He designed calculating machines in the eighteen hundreds.
+! Charles Babbage is called the father of the computer.
+Q Which of these is not a part of the C P U?
++ The monitor
+- The control unit
+- The memory unit
+~ Which one would you look at?
+! The monitor is an output device, outside the C P U.
+Q What did first generation computers use?
++ Vacuum tubes
+- Transistors
+- Microprocessors
+~ They glowed like bulbs and got very hot.
+! The first generation used vacuum tubes.

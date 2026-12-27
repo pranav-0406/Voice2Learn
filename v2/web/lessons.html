@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make a lesson, Voice2Learn</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="report maker">
+<header><p class="name">Voice2Learn</p><nav><a href="/progress">Progress</a><a href="/">Back to the tutor</a></nav></header>
+<main>
+  <h1>Turn your own text into a spoken lesson</h1>
+  <p class="hint">Paste your notes on one topic. The language model on this computer writes a draft, and learners hear it only after you have checked and added it. Use your own notes or text you are allowed to copy.</p>
+  <p id="note" role="status"></p>
+
+  <form id="source">
+    <label for="title">Title</label>
+    <input id="title" type="text" required minlength="3" maxlength="80">
+    <label for="subject">Subject</label>
+    <select id="subject"><option value="science">Science</option><option value="mathematics">Maths</option><option value="english">English</option><option value="social_science">Social science</option></select>
+    <label for="text">Your text</label>
+    <textarea id="text" required minlength="200" maxlength="6000" aria-describedby="length"></textarea>
+    <p id="length" class="hint">Between 200 and 6,000 letters.</p>
+    <p><button id="write" class="main" type="submit">Write a draft</button></p>
+  </form>
+
+  <form id="check" hidden>
+    <h2 id="check-title" tabindex="-1">Check the draft</h2>
+    <p>The model can make mistakes. Read every line, and change anything that is wrong.</p>
+    <div id="doubt-box"><p><b>Look at these first</b></p><ul id="doubts"></ul></div>
+    <div id="pieces"></div>
+    <p class="actions"><button class="main" type="submit">Add this lesson</button><button id="again" type="button">Back to your text</button></p>
+  </form>
+
+  <section>
+    <h2>Lessons you added</h2>
+    <p id="none">None yet.</p>
+    <ul id="own"></ul>
+  </section>
+</main>
+<dialog id="confirm">
+  <h2 id="confirm-title"></h2>
+  <p id="confirm-text"></p>
+  <div><button id="keep" type="button">Cancel</button><button id="sure" type="button" class="danger"></button></div>
+</dialog>
+<script type="module" src="lessons.js"></script>
+</body>
+</html>

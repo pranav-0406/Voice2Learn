@@ -1,0 +1,7 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+httpx>=0.27,<1
+numpy>=2
+faster-whisper>=1.2,<2
+kokoro-onnx>=0.4.9,<1
+pytest>=8,<10

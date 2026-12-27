@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice2Learn</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-colour="science">
+<canvas id="matter" aria-hidden="true"></canvas>
+<div id="diagram" aria-hidden="true"></div>
+
+<header>
+  <p class="name">Voice2Learn</p>
+  <p id="where"></p>
+  <nav>
+    <button id="topics" type="button" class="plain" aria-expanded="false" hidden>Topics</button>
+    <button id="settings" type="button" class="plain" hidden>Settings</button>
+    <a href="/progress">Progress</a>
+  </nav>
+</header>
+
+<main>
+  <section id="opening">
+    <h1>A teacher you can talk to</h1>
+    <p id="opening-text">Ask anything, answer in your own words, and interrupt whenever you like. There is nothing to memorise.</p>
+    <button id="start" type="button" disabled>Getting ready</button>
+    <p id="opening-note" role="status"></p>
+  </section>
+
+  <section id="talk" hidden>
+    <ol id="parts" aria-label="Parts of this lesson"></ol>
+    <h1 class="unseen">Talk with the tutor</h1>
+    <p id="count"></p>
+    <p id="question" hidden></p>
+    <p id="caption" aria-live="off"></p>
+    <ul id="choices"></ul>
+    <div id="map" hidden></div>
+  </section>
+</main>
+
+<footer id="bar" hidden>
+  <div id="ear">
+    <p id="state" role="status">Listening</p>
+  </div>
+  <p id="heard"></p>
+  <form id="typing">
+    <label for="typed">Type instead</label>
+    <input id="typed" autocomplete="off" maxlength="500">
+    <button type="submit">Send</button>
+  </form>
+  <button id="mute" type="button" aria-pressed="false">Turn microphone off</button>
+</footer>
+<dialog id="settings-box" aria-labelledby="settings-title">
+  <form method="dialog">
+    <h2 id="settings-title">Settings</h2>
+    <p>You can also ask the tutor for any of these, in your own words.</p>
+    <fieldset data-name="speed"><legend>Speaking speed</legend>
+      <label><input type="radio" name="speed" value="0.7">Slowest</label><label><input type="radio" name="speed" value="0.8">Slow</label><label><input type="radio" name="speed" value="0.95">Normal</label><label><input type="radio" name="speed" value="1.1">Fast</label><label><input type="radio" name="speed" value="1.25">Fastest</label>
+    </fieldset>
+    <fieldset data-name="voice"><legend>Voice</legend>
+      <label><input type="radio" name="voice" value="af_heart">Heart</label><label><input type="radio" name="voice" value="am_michael">Michael</label><label><input type="radio" name="voice" value="bf_emma">Emma</label><label><input type="radio" name="voice" value="bm_george">George</label>
+    </fieldset>
+    <fieldset data-name="text"><legend>Words on the screen</legend>
+      <label><input type="radio" name="text" value="normal">Normal</label><label><input type="radio" name="text" value="large">Large</label>
+    </fieldset>
+    <fieldset data-name="motion"><legend>Moving pictures</legend>
+      <label><input type="radio" name="motion" value="full">Moving</label><label><input type="radio" name="motion" value="calm">Still</label>
+    </fieldset>
+    <fieldset data-name="time"><legend>Time to think</legend>
+      <label><input type="radio" name="time" value="normal">Usual</label><label><input type="radio" name="time" value="long">Longer</label>
+    </fieldset>
+    <button type="submit">Done</button>
+  </form>
+</dialog>
+<p id="problem" role="alert" hidden></p>
+<script type="module" src="app.js"></script>
+</body>
+</html>

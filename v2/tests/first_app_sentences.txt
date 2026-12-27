@@ -1,0 +1,98 @@
+# Asking for a lesson, from the first app's tests. Left out: sentences that need its menus, an earlier turn, or a topic that is not here.
+# They were used to tune that app, so they only show that nothing broke.
+english-sea-turtles | read me the full lesson on sea turtles
+english-when-trees-walked | open the full lesson When the Trees Walked
+english-visitor-distant-lands | I want the full lesson about the visitor from distant lands
+maths-numbers | full lesson on large numbers and place value
+maths-algebra | open the complete algebra lesson
+maths-ratio-proportion | start the long lesson on ratio and proportion
+maths-geometry | open the full geometry lesson
+maths-statistics | can I hear the whole statistics lesson
+maths-information-processing | full lesson on information processing please
+science-measurements | open the full measurements lesson
+science-force-motion | take me to the full lesson on force and motion
+science-matter-basics | the detailed lesson on states of matter
+science-world-of-plants | I want to study the full plants lesson
+science-health-hygiene | read the whole health and hygiene lesson
+science-computer-intro | open the long one on computers
+social-what-is-history | full lesson what is history
+social-human-evolution | play the full human evolution lesson
+social-indus-civilisation | open the full Indus civilisation lesson
+social-ancient-tamilagam | give me the full lesson on the ancient cities of Tamilagam
+social-universe-solar-system | open the full solar system lesson
+social-land-oceans | I want the long lesson on land and oceans
+social-understanding-diversity | open the full lesson understanding diversity
+english-sea-turtles | sea turtles
+english-when-trees-walked | open when the trees walked
+english-visitor-distant-lands | open the lesson on spices
+maths-numbers | numbers
+maths-algebra | algebra
+maths-ratio-proportion | ratio and proportion
+maths-geometry | open geometry
+maths-statistics | statistics
+maths-information-processing | open information processing
+science-measurements | measurements
+science-force-motion | force and motion
+science-matter-basics | matter around us
+science-world-of-plants | open the world of plants
+science-world-of-animals | world of animals
+science-health-hygiene | health and hygiene
+science-computer-intro | open the computer lesson
+social-what-is-history | what is history
+social-human-evolution | human evolution
+social-indus-civilisation | Indus civilisation
+social-ancient-tamilagam | ancient cities of Tamilagam
+social-universe-solar-system | the solar system
+social-land-oceans | land and oceans
+social-understanding-diversity | understanding diversity
+social-achieving-equality | achieving equality
+science-world-of-plants | open the summary of the world of plants
+maths-ratio-proportion | short lesson on ratio and proportion
+social-human-evolution | just the short one on human evolution
+maths-geometry | quick summary of geometry
+science-force-motion | give me the short version of force and motion
+maths-numbers | the BIDMAS rule
+social-ancient-tamilagam | open the lesson on Madurai and Kanchi
+science-health-hygiene | open deficiency diseases
+social-achieving-equality | the lesson about the Indian constitution
+maths-statistics | bar graphs
+social-what-is-history | history first unit
+science-world-of-animals | the fifth chapter in science
+science-health-hygiene | kindly open the lesson on health and hygiene
+social-human-evolution | I have to revise human evolution
+science-force-motion | I want to study about force and motion, full lesson
+science-measurements | please put the full lesson on measurements
+maths-ratio-proportion | maths ratio lesson please
+maths-algebra | we are doing algebra in class, open that
+english-visitor-distant-lands | open the lesson which talks about spices
+science-matter-basics | I did not understand matter around us, open the full one
+maths-statistics | tomorrow I have a test on statistics, open the summary
+social-indus-civilisation | we got homework on the Indus civilisation, open the full lesson
+social-achieving-equality | open social, the one on equality
+social-land-oceans | can you read land and oceans for me
+science-computer-intro | computer lesson, the big one
+science-world-of-plants | open the wor the world of plants
+maths-geometry | um the uh full lesson on on geometry
+maths-numbers | I want the wait the full lesson on numbers
+maths-ratio-proportion | ratio and pro
+maths-geometry | force and motion no wait geometry
+science-world-of-plants | not the summary, the full lesson on plants
+science-world-of-animals | not plants, animals
+maths-geometry | I don't want the full lesson on geometry, just the short one
+science-world-of-plants | plants plants plants
+maths-geometry | continue the geometry lesson
+maths-geometry | open the full lesson on geometry
+science-world-of-animals | animals
+english-visitor-distant-lands | open the world lesson
+science-world-of-animals | the lesson on diversity
+social-what-is-history | open history
+english-when-trees-walked | the tree lesson
+english-visitor-distant-lands | open the structure lesson
+science-force-motion | the lesson on motion
+science-world-of-plants | open plants and animals
+social-human-evolution | full lesson on human evo
+science-measurements | open the full lesson on plants
+science-force-motion | open the summary of force and motion
+social-indus-civilisation | open the full human evolution lesson
+maths-information-processing | open the full statistics lesson
+social-understanding-diversity | open the full lesson on diversity
