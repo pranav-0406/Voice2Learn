@@ -43,3 +43,7 @@ The table covers all 26 distinct commits reachable from the project’s named de
 ## Updating this record
 
 For each milestone record the date, commit, reason for the change, visible learner impact, tests and remaining risks. Link the relevant prompt ID when Claude was involved. Keep an exact build identifier beside each test result. Use the walkthrough in the report notes to prepare the manual and record observed behaviour separately from expected behaviour.
+
+## 27 December 2026 · Engineering update
+
+[22efbad](https://github.com/pranav-0406/Voice2Learn/tree/22efbad2bb760904ffc19b1203aae1cd3e512a41) documents the local voice stack, simplifies interface dependencies and routes curriculum questions through stored summaries and key points. The [manual](../MANUAL.md) covers setup, spoken commands, quiz confirmation and recovery. The microphone investigation is separate. Earlier test totals describe their own revisions.

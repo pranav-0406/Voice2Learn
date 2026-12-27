@@ -1,44 +1,11 @@
-﻿# Voice2Learn Status
+# Current implementation
 
-Last updated: 16 October 2026
-Deadline: 21 October 2026
-Feature freeze: 19 October 2026 night
+Voice2Learn supports Class 6 Science, Mathematics, English and Social Science in English for the Tamil Nadu State Board.
 
-## Locked decisions
-- Local-first voice learning application.
-- Frontend: React + Vite.
-- Backend: Python + FastAPI.
-- Speech recognition: faster-whisper, subject to GPU compatibility.
-- Local LLM: Ollama, subject to performance testing.
-- Retrieval: embeddings + FAISS, with a simpler fallback if needed.
-- Database: SQLite.
-- Demo audience: Classes 6-9.
-- Main subject: Science.
-- Privacy: nickname only; audio recordings are not stored.
+The application includes nickname and PIN sign-in, spoken navigation, chapter summaries, full lessons, curriculum questions, quizzes, saved progress and sign-out. Keyboard and touch controls remain available. The local demo requires speech model files and an English reading voice on the device.
 
-## Completed
-- GitHub repository created.
-- SSH authentication configured.
-- Initial project structure committed.
-- FastAPI health endpoint and local CORS foundation added.
-- SQLite-backed learner creation, Science subject listing, and a seeded Science lesson added.
-- Adaptive Science quiz questions, answer evaluation, and persisted learner progress added.
-- Optional lazy local speech-to-text interface and deterministic voice interpretation added.
+## Evidence still needed
 
-## Next
-1. Add and commit API contract and status documents.
-2. Test GPU and local model compatibility.
-3. Build frontend against the implemented local API and mock the remaining endpoints.
-4. Test local Windows CPU/CUDA speech-recognition compatibility, then integrate the educational Q&A workflow.
+A live microphone check missed a greeting. Later microphone activity showed several recognition requests before a response. Stage timings alone cannot identify the words spoken or prove the source of the delay. End-to-end reliability with children, speech differences and classroom noise is still open.
 
-## Risks
-- RTX 5060 compatibility with the speech inference stack.
-- GPU memory when running speech recognition and a local LLM.
-- Speech recognition reliability in the demo environment.
-- Time remaining before feature freeze.
-
-## Working rules
-- Work in small, reviewable changes.
-- Keep API contracts synchronized.
-- Commit working code before major changes.
-- Never commit API keys, local databases or audio recordings.
+Use the [manual](MANUAL.md) for operation, [technology choices](TECHNOLOGY_DECISIONS.md) for the current stack and [offline setup](OFFLINE_READINESS.md) for installation. Earlier sprint reports describe their own revisions.

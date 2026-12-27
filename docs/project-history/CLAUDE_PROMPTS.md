@@ -102,6 +102,22 @@ Please route one read-only follow-up to Profile voice delays and jitter only. En
 
 - **Outcome** The coordinator confirmed the source-only review was sent to the performance thread. Engineering is running the regression independently. Measurements are pending.
 
+## V2L-20261227-003 · Review reported microphone failures
+
+- **Date and destination** 27 December 2026, 10:41 IST · Claude project coordinator
+- **Purpose** Trace the four user-reported problems independently while Codex implements changes.
+- **Delivery** Sent and acknowledged
+- **Prompt fidelity** Exact
+- **Attachments** None
+
+```text
+Pranav tried the microphone and reported no reply to hello, open quiz skipping subject choice, options not being selected and unsolicited Review States of Matter speech. Codex owns all code edits now. Have the existing quiz and speech reviewer audit commit 4d1de81 read-only immediately. Trace each report separately from recognition through interpretation, client action and speech. Check echo, one-word filtering, quiz defaults, automatic hints and accidental submissions. Give specific files, causes, uncertainty and minimal fixes. Have engineering report the previous regression outcome and stop at a safe checkpoint. No production edits, git writes, pushes, real learner data, microphone or new servers. Return findings in this project.
+```
+
+- **Outcome** Claude reviewed revision 4d1de81. The reviewer traced the default Science question to quiz routing and the unsolicited wording to the saved-answer feedback path. The review also identified a stale microphone calibration reading. The triggering action in the original session remains unknown.
+- **Evidence and limits** Engineering reported 446 browser passes and four skips on the earlier revision. A later live greeting was missed. The microphone session stopped at the owner's request. No completed physical retest is claimed.
+- **Next step** Keep the microphone and quiz revisions separate until a new live check is requested.
+
 ## Entry format for future prompts
 
 Append one entry per message. Keep the sent wording fixed and add dated outcome notes underneath. Use a distinct ID for a retry and reference the earlier ID. Mark each private omission as `[REDACTED: category]`. A redacted prompt must be labelled redacted.

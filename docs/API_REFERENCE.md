@@ -1,9 +1,9 @@
 # Voice2Learn — Verified API Reference Manual
 
-**Base URL:** `http://localhost:8000/api`  
-**Protocol:** HTTP/1.1 REST  
-**Data Format:** JSON (UTF-8) / Multipart Form Data (Audio)  
-**Authentication Scheme:** Optional Anonymous / Bearer Token (`Authorization: Bearer <JWT>`)  
+**Base URL:** `http://localhost:8000/api`
+**Protocol:** HTTP/1.1 REST
+**Data Format:** JSON (UTF-8) / Multipart Form Data (Audio)
+**Authentication Scheme:** Bearer Token (`Authorization: Bearer <JWT>`), see section 2.3
 **Verified Against:** OpenAPI Specification (`http://localhost:8000/openapi.json`) and route handlers in `backend/app/api/routes/`
 
 ---
@@ -27,19 +27,21 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
 ### 2.1 System & Health
 
 #### `GET /api/health`
-* **Purpose:** System readiness, provider status check, and runtime health.
+* **Purpose:** What the server can do right now. The check loads, downloads and contacts nothing.
 * **Request:** None.
 * **Response (200 OK):**
 ```json
 {
   "status": "ok",
-  "message": "Voice2Learn backend is running",
-  "stt_backend": "not_configured",
-  "llm_backend": "not_configured",
-  "retrieval_ready": false
+  "message": "...",
+  "offline": true,
+  "speech": {"provider": "local", "state": "loaded"},
+
+  "lessons": "ready"
 }
 ```
-* **Database Operations:** None.
+* `offline` is true when no part of the app may send words or recordings to another company. `status` is `degraded` when speech is unavailable or there are no lessons.
+* **Database Operations:** One read, to see whether there are lessons.
 * **Calling Frontend:** Used during service verification and diagnostics.
 
 ---
@@ -59,7 +61,7 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
   "grade_band": "6-7"
 }
 ```
-* **Validation Rules:** `nickname` (min 2, max 30 chars), `pin` (exactly 4 digits `^\d{4}$`), `grade_band` must be `"6-7"` or `"8-9"`.
+* **Validation Rules:** `nickname` (1 to 40 characters after trimming), `pin` (4 to 12 digits; the sign-in form accepts up to 6), `grade_band` must be `"6-7"` or `"8-9"`.
 * **Database Operations:** `INSERT INTO students`, `INSERT OR IGNORE INTO learners`.
 * **Error Responses:** `409 Conflict` (nickname taken), `422 Unprocessable Entity` (invalid PIN format).
 * **Response (201 Created):**
@@ -89,7 +91,7 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
 }
 ```
 * **Database Operations:** `SELECT FROM students WHERE LOWER(nickname) = ?`, constant-time PIN verification.
-* **Error Responses:** `401 Unauthorized` (incorrect nickname or PIN).
+* **Error Responses:** `401 Unauthorized` (incorrect nickname or PIN), `429 Too Many Requests` with `Retry-After` (after 5 wrong PINs for a nickname; the wait doubles from 30 seconds to 15 minutes).
 * **Response (200 OK):** Identical to register `AuthResponse`.
 
 #### `GET /api/auth/me`
@@ -101,26 +103,15 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
 
 ---
 
-### 2.3 Legacy Learner Management
+### 2.3 Who Can Call What
 
-#### `POST /api/learners`
-* **Purpose:** Create an anonymous learner profile without PIN authentication.
-* **Calling Frontend:** `frontend/src/pages/Welcome.tsx` (`createLearner`)
-* **Request Body:**
-```json
-{
-  "nickname": "Kavitha",
-  "grade_band": "6-7"
-}
-```
-* **Response (201 Created):**
-```json
-{
-  "id": "e2a3b4c5-6789-41bc-9abc-1234567890ab",
-  "nickname": "Kavitha",
-  "grade_band": "6-7"
-}
-```
+Every endpoint needs `Authorization: Bearer <token>` except `GET /api/health`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/curriculum/resolve`, `GET /api/subjects`, `GET /api/lessons/{lesson_id}` and the read-only `GET /api/curriculum/...` endpoints. `backend/tests/test_authorization.py` fails if a new route is open and not on that list.
+
+* **`401`**: no token, an expired or altered token, or a token issued before the PIN was changed.
+* **`403`**: the `learner_id` in the request is not the signed-in learner. The answer is the same whether or not that learner exists.
+* `POST /api/agent/run` ignores `context.learner_id` and uses the signed-in learner.
+* Tokens last 30 days. They are signed with `VOICE2LEARN_SECRET_KEY`, or with a random key created next to the database (`.voice2learn-secret-key`, ignored by git).
+* `POST /api/learners`, which created profiles without a PIN, was removed on 23 December 2026. An adult can add a PIN to an old profile, or replace a forgotten one, with `python -m app.tools.set_learner_pin <nickname>`.
 
 ---
 
@@ -287,9 +278,11 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
     "choices": ["Liquid", "Gas", "Solid", "Plasma"],
     "hint": "Think of ice or a stone."
   },
-  "message": "Question ready"
+  "message": "Question ready",
+  "on_topic": true
 }
 ```
+* `concept_id` also takes the id of a full lesson. `on_topic` is false when its questions have run out and this one is about the whole subject.
 *Note: Correct answers and ratings are never exposed in the question response.*
 
 #### `POST /api/quiz/answer`
@@ -300,9 +293,14 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
 {
   "learner_id": "c1f7a28b-9e4a-4d2b-a01b-8e390c5031b2",
   "question_id": "sci-q01",
-  "answer": "Solid"
+  "answer": "Solid",
+  "attempt_id": "5b0c1b1e-6f0e-4a55-9a51-6c1f0a1c2d3e"
 }
 ```
+* `attempt_id` is optional. The browser chooses it, so it can look the result up if the reply is lost. The same attempt sent again returns its first result and counts once.
+* A question counts once per learner. Any other answer to it returns `duplicate_submission: true`, `points_awarded: 0` and `recorded_answer`, the earlier answer that counted. `correct` then describes that earlier answer.
+* `answer` is the text of an option, not its letter. Options are shown in an order of their own for each learner and question.
+* **Response (409):** the text is not an option of this question, or the `attempt_id` belongs to another question. Nothing is recorded, and the browser loads the question again.
 * **Response (200 OK):**
 ```json
 {
@@ -315,6 +313,12 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
   "correct_answer": "Solid"
 }
 ```
+
+#### `GET /api/quiz/attempts/{attempt_id}?learner_id=...`
+* **Purpose:** Read the result of an answer whose reply was lost. Nothing is graded or saved.
+* **Calling Frontend:** `frontend/src/pages/QuizView.tsx` (`findSavedAnswer`)
+* **Response (200 OK):** `{"result": ...}` with the fields above, or `{"result": null}` when this learner has no such attempt.
+* **Errors:** 401 without a session, 403 for another learner's id.
 
 ---
 
@@ -353,12 +357,16 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
 
 #### `POST /api/progress/position`
 * **Purpose:** Save the learner's active curriculum position for "resume where I left off".
-* **Request Body:** `{"learner_id": "...", "subject_id": "science", "chapter_id": "sci-ch02", "concept_id": "sci-ch02-c01"}`
+* **Request Body:** `{"learner_id": "...", "subject_id": "science", "chapter_id": "sci-ch02", "concept_id": "sci-ch02-c01"}` for a summary, or `{"learner_id": "...", "lesson_id": "science-force-motion"}` for a full lesson. An unknown lesson gives 404, and a mixture 422.
 * **Response (200 OK):** `LearnerPositionResponse`
 
 ---
 
 ### 2.8 Voice Processing & Agent
+
+#### `POST /api/voice/prepare`
+* **Purpose:** Load the speech model, so that the browser opens the microphone only when speech can be understood.
+* **Response:** `{"provider": "local", "state": "loaded"}`, or 503 when the model is not installed. It never downloads one.
 
 #### `POST /api/voice/transcribe`
 * **Purpose:** Transcribe short audio recordings without server-side retention.
@@ -368,14 +376,17 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
 ```json
 {
   "text": "open science unit two",
+  "turn": "complete",
   "metadata": {
     "language": "en",
     "duration_seconds": 2.1,
-    "model": "whisper-large-v3-turbo",
-    "device": "groq"
+    "model": "...",
+    "device": "cpu"
   }
 }
 ```
+* `turn` says whether the words sound finished. The rules are in `backend/app/voice/turns.py`.
+* The server works on a limited number of recordings at a time and refuses more than its queue holds.
 
 #### `POST /api/voice/interpret`
 * **Purpose:** Classify transcribed text into an application command or educational question.
@@ -383,7 +394,7 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
 * **Request Body:**
 ```json
 {
-  "text": "take me to science unit two",
+  "text": "Please open science.",
   "context": {
     "active_quiz": false,
     "screen": "/dashboard",
@@ -398,14 +409,21 @@ The React frontend uses a centralised request utility in `frontend/src/api.ts:re
   "confidence": 0.94,
   "command": "OPEN_LESSON",
   "answer": null,
-  "category": "application",
+  "request": "please open science",
+  "category": null,
   "response": null,
   "clarification": null,
   "source": null
 }
 ```
+* `request` has the words the command came from, without what the learner took back. "Go to science, no, maths" gives only the maths request.
+* `category: "clarification"` with a `response` and no `command` means that nothing should happen and `response` is spoken. Refusals, two requests at once and "what does submit mean?" are answered this way.
+* The commands, their wording and their help are in `backend/app/voice/intents.py`. Longer sentences are read by `backend/app/voice/meaning.py`, together with what is on the screen. See `docs/SPRINT_3E.md`.
 
 #### `POST /api/agent/run`
-* **Purpose:** Execute multi-step AI browser agent reasoning loop (`openai/gpt-oss-120b`).
+* **Purpose** Resolve the request against local curriculum records and supported application routes.
+* A sentence with neither a command nor a place in it opens nothing, and the reply asks for other words.
 * **Request Body:** `AgentRunRequest` (prompt, context, max_steps).
-* **Response (200 OK):** `AgentRunResponse` (run_id, status, steps, final_message, target_url).
+* **Subject on screen:** `context.current_url` may hold a query, such as `/quiz?subject=english`. It decides what "chapter 2" means. See `docs/SPRINT_3A.md`.
+* **Choosing a lesson:** when several lessons fit, the reply has `choices`, a list of ids. Send them back as `context.choosing` with the next words of the learner. See `docs/FULL_LESSONS_BY_VOICE.md`.
+* **Response (200 OK):** `AgentRunResponse` (run_id, status, steps, final_message, target_url, choices).
