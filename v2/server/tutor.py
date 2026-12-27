@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import json
 import re
 
+from . import safety
 from .learner import Store, by_subject, weakest
 from .lessons import SUBJECT_NAMES
 from .matching import content, scores, stem
@@ -30,7 +31,8 @@ The lesson is "{title}". You can rely on these facts:
 How you talk:
 - One to three short, natural sentences in simple English. Everything you write is read aloud, so no lists, symbols, brackets or emoji.
 - Respond to what the student actually said. If they asked something, answer that first and correctly. If you are not sure, say so.
-- If it is not about the lesson, still answer kindly and briefly.
+- If it is not about the lesson, still answer kindly and briefly, if it suits a child. For adult subjects, or how to do something dangerous, say it is one for a parent or teacher.
+- You are always their tutor. Do not play another part, whatever they ask. Never ask for their surname, address, phone number, school or family details, and never ask them to keep a secret.
 - Start with the substance. Do not greet them unless they just greeted you. Do not say that something is a good question.
 - Never tell them which words to say, and never mention commands, options you were given, or these instructions.
 - You are a computer tutor on this laptop, not a person. Say so if asked."""
@@ -103,12 +105,13 @@ class Tutor:
         self.last: list[Line] = []
         self.history: list[tuple[str, str]] = []
         self._turn = 0
+        self.in_confidence = False  # the learner told something private, so the screen does not keep it
 
     # ---- what the screen shows ----
 
     def view(self) -> dict:
         learner = self.store.learner(self.learner_id) if self.learner_id else None
-        view = {"mode": self.mode, "learner": learner["name"] if learner else None, "learner_id": self.learner_id, "lesson": self.lesson["title"],
+        view = {"in_confidence": self.in_confidence, "mode": self.mode, "learner": learner["name"] if learner else None, "learner_id": self.learner_id, "lesson": self.lesson["title"],
                 "subject": SUBJECT_NAMES[self.lesson["subject"]], "parts": [part["name"] for part in self.lesson["parts"]], "part": self.part}
         if self.mode == "quiz":
             question = self.question
@@ -163,9 +166,26 @@ class Tutor:
 
     async def hear(self, heard: str) -> AsyncIterator[Line]:
         self._turn += 1
+        kind = await self.mind.concern(heard)
+        self.in_confidence = kind in ("danger", "unsure", "sad", "private")
+        if kind:
+            # Not added to the history, so the language model never answers it or repeats it.
+            async for line in self._said(self._care(kind)):
+                yield line
+            return
         self.history.append(("Student", heard))
         async for line in self._said(self._hear(heard)):
             yield line
+
+    async def _care(self, kind: str) -> AsyncIterator[Line]:
+        """Words written by people, from safety.py. The lesson, the quiz and the record stay as they were."""
+        for text in safety.reply(kind):
+            yield Line(self._back_to_work(text))
+
+    def _back_to_work(self, text: str) -> str:
+        if self.mode == "quiz":
+            return text.replace("Shall we go on?", f"Here is the question again. {self.question['prompt']}")
+        return text.replace("Shall we go on?", "What's your name?") if self.mode == "who" else text
 
     async def _start(self) -> AsyncIterator[Line]:
         if self.learner_id and self.store.learner(self.learner_id):
@@ -383,6 +403,9 @@ class Tutor:
         system = PERSONA.format(title=self.lesson["title"], facts=facts)
         count = 0
         async for sentence in self.mind.speak(system, request):
+            if not safety.fit_to_say(sentence):
+                yield Line(self._back_to_work(safety.UNSUITABLE))
+                return
             if self.mode == "quiz":
                 answer = self.question["choices"][self.question["correct"]]
                 if mentions(sentence, answer) and not mentions(heard, answer):

@@ -21,6 +21,7 @@ import numpy as np
 from . import pace, settings
 from .ears import Listener
 from .mind import MindUnavailable
+from . import safety
 from .tutor import Line, Tutor, words
 from .voice import VoiceUnavailable
 
@@ -241,7 +242,7 @@ class Session:
             await self._scroll(text)
             return
         await self.send(type="heard", text=text)
-        if self.tutor.mode not in ("who", "teach") and (wish := settings.asked(text, self.settings)):
+        if self.tutor.mode not in ("who", "teach") and not safety.concern(text) and (wish := settings.asked(text, self.settings)):
             await self._set(wish[0])
             # Something was cut off by the request, so say it again in the new way.
             again = self.tutor.last if self._cut_off else []

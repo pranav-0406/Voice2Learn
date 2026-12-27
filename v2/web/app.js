@@ -268,6 +268,7 @@ function showCaption(line) {
 
 function showView(view, scene) {
   if (view.learner_id) learnerId = view.learner_id
+  if (view.in_confidence) $('heard').textContent = '' // somebody else may look at this screen
   $('where').textContent = view.learner ? `${view.learner}, ${view.subject}: ${view.lesson}` : ''
   const state = ['solid', 'liquid', 'gas'].includes(scene) ? scene : null
   if (state || scene || view.mode !== 'lesson') setColour(state ?? view.subject)

@@ -21,6 +21,8 @@ import re
 
 import httpx
 
+from . import safety
+
 MODEL = os.environ.get("V2L_MODEL", "gemma3:4b")
 OLLAMA = os.environ.get("V2L_OLLAMA", "http://127.0.0.1:11434")
 
@@ -189,6 +191,15 @@ class Mind:
         if option is None:
             option = await self._which(heard, state["choices"])
         return Meaning(action, option) if option is not None else Meaning("talk")
+
+    async def concern(self, heard: str) -> str | None:
+        """danger, unsure, sad, unsuitable, private or None. The lists in safety.py work without the model."""
+        if (found := safety.concern(heard)) or not safety.worth_asking(heard):
+            return found
+        try:
+            return safety.second(heard, (await self.ask_json(*safety.messages(heard), timeout=8)).get("kind"))
+        except MindUnavailable:
+            return None
 
     async def _agrees(self, heard: str) -> bool:
         examples = (("yes", True), ("yeah that one", True), ("I think so", True), ("no the other one", False), ("wait, the leaf", False), ("sure", True), ("hmm no", False))

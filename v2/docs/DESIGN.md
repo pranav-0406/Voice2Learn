@@ -37,6 +37,8 @@ The first app matched speech against a list of commands. This version was starte
 
 **Waiting as long as this learner needs.** A fixed wait is too short for some and slow for others. The app measures the pauses inside each learner's own sentences and follows the second longest of the last ten, so one long pause changes nothing. Only the lengths are kept. Code: `server/pace.py`.
 
+**Safety before understanding.** Each sentence goes through `server/safety.py` before anything else. Word lists look first. The model then gives a second opinion, except on short answers such as "the second one", which stay fast. The replies are fixed text. The helpline number was checked on [a government page](https://wcdhry.gov.in/child-help-line-chl/) and must be checked again before real use. This is a safety net and not a detector to rely on: an adult must still be nearby.
+
 **A PIN for adults only.** It is stored as a salted scrypt hash. After five wrong tries there is a wait that doubles, and a restart does not clear it. The PIN keeps learners out of these pages. It does not protect the database file from someone who can open files on the computer.
 
 ## Finding a weak subject

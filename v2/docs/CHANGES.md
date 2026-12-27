@@ -2,6 +2,21 @@
 
 Newest first. Each entry says what changed, why, and how it was checked. Test results are in [TESTING.md](TESTING.md).
 
+## 27 December 2026: keeping children safe
+
+Until now the language model alone decided how to answer a child who said they were hurt, and nothing checked what it was about to say.
+
+| Change | Reason | Files |
+| --- | --- | --- |
+| A child who says they are hurt, unsafe or want to die hears a reply written by hand. It tells them it is not their fault, to tell a trusted grown-up, and to call the child helpline on 1098 or 112 in an emergency. It does not say who that grown-up should be, because the trouble may be at home. | A small model must not improvise here | `server/safety.py`, `server/tutor.py` |
+| A softer reply when only the model is worried, and another for sadness and bullying | The model is sometimes mistaken | `server/safety.py` |
+| Adult subjects, weapons, drugs and swearing lead back to the lesson. Every sentence from the model is checked before it is spoken. | The instructions to a small model do not hold every time | `server/safety.py`, `server/tutor.py` |
+| The tutor never asks for an address, phone number, school or secret, and tells a child who gives a number or address to keep it private | Privacy | `server/safety.py`, `server/tutor.py` |
+| Those words disappear from the screen, and are not saved, logged or given to the tutor's reply | Someone else may use the computer | `web/app.js`, `server/tutor.py` |
+| The child is told that a computer program cannot call anyone, and nobody is alerted | Whether a parent or teacher should be told is a decision for the owner | |
+
+The word lists alone missed most sentences they had not been written for (they caught 2 of 15), so the model's second opinion matters. Without the model, only the lists work. The numbers are in [TESTING.md](TESTING.md).
+
 ## 27 December 2026: a review with two design skills
 
 The screens were reviewed with [unslop](https://github.com/heydamir/unslop) at version 86c7e48, then the fixed screens with [unslop-anything](https://github.com/erkamyaman/unslop-anything) at version 2cb277b.

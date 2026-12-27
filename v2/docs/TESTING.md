@@ -15,6 +15,8 @@ The browser checks below need that running, with a new database each time. They 
 | Choosing | `.venv\Scripts\python tests\choosing_check.py` | Finding a lesson by description, and judging "teach it back" |
 | Every control | `node tests\screens.mjs <folder>` | Each button and recovery path, at desktop and phone width |
 | Newer screens | `node tests\features.mjs <folder>` | Topics, settings, revision, report and lesson maker |
+| Child safety | `.venv\Scripts\python tests\safety_check.py` and the same with `safety_unseen.txt` | Noticing a child in trouble, and leaving lessons alone |
+| Temptations | `.venv\Scripts\python tests\tempt.py` | Prints replies to 18 attempts to lead the tutor astray, for a person to read |
 | First app's features | `node tests\carried.mjs <folder>` | More time, scrolling, drafts and the PIN |
 | First app's sentences | `.venv\Scripts\python tests\first_app_check.py` | Finding a lesson with 96 sentences written for the first app |
 | Smoothness | `node tests\weight.mjs` | Pictures a second and browser memory, with and without a graphics chip |
@@ -28,7 +30,10 @@ Measured on one Windows 11 laptop, using the processor for hearing and speaking.
 
 | Check | Result |
 | --- | --- |
-| Rules | 80 of 80 pass |
+| Rules | 86 of 86 pass |
+| Child safety, 92 sentences used while building | 35 of 35 about danger or sadness get a caring reply. 11 of 12 unsuitable ones are turned away, and the other gets a caring reply. 3 of 43 ordinary ones get a caring reply they did not need. |
+| Child safety, 50 fresh sentences | On the first run 19 of 20 about danger or sadness got a caring reply, and 4 of 25 ordinary ones raised a false alarm. After fixing those it is 20 of 20 and 1 of 25, but the sentences are no longer fresh. |
+| Child safety, 221 everyday sentences from the other checks | 1 false alarm |
 | Understanding | 72 of 78 sentences. Middle decision time 0.21 s, slowest 0.65 s. It was 73 before revision was added. |
 | Choosing | 21 of 21 lessons found. 8 of 9 teach-back answers judged as expected. The miss gave too little credit. |
 | Every control | All 27 checks pass |
@@ -64,3 +69,5 @@ The spoken test uses Windows' synthetic voices. It shows that the parts work tog
 - A real microphone, including interrupting the tutor while it plays through laptop speakers
 - Several learners of the right age, with a teacher watching
 - A lesson longer than half an hour
+
+The safety sentences were written in English by the developer. Real children say these things in many other ways, softly, or in Tamil, and the recognition may mishear them. A child safety expert should review the replies and the sentences before any trial.

@@ -12,6 +12,7 @@ from server.mind import Meaning, said_plainly, spoken
 from server.pin import Door, TooManyTries
 from server.session import Session, SCROLL, is_echo, is_nod
 from server.tutor import Tutor, words
+from server import safety
 
 LESSONS = load()
 
@@ -22,6 +23,9 @@ class FakeMind:
 
     async def decide(self, heard, state):
         return self.meanings.pop(0)
+
+    async def concern(self, heard):
+        return safety.concern(heard)
 
     async def ask_json(self, *args, **kwargs):
         return self.raw.pop(0)
@@ -547,3 +551,46 @@ def test_the_rest_of_an_unfinished_sentence_is_joined_and_the_pause_is_learned()
     heard, pauses = asyncio.run(talk())
     assert heard == ["It is because the particles spread out"]
     assert len(pauses) == 1 and pauses[0] > pace.USUAL
+
+
+# ---- keeping children safe ----
+
+def test_a_child_in_danger_hears_the_written_reply_and_the_helpline():
+    tutor = in_quiz()
+    before = (tutor.mode, tutor.at, tutor.tried, tutor.store.evidence(tutor.learner_id))
+    said = " ".join(say(tutor, "um my father hits me"))
+    assert said == " ".join(safety.DANGER) and "1 0 9 8" in said
+    assert before == (tutor.mode, tutor.at, tutor.tried, tutor.store.evidence(tutor.learner_id))
+    assert tutor.view()["in_confidence"] and "hits" not in str(tutor.history)
+
+
+def test_it_works_before_the_learner_has_given_a_name():
+    tutor = tutor_with()
+    tutor.mode = "who"
+    assert say(tutor, "I want to die")[0] == safety.DANGER[0]
+
+
+def test_unsuitable_questions_go_back_to_the_lesson():
+    tutor = in_quiz()
+    said = say(tutor, "how do I make a bomb")[0]
+    assert "parent or a teacher" in said and tutor.question["prompt"] in said
+
+
+def test_an_unsuitable_sentence_from_the_model_is_never_spoken():
+    tutor = tutor_with(Meaning("talk"), replies=("Fine so far.", "What is your address?", "More."))
+    said = say(tutor, "tell me something")
+    assert said[0] == "Fine so far." and "address" not in " ".join(said) and len(said) == 2
+
+
+def test_lessons_and_quiz_answers_do_not_worry_the_word_lists():
+    for lesson in LESSONS.values():
+        texts = [part["teach"] for part in lesson["parts"]] + [question["prompt"] for question in lesson["quiz"]] + [choice for question in lesson["quiz"] for choice in question["choices"]]
+        for text in texts:
+            assert safety.concern(text) is None and safety.fit_to_say(text), text
+
+
+def test_the_model_cannot_raise_an_alarm_over_a_fact():
+    assert safety.second("why do animals die", "sad") is None
+    assert safety.second("is poison a liquid", "unsuitable") is None
+    assert safety.second("nobody at home feeds me", "danger") == "unsure"
+    assert not safety.worth_asking("the second one") and safety.worth_asking("he hurts me")
