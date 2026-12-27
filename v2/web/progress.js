@@ -28,9 +28,9 @@ function summary(report) {
     return `${name} needs the most help with ${report.weakest}. A good place to start is ${topic.title}.`
   }
   const measured = report.subjects.filter(subject => subject.measured)
-  if (!measured.length) return `There are not enough answers yet to say what ${name} is strong or weak in. A quiz or two in each subject will show it.`
+  if (!measured.length) return `There are not enough clear answers yet to say what ${name} is strong or weak in. A quiz or two in each subject will show it.`
   const missing = report.subjects.filter(subject => !subject.measured).map(subject => subject.name)
-  return `No weak subject so far in ${measured.map(subject => subject.name).join(', ')}.${missing.length ? ` There are not enough answers yet in ${missing.join(', ')}.` : ''}`
+  return `No weak subject so far in ${measured.map(subject => subject.name).join(', ')}.${missing.length ? ` There are not enough clear answers yet in ${missing.join(', ')}.` : ''}`
 }
 
 async function get(address, options) {

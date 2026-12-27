@@ -69,7 +69,7 @@ class Topic:
         if self.answers < ENOUGH_FOR_TOPIC:
             return "not enough answers yet"
         if self.heard < ENOUGH_FOR_TOPIC - SLACK:
-            return "not heard clearly enough yet"
+            return "not heard clearly"
         if self.known < WEAK_BELOW:
             return "needs practice"
         return "strong" if self.known >= STRONG_FROM else "getting there"
@@ -91,7 +91,7 @@ class Subject:
         if self.known is None or self.answers < ENOUGH_FOR_SUBJECT:
             return "not enough answers yet"
         if not self.measured:
-            return "not heard clearly enough yet"
+            return "not heard clearly"
         if self.known < WEAK_BELOW:
             return "needs practice"
         return "strong" if self.known >= STRONG_FROM else "getting there"

@@ -580,7 +580,7 @@ def test_unclear_wrong_answers_do_not_make_a_topic_weak():
     clear = [("english-sea-turtles", False, "answer", 0.02)] * 3
     unclear = [("english-sea-turtles", False, "answer", 0.5)] * 3
     assert trace(clear)["english-sea-turtles"].level == "needs practice"
-    assert trace(unclear)["english-sea-turtles"].level == "not heard clearly enough yet"
+    assert trace(unclear)["english-sea-turtles"].level == "not heard clearly"
     # Enough of them still add up, so a real weakness is not hidden for ever.
     assert trace(unclear * 4)["english-sea-turtles"].level == "needs practice"
 
