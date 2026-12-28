@@ -307,3 +307,79 @@ def test_a_misheard_subject_is_listened_to_again(first, second, result, tries):
         assert len(s.transcriber.heard) == tries
 
     asyncio.run(example())
+
+
+@pytest.mark.parametrize("said, asked", [("Stop.", []), ("No, stop. Go to dashboard.", ["go to dashboard"])])
+def test_stop_silences_the_tutor(said, asked):
+    async def example():
+        s = make()
+        s._begin(s._plain("Think of a chair, the water in your bottle, and the air."))
+        await s._reply
+        await send(s, "playing", id=s._next_id)
+        assert s._sounding
+        s.socket.sent.clear()
+        await speak(s, said)
+        kinds = [message["type"] for message in s.socket.sent]
+        assert "stop" in kinds and s.tutor.heard == asked
+        if not asked:
+            assert "stopped" in kinds and "line" not in kinds and not s._sounding
+
+    asyncio.run(example())
+
+
+def test_stop_works_before_the_learner_has_finished_the_turn():
+    async def example():
+        s = make()
+        s._begin(s._plain("Think of a chair."))
+        await s._reply
+        await send(s, "playing", id=s._next_id)
+
+        async def transcribe(audio):
+            return "Stop."
+        s._write_down = transcribe
+        await s._audio(np.full(4096, 12000, "<i2").tobytes() + bytes(20000))  # only 0.6 seconds of quiet so far
+        await s._early
+        assert not s._sounding and s._turn is None
+
+    asyncio.run(example())
+
+
+def test_go_on_after_stop_repeats_what_was_cut_off():
+    async def example():
+        s = make()
+        s._begin(s._plain("Think of a chair."))
+        await s._reply
+        await send(s, "playing", id=s._next_id)
+        await speak(s, "Stop.")
+        await speak(s, "Go on.")
+        assert s.tutor.heard == ["repeat"]
+
+    asyncio.run(example())
+
+
+def test_a_test_recording_holds_the_turn_but_not_private_words(tmp_path):
+    from server.diary import Diary
+
+    async def example():
+        s = make()
+        s.socket = Diary(s.socket, True, tmp_path)
+        s.note = s.socket.note
+        await speak(s, "option A")
+        s.socket.write()
+        text = (s.socket.folder / "conversation.jsonl").read_text("utf8")
+        assert '"option A"' in text and '"said"' in text and "wait" in text
+        assert (s.socket.folder / "001.wav").stat().st_size > 1000
+        s.socket.heard_sound(bytes(6000))
+        s.note("words", text="a secret")
+        await s.socket.send_text(json.dumps({"type": "view", "in_confidence": True}))
+        s.socket.write()
+        text = (s.socket.folder / "conversation.jsonl").read_text("utf8")
+        assert "a secret" not in text and "not recorded" in text and not (s.socket.folder / "002.wav").exists()
+
+    asyncio.run(example())
+
+
+def test_nothing_is_recorded_unless_it_was_asked_for(monkeypatch):
+    from server import diary
+    monkeypatch.delenv("V2L_RECORD", raising=False)
+    assert diary.wanted() == ""

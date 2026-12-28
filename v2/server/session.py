@@ -15,6 +15,7 @@ import json
 import logging
 import re
 import time
+import traceback
 
 import numpy as np
 
@@ -22,6 +23,7 @@ from . import pace, settings
 from .ears import Listener
 from .mind import MindUnavailable
 from . import safety
+from .stopping import asks_to_stop
 from .tutor import SUBJECTS, SUBJECT_WORDS, Line, Tutor, YES, command, names_choice, words
 from .voice import VoiceUnavailable
 
@@ -58,6 +60,8 @@ def is_echo(text: str, spoken: str) -> bool:
 class Session:
     def __init__(self, socket, tutor: Tutor, detector, transcriber, voice) -> None:
         self.socket, self.tutor, self.transcriber, self.voice = socket, tutor, transcriber, voice
+        self.note = getattr(socket, "note", None) or (lambda what, **details: None)  # only while a test is recorded (diary.py)
+        tutor.note = self.note
         self.listener = Listener(detector, pause=pace.USUAL)
         self._reply: asyncio.Task | None = None
         self._early: asyncio.Task | None = None
@@ -80,6 +84,8 @@ class Session:
         self._missed = 0
         self._pauses: list[float] = []
         self._held = ""  # unfinished words, waiting for the rest
+        self._stopped = False  # the learner said "stop", and has not asked for anything since
+        self._as_said = ""  # their own words, when only a part of them is acted on
         self._starts = 0  # how many turns have begun
         self._ended = 0.0
         self._gap = 0.0  # the silence between the last two turns
@@ -89,6 +95,8 @@ class Session:
             await self.socket.send_text(json.dumps(message, ensure_ascii=False))
 
     async def run(self) -> None:
+        if getattr(self.socket, "note", None):
+            await self.send(type="recording")
         await self.send(type="view", **self.tutor.view())
         self._begin(self.tutor.start())
         try:
@@ -131,7 +139,7 @@ class Session:
     def _interpreting_yes(self) -> bool:
         # Tutor.hear consumes the flag before awaiting its safety check, then
         # clears the selection synchronously when grading actually begins.
-        return self.tutor.pending is not None and self._busy() and " ".join(words(self._unanswered)) in YES
+        return self.tutor.pending is not None and self._busy() and bool(YES.fullmatch(" ".join(words(self._unanswered))))
 
     async def _expire(self) -> None:
         await asyncio.sleep(CONFIRM_SECONDS)
@@ -157,6 +165,8 @@ class Session:
             return  # a button of a question that has already been finished
         if kind == "text" and (text := str(message.get("text", "")).strip()[:500]):
             await self._discard_audio()
+            if (text := await self._halt(text)) is None:
+                return
             await self._stop_talking()
             await self._respond(text)
         elif kind == "setting" and settings.valid(message.get("name"), message.get("value")):
@@ -209,7 +219,7 @@ class Session:
                 if self._sounding:
                     await self.send(type="duck")
             elif event.kind == "paused":
-                self._early = self._audio_task(self._write_down(event.audio))
+                self._early = self._audio_task(self._write_down_early(event.audio))
             elif event.kind == "resumed" and self._early:
                 self._early.cancel()
                 self._early = None
@@ -240,6 +250,37 @@ class Session:
         text = await asyncio.to_thread(self.transcriber.write_down, audio, self._topic())
         return await self._subject_again(audio, text) if self.tutor.mode == "subject" else text
 
+    async def _write_down_early(self, audio: np.ndarray) -> str:
+        """Half a second of quiet is enough to act on "stop". Everything else waits for the end of the turn."""
+        text = await self._write_down(audio)
+        said = " ".join(words(text))
+        if self._sounding and asks_to_stop(said, True) is not None and "stop" not in words(self._recent[-1][1] if self._recent else ""):
+            self._stopped = True
+            await self._stop_talking()
+        return text
+
+    async def _halt(self, text: str) -> str | None:
+        """Silences the tutor if asked to. Returns what is still to be done, or None if that was all."""
+        said, talking = " ".join(words(text)), self._sounding or self._busy() or self._stopped
+        if (rest := asks_to_stop(said, talking)) is None:
+            if self._stopped and said in {"go on", "continue", "carry on", "keep going", "resume", "start again", "you can go on", "okay go on", "please continue"}:
+                self._as_said, text = text, "repeat"  # from the sentence that was cut off
+            self._stopped = False
+            return text
+        if rest:
+            self._stopped = False
+            self._as_said = text
+            await self._stop_talking()
+            return rest
+        if not talking:
+            return "stop"  # already quiet, so the tutor explains what can be done
+        await self._disarm()
+        await self._stop_talking()
+        self._stopped = True
+        await self.send(type="heard", text=text)
+        await self.send(type="stopped")
+        return None
+
     async def _subject_again(self, audio: np.ndarray, text: str) -> str:
         """A subject said alone is easily misheard ("Maths" as "Mother"). Listen again, now expecting a subject.
 
@@ -268,6 +309,9 @@ class Session:
         if before and not before.done():
             await asyncio.wait([before])
         await self.send(type="hearing", on=False)
+        if keep := getattr(self.socket, "heard_sound", None):
+            keep((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
+        waited = time.monotonic()
         if self._reply and not self._sounding:
             await self.send(type="thinking", on=True)
         try:
@@ -278,6 +322,7 @@ class Session:
             await self.send(type="unduck")
             await self._problem("Speech recognition stopped working. You can type below, or restart the app.")
             return
+        self.note("words", text=text, seconds=round(len(audio) / 16000, 2), wait=round(time.monotonic() - waited, 2), while_speaking=self._sounding)
         held, self._held = self._held, ""
         if held and not text:
             text = held
@@ -287,9 +332,11 @@ class Session:
         said = " ".join(words(text))
         # Unlike a one-word reply, a command copied from the tutor's current
         # instructions can feed the exact same instruction back indefinitely.
+        stopping = asks_to_stop(said, self._sounding or self._stopped) is not None and "stop" not in words(spoken)
         command_echo = (said in {"submit", "submit answer", "open quiz", "option a", "option b", "option c"}
                         and f" {said} " in f" {' '.join(words(line_at_start))} ")
-        if not text or command_echo or is_echo(text, spoken):
+        if not text or command_echo or (not stopping and is_echo(text, spoken)):
+            self.note("ignored", why="nothing clear" if not text else "sounds like the tutor's own voice", playing=spoken)
             await self.send(type="unduck")
             if not text and at_start and at_start is self._confirmation:
                 await self._disarm()
@@ -298,14 +345,16 @@ class Session:
                 self._missed += 1
                 self._begin(self._plain("Sorry, I didn't catch that. Could you say it again?"))
             return
-        if self.tutor.confirming and said in YES and turn != self._starts:
+        if self.tutor.confirming and YES.fullmatch(said) and turn != self._starts:
             # More speech followed while this was being written down. It may take the yes back.
+            self.note("ignored", why="a yes followed by more speech")
             await self.send(type="unduck")
             await self._disarm()
             return
-        if self.tutor.confirming and said in YES and (not at_start or at_start is not self._confirmation):
+        if self.tutor.confirming and YES.fullmatch(said) and (not at_start or at_start is not self._confirmation):
             # Said over the read-back, before the choice was heard. Read it back again instead of
             # saving it or staying silent.
+            self.note("ignored", why="a yes said over the read-back")
             self._cancel_timer()
             await self._stop_talking()
             await self.send(type="heard", text=text)
@@ -313,9 +362,12 @@ class Session:
             return
         answers = self.tutor.mode == "quiz" and names_choice(command(text), self.tutor.question["choices"]) is not None  # "see" is C, "right" may be a choice
         if self._sounding and not answers and is_nod(text, self._recent[-1][1] if self._recent else "") and self.tutor.pending is None:
+            self.note("ignored", why="a nod while the tutor talks")
             await self.send(type="unduck")
             return
         self._missed = 0
+        if (text := await self._halt(text)) is None:
+            return
         if SCROLL.match(" ".join(words(text))):
             await self.send(type="unduck")
             await self._scroll(text)
@@ -386,7 +438,8 @@ class Session:
         if SCROLL.match(" ".join(words(text))):
             await self._scroll(text)
             return
-        await self.send(type="heard", text=text)
+        await self.send(type="heard", text=self._as_said or text)
+        self._as_said = ""
         if self.tutor.mode not in ("who", "teach") and not safety.concern(text) and (wish := settings.asked(text, self.settings)):
             await self._disarm()
             await self._set(wish[0])
@@ -471,6 +524,7 @@ class Session:
                     self._lines[self._next_id] = line.text
                 if first:
                     logger.info("Reply started after %.2f s", time.perf_counter() - started)
+                    self.note("reply_started", after=round(time.perf_counter() - started, 2))
                     first, self._unanswered = False, ""
                     self._sounding = self.listener.guarded = not self._text_mode
                 async with self._sending:
@@ -488,6 +542,7 @@ class Session:
             raise
         except Exception:
             logger.exception("The reply failed")
+            self.note("error", text=traceback.format_exc()[-1500:])
             await self._problem("Something went wrong with that reply. Please say it again.")
         finally:
             collecting.cancel()

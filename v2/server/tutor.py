@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import json
 import re
 
-from . import safety
+from . import clock, safety
 from .learner import Store, by_subject, weakest
 from .lessons import SUBJECT_NAMES
 from .matching import content, scores, stem
@@ -102,7 +102,12 @@ _LETTER = "a|ay|b|be|bee|c|see|sea"
 CORRECTION = re.compile(r"\b(?:no|wait|sorry|actually|i mean|i meant|make it|change (?:it |that |my answer )?to)\b")
 # "a" is refused only where it must be the letter, because "it is not a solid" is an answer.
 REFUSED = re.compile(rf"\b(?:not|(?:i )?(?:don t|do not|didn t|did not) (?:want|mean|pick|choose|say)) (?:the )?(?:option |letter )?({_LETTER})(?= (?:(?:but|i|it s|no|option) )*(?:want |mean |meant )?(?:option |letter )?(?:{_LETTER})\b|$)")
-YES = {"yes", "yeah", "yep", "yes yes", "yes please", "yes submit", "yes submit it", "yes it is", "yes that s right"}
+# "Submit" is often written down as one of these. That is safe, because a read-back and a yes must still follow.
+SUBMIT = re.compile(r"\b(?:submit\w*|summit\w*|submission|submet|sub (?:mit|met|meet)|sabmit|some ?it)\b")
+YES = re.compile(r"(?:yes|yeah|yep|yup|ya|yah|haan)(?: (?:yes|yeah|please|that|s|is|it|right|correct|my|the|answer|do|go|ahead|sir|madam|maam|teacher|submit\w*|summit\w*))*")
+TOPICS = re.compile(r"(?:(?:i want to |can you |can we |let s )?(?:go(?: back)? to|open|show(?: me)?|take me(?: back)? to|see|browse|back to) )?(?:the |my |all )?(?:dash ?board|topics|topic list|home|home page|main page|main menu|menu)")
+# Only ordinary code marks an answer. The model may not sound as if it had.
+VERDICT = re.compile(r"\b(?:(?:that|it|you|answer|choice)(?: is|'s|’s| are|'re|’re| was| were| got it)?(?: \w+)? (?:right|correct|wrong|incorrect)|got it right|well done|good job|great job|nice work|exactly|correct answer|right answer|spot on|you got it|not quite|marked|submitted)\b|^(?:correct|right|perfect|excellent)\b", re.I)
 # Agreement that is not a clear yes. The choice is read back again.
 NEARLY_YES = {"okay", "ok", "sure", "right", "correct", "fine", "yes okay", "ok yes", "okay yes", "i think so", "yes i think so", "i m sure"}
 WAS_WRONG = re.compile(r"\b(?:i (?:mean|meant|said)|(?:didn t|did not) (?:say|mean)|change (?:it|that|my answer)|misheard)\b")
@@ -147,6 +152,7 @@ class Tutor:
         self.tried: list[int] = []
         self.hinted = False
         self.pending: int | None = None
+        self.note = lambda what, **details: None  # replaced while a test is recorded
         self.confirming = False
         self.graded = False  # this question is finished, and the next one has not been asked yet
         self.just_saved = False  # an answer was saved in the turn before this one
@@ -228,7 +234,7 @@ class Tutor:
         self._turn += 1
         # A readback authorises one immediate, unambiguous reply only. Revoke it
         # before the first await so interrupted / confidential turns cannot reuse it.
-        accept = self.confirming and " ".join(words(heard)) in YES and "?" not in heard
+        accept = self.confirming and YES.fullmatch(" ".join(words(heard))) and "?" not in heard
         self.confirming = False
         if self.graded:
             self._step()  # they spoke before the next question was asked, so that is where we are now
@@ -300,6 +306,11 @@ class Tutor:
                     yield line
             return
         self.just_saved = False
+        if answer := clock.asked(said):
+            yield Line(answer)
+            if self.mode == "quiz":
+                yield Line("Now, back to the question. " + self.question["prompt"])
+            return
         if said in {"hello", "hi", "hey", "hello there", "hello teacher", "hi teacher", "namaste"}:
             self.name_offered = None
             if self.mode == "who":
@@ -312,6 +323,10 @@ class Tutor:
                 yield Line(f"Hello! {self.lesson['parts'][self.part]['ask']}")
             else:
                 yield Line("Hello! What would you like to learn today?")
+            return
+        if said in {"stop", "stop it", "stop please", "stop talking", "be quiet", "enough"} and self.mode not in ("subject", "teach"):
+            # The voice has already stopped (session.py), so only say what can be done now.
+            yield Line("I've stopped. Tell me when to go on." + (" If you want to leave, say stop the quiz." if self.mode == "quiz" else ""))
             return
         if self.learner_id and said in {"quiz on this lesson", "quiz me on this lesson", "lesson quiz", "quiz this lesson"}:
             if self.home:
@@ -337,7 +352,10 @@ class Tutor:
             self.offered_revision = False
             self.mode = "subject"
             flow = self._pick_subject(request["before"] or request["after"] or "")
-        elif self.learner_id and said in {"topics", "browse topics", "show topics", "show me the topics"}:
+        elif self.mode == "who" and TOPICS.fullmatch(said):
+            yield Line("Tell me your first name, and then I'll show you your topics.")
+            return
+        elif self.learner_id and TOPICS.fullmatch(said):
             self._fresh_question()
             if self.home:
                 self._back_home()
@@ -388,6 +406,7 @@ class Tutor:
             return
         meaning = await self.mind.decide(heard, self.situation())
         action = meaning.action
+        self.note("understood", action=action, option=meaning.option, by="language model")
         if action == "next" and self.offered_revision and not NOT_NOW.search(heard.lower()):
             action = "revise"
         self.offered_revision = False
@@ -533,11 +552,15 @@ class Tutor:
         """A reply written by the model. In a quiz it is held back if it gives the answer away."""
         heard = self.history[-1][1] if self.history else ""
         facts = "\n".join(f"- {fact}" for fact in [part["teach"] for part in self.lesson["parts"]] + self._elsewhere(heard))
-        system = PERSONA.format(title=self.lesson["title"], facts=facts)
+        system = PERSONA.format(title=self.lesson["title"], facts=facts) + "\n" + clock.asked("what is the date")
         count = 0
         async for sentence in self.mind.speak(system, request):
             if not safety.fit_to_say(sentence):
                 yield Line(self._back_to_work(safety.UNSUITABLE))
+                return
+            if self.mode == "quiz" and VERDICT.search(sentence):
+                yield Line("I haven't checked your answer yet. " + (
+                    f"You have chosen {LETTERS[self.pending]}. Will you submit it, or change it?" if self.pending is not None else "Which one would you choose?"))
                 return
             if self.mode == "quiz":
                 answer = self.question["choices"][self.question["correct"]]
@@ -723,12 +746,13 @@ class Tutor:
                 yield line
             return
         option = None if asking else settled_choice(said, choices)
-        submit = re.search(r"\b(?:submit|summit)\b", said) and len(said.split()) <= 7
+        submit = SUBMIT.search(said) and len(said.split()) <= 7 and not (option is not None and command(choices[option]) == said) and (
+            self.pending is not None or re.search(r"\b(?:submit|summit)", said))
         if submit and re.search(r"\b(?:not|don t|do not|cancel|wait|no)\b", said):
             yield Line("All right, I haven't submitted anything." + (f" You still have {LETTERS[self.pending]}." if self.pending is not None else ""))
             return
         if submit:
-            named = settled_choice(re.sub(r"\b(?:i want to|please|submit|summit|my answer|the answer|answer is|answer)\b ?", "", said).strip(), choices)
+            named = settled_choice(re.sub(r"\b(?:i want to|please|my answer|the answer|answer is|answer)\b ?", "", SUBMIT.sub("", said)).strip(), choices)
             if named is not None and named not in self.tried:
                 self.pending = named
             flow = self._read_back() if self.pending is not None else self._plain("Choose an answer first. You can say A, B or C.")
@@ -747,11 +771,11 @@ class Tutor:
             flow = self._ask()
         elif said in {"hint", "give me a hint", "help me"}:
             flow = self._hint()
-        elif said in {"stop", "stop quiz", "exit quiz", "leave quiz"}:
+        elif said in {"stop quiz", "stop the quiz", "stop this quiz", "exit quiz", "exit the quiz", "leave quiz", "leave the quiz", "end quiz", "end the quiz", "close quiz", "close the quiz"}:
             flow = self._leave()
         elif said in {"skip", "skip question", "next question"}:
             flow = self._skip()
-        elif said in YES | NEARLY_YES:
+        elif said in NEARLY_YES or YES.fullmatch(said):
             # A yes that came late, or was not clear, never saves. It gets a new read-back.
             flow = self._read_back() if self.pending is not None else self._plain("Choose an answer first. You can say A, B or C.")
         elif not asking and len(set(re.findall(r"\b(?:option|letter|choice) ([abc])\b", said))) > 1:

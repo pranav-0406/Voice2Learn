@@ -46,6 +46,18 @@ const scenes = {
     ['option C', held('C')],
     ['yes', readBack, true], // not submitted yet, so this can only bring the read-back
   ],
+  // Words from the first test with a real voice, 28 December 2026.
+  retry: [
+    ['open quiz', s => s.mode === 'subject'],
+    ['what is the date today?', s => s.all.includes(String(new Date().getFullYear()))],
+    ['science', s => s.mode === 'quiz' && s.number === 1],
+    ['stop', s => s.stopped && !s.all && s.mode === 'quiz'],
+    ['go on', s => /\?/.test(s.all) && s.mode === 'quiz'],
+    ['option A', held('A')],
+    ['summit', readBack],
+    ['yes, {300} submitted', s => (s.tried.includes(0) || s.number === 2) && s.question.pending === null, true],
+    ['no, stop. {300} Go to dashboard', s => s.mode === 'choosing'],
+  ],
 }
 const scene = process.argv[3] ?? 'lesson', turns = scenes[scene]
 
@@ -95,15 +107,16 @@ for (const [i, [text, check, wait]] of turns.entries()) {
   await page.evaluate(data => speak(data), readFileSync(jobs[i].file).toString('base64'))
   let state = { all: '(no reply)', tried: [] }
   try {
-    await page.waitForFunction(start => { const h = log.findIndex((m, n) => n >= start && m.type === 'heard'); return h >= 0 && log.slice(h).some(m => m.type === 'end') }, from, { timeout: 15000 })
+    await page.waitForFunction(start => { const h = log.findIndex((m, n) => n >= start && m.type === 'heard'); return h >= 0 && log.slice(h).some(m => m.type === 'end' || m.type === 'stopped') }, from, { timeout: 15000 })
     state = await page.evaluate(start => {
-      const mine = log.slice(start), heard = mine.findLast(m => m.type === 'heard'), after = mine.slice(mine.indexOf(heard)), lines = after.filter(m => m.type === 'line'), view = after.findLast(m => m.type === 'view')
-      return { heard: heard.text, all: lines.map(l => l.text).join(' '), wait: (lines[0]?.at - spokeAt) / 1000, ...view, number: view.question?.number, tried: view.question?.tried ?? [] }
+      const mine = log.slice(start), heard = mine.findLast(m => m.type === 'heard'), after = mine.slice(mine.indexOf(heard)), lines = after.filter(m => m.type === 'line'), view = mine.findLast(m => m.type === 'view')
+      const quiet = mine.find(m => m.type === 'stop' && m.at > spokeAt)
+      return { stopped: after.some(m => m.type === 'stopped'), quietAfter: quiet && (quiet.at - spokeAt) / 1000, heard: heard.text, all: lines.map(l => l.text).join(' '), wait: (lines[0]?.at - spokeAt) / 1000, ...view, number: view.question?.number, tried: view.question?.tried ?? [] }
     }, from)
   } catch { state.heard = await page.evaluate(start => JSON.stringify(log.slice(start).map(m => m.type)), from) }
   const good = Boolean(check(state)); done++; failed += !good; inARow = good ? 0 : inARow + 1
   if (state.wait) waits.push(state.wait)
-  console.log(`${good ? 'ok  ' : 'FAIL'} "${text}" heard "${state.heard}" [${state.mode}] ${state.wait?.toFixed(1)}s: ${state.all.slice(0, 130)}`)
+  console.log(`${good ? 'ok  ' : 'FAIL'} "${text}" heard "${state.heard}" [${state.mode}] ${state.wait?.toFixed(1)}s: ${state.stopped ? `silent ${state.quietAfter?.toFixed(1)} s after the word` : state.all.slice(0, 130)}`)
   if (inARow === 3) { console.log('Stopping after three misses in a row.'); break }
   if (shots[i]) { await page.waitForTimeout(2200); await page.screenshot({ path: path.join(out, `${shots[i]}.png`) }) }
 }

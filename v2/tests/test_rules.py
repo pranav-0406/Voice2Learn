@@ -857,3 +857,71 @@ def test_another_quiz_after_a_subject_quiz_asks_for_the_subject():
     tutor.mode, tutor.subject_quiz = "done", True
     say(tutor, "quiz")
     assert tutor.mode == "subject"
+
+
+# ---- what went wrong in the first test with a real voice, 28 December 2026 ----
+
+@pytest.mark.parametrize("said", ["Yes. Submitted.", "Yes, submit.", "Yes, summit.", "Yes, submit it please.", "Yes, that is right.", "Yeah, submit my answer."])
+def test_yes_submitted_saves_the_answer(said):
+    tutor, _ = quiz_with("option B", "submit answer", said)
+    assert len(tutor.store.evidence(tutor.learner_id)) == 1
+
+
+@pytest.mark.parametrize("said", ["Summit.", "Submitted.", "Summit answer.", "Some it.", "Sub mit.", "Submits the answer.", "I want to submit it", "summit it please"])
+def test_words_that_sound_like_submit_bring_the_read_back_and_save_nothing(said):
+    tutor, reply = quiz_with("option B", said)
+    assert tutor.confirming and "Submit B" in reply and not tutor.store.evidence(tutor.learner_id)
+
+
+@pytest.mark.parametrize("sentence", ["Now, let's talk about why that's right.", "You are correct!", "Well done!", "That's not quite it.", "Exactly.", "Your answer is wrong.", "Great, I have submitted that."])
+def test_the_model_cannot_sound_as_if_it_marked_the_answer(sentence):
+    tutor = in_quiz(Meaning("talk"))
+    tutor.mind.replies = (sentence,)
+    say(tutor, "option B")
+    reply = " ".join(say(tutor, "hmm so what about it then"))
+    assert sentence not in reply and "haven't checked" in reply and tutor.pending == 1
+
+
+def test_an_ordinary_reply_in_a_quiz_is_left_alone():
+    from server.tutor import VERDICT
+    for sentence in ("Think about where the water goes.", "A right angle looks like a corner.", "Rice is a crop.", "What do you notice about the shape?"):
+        assert not VERDICT.search(sentence), sentence
+
+
+@pytest.mark.parametrize("said, talking, rest", [
+    ("stop", True, ""), ("no stop", True, ""), ("stop it", False, ""), ("please stop talking", True, ""), ("okay stop now", True, ""), ("can you stop", True, ""), ("i said stop", True, ""),
+    ("no stop go to dashboard", True, "go to dashboard"), ("stop and explain it again", True, "explain it again"), ("stop the quiz", True, "stop the quiz"), ("just wait stop", True, ""),
+    ("don t stop", True, None), ("friction makes the ball stop", True, None), ("friction makes the ball stop", False, None), ("stop signs are red", True, None), ("why does it stop", True, None),
+    ("the bus stop", True, None), ("a full stop", False, None), ("option b", True, None)])
+def test_what_counts_as_stop(said, talking, rest):
+    from server.stopping import asks_to_stop
+    assert asks_to_stop(said, talking) == rest
+
+
+def test_stop_does_not_leave_the_quiz_or_drop_the_choice():
+    tutor, _ = quiz_with("option B", "stop")
+    assert tutor.mode == "quiz" and tutor.pending == 1
+    assert quiz_with("stop the quiz")[0].mode != "quiz"
+
+
+@pytest.mark.parametrize("said", ["go to dashboard", "Open my dashboard", "show me the topics", "take me back to the home page"])
+def test_the_dashboard_can_be_asked_for(said):
+    tutor = tutor_with()
+    say(tutor, said)
+    assert tutor.mode == "choosing"
+
+
+@pytest.mark.parametrize("said, answer", [
+    ("what is the date", "Today is Monday, 28 December 2026."), ("what s the date today", "Today is Monday, 28 December 2026."), ("what day is it", "Today is Monday, 28 December 2026."),
+    ("can you tell me today s date", "Today is Monday, 28 December 2026."), ("what is today", "Today is Monday, 28 December 2026."), ("date please", None), ("what is the time now", "It is 1:05 PM."),
+    ("what year is it", "It is 2026."), ("which month is it", "It is December 2026."), ("what is tomorrow s date", "Tomorrow is Tuesday, 29 December 2026."),
+    ("what is a day", None), ("time", None), ("what is time", "It is 1:05 PM."), ("how long is a day", None), ("the date is on the coin", None), ("what day is independence day", None)])
+def test_the_date_comes_from_the_clock(said, answer):
+    from datetime import datetime
+    from server import clock
+    assert clock.asked(said, datetime(2026, 12, 28, 13, 5)) == answer
+
+
+def test_the_date_is_answered_without_the_model_in_the_middle_of_a_quiz():
+    tutor, reply = quiz_with("option B", "What is the date today?")
+    assert str(__import__("datetime").datetime.now().year) in reply and tutor.pending == 1

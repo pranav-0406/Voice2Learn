@@ -106,6 +106,9 @@ main:has(#opening:not([hidden])) { align-items: stretch; }
 #question { font-size: clamp(1.45rem, 2.4vw, 2.5rem); line-height: 1.18; font-weight: 650; text-wrap: balance; margin-top: .35rem; }
 .asking:not(.mapping) #caption { font-size: 1.1rem; font-weight: 400; line-height: 1.4; min-height: 1.4em; margin: .45rem 0 1rem; letter-spacing: normal; }
 .asking:not(.mapping) #caption[data-same] { opacity: 0; }
+#recording { display: flex; align-items: center; gap: .5rem; font-weight: 650; font-size: .9rem; }
+#recording[hidden] { display: none; }
+#recording::before { content: ""; width: .7rem; height: .7rem; border-radius: 50%; background: #ff5a4f; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 #choices { list-style: none; padding: 0; display: grid; gap: .55rem; }

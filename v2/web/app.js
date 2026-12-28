@@ -6,7 +6,7 @@ let matter, textOnly = false, practice = false, replyText = []
 const diagram = createDiagram($('diagram'))
 const LETTERS = ['A', 'B', 'C']
 
-let controls = '', lostNotice, lostSaid = false, resumeToken, socket, sound, gain, meter, microphone, ear, retry = 0
+let recording = false, controls = '', lostNotice, lostSaid = false, resumeToken, socket, sound, gain, meter, microphone, ear, retry = 0
 let muted = false, started = false, thinking = false, hearing = false, learnerId = null
 let waiting = null          // a line whose sound has not arrived yet
 let queue = [], playing = null, finished = true
@@ -162,9 +162,11 @@ function receive(message) {
     clearProblem()
   } else if (message.type === 'thinking') thinking = message.on
   else if (message.type === 'hearing') hearing = message.on
-  else if (message.type === 'duck' && gain) gain.gain.setTargetAtTime(.18, sound.currentTime, .04)
+  else if (message.type === 'duck' && gain) gain.gain.setTargetAtTime(.06, sound.currentTime, .03)
   else if (message.type === 'unduck') { thinking = false; gain?.gain.setTargetAtTime(1, sound.currentTime, .1) }
   else if (message.type === 'stop') stopSound()
+  else if (message.type === 'recording') { recording = true; $('recording').hidden = false }
+  else if (message.type === 'stopped') { thinking = false; $('caption').textContent = 'Stopped. Say “go on” when you are ready.'; $('caption').hidden = false; $('caption').removeAttribute('data-same') }
   else if (message.type === 'settings') useSettings(message)
   else if (message.type === 'end') { finished = true; thinking = false; replyText = []; playNext() }
   else if (message.type === 'no_voice') useBrowserVoice = true
@@ -408,6 +410,16 @@ function showControls(view, question) {
     target.focus({ preventScroll: true })
   }
 }
+
+// While a test is recorded, the app also notes what the learner could see.
+let noted = ''
+function noteScreen() {
+  const seen = { state: $('state').textContent, caption: $('caption').hidden ? '' : $('caption').textContent, topics: !$('map').hidden, problem: $('problem').hidden ? '' : $('problem').textContent, size: `${innerWidth}x${innerHeight}` }
+  if (noted !== (noted = JSON.stringify(seen))) send({ type: 'screen', ...seen })
+}
+addEventListener('error', event => recording && send({ type: 'screen_error', text: `${event.message} ${event.filename}:${event.lineno}` }))
+addEventListener('unhandledrejection', event => recording && send({ type: 'screen_error', text: String(event.reason?.stack ?? event.reason) }))
+setInterval(() => recording && socket?.readyState === WebSocket.OPEN && noteScreen(), 400)
 
 function showState() {
   // A screen reader's voice reaches the microphone and could be taken for an answer, so these are only announced while it is off.

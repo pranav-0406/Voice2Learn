@@ -16,6 +16,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import diary
+from .diary import Diary
 from .ears import SpeechDetector, Transcriber
 from .learner import ENOUGH_FOR_SUBJECT, Store, by_subject, weakest
 from .lessons import SUBJECT_NAMES, LessonError, load
@@ -339,13 +341,16 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
             chosen = socket.query_params.get("learner", "")
             tutor = Tutor(lessons, store, mind, int(chosen) if chosen.isdecimal() and len(chosen) <= 16 else None)
         token = "resume." + secrets.token_urlsafe(24)
+        recorded = Diary(socket, diary.wanted() == "sound") if diary.wanted() else None
         try:
             if "v2l" in protocols:
                 await socket.send_json({"type": "resume", "token": token})
-            await Session(socket, tutor, LazyDetector(), transcriber, voice).run()
+            await Session(recorded or socket, tutor, LazyDetector(), transcriber, voice).run()
         except (RuntimeError, ConnectionError):
             logger.info("The page was closed")
         finally:
+            if recorded:
+                recorded.write()
             if "v2l" in protocols and tutor.mode == "quiz":
                 tutor.confirming = False
                 tutor.history.clear()
