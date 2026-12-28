@@ -28,7 +28,7 @@ await until(async () => /name/i.test(await caption()))
 await say('Meera')
 await until(async () => /did you say/i.test(await caption()))
 await say('yes')
-check('a new learner is welcomed', await until(async () => /Meera|start with/.test(await caption())))
+check('a new learner is welcomed', await until(async () => /nice to meet you/i.test(await caption())))
 
 await page.click('#topics')
 check('Topics shows all 36 lessons', await until(async () => await page.locator('#map button').count() === 36))
@@ -56,9 +56,10 @@ check('words go back by asking', await page.evaluate(() => !document.documentEle
 
 await say('ask me some questions')
 await until(() => page.locator('#choices button').first().isVisible())
-await page.locator('#choices button').first().click(); await page.waitForTimeout(2500)
-if (/another go|not quite|no\.|hmm|not that|think|hint/i.test(await caption())) await page.locator('#choices button:enabled').first().click()
-await page.waitForTimeout(3000)
+const press = async name => { const button = page.getByRole('button', { name }); await until(() => button.isVisible()); await button.click() }
+await page.locator('#choices button').first().click()
+await press('Submit answer'); await press('Yes, submit') // only this saves the answer
+check('a confirmed answer is saved', await until(async () => (await (await page.request.get(address + '/api/learners')).json()).some(one => one.name === 'Meera' && one.answers === 1)))
 await say('stop the quiz'); await until(async () => await page.locator('#choices button').count() === 0)
 await say("let's revise the old questions from before")
 check('revision starts by asking', await until(async () => await page.locator('#choices button').count() === 3), await caption())
@@ -82,6 +83,7 @@ check(`the model writes a draft (${((Date.now() - began) / 1000).toFixed(0)} s)`
 if (drafted) {
   await page.screenshot({ path: `${out}/draft.png`, fullPage: true })
   await page.click('#check button[type=submit]')
+  await until(async () => await page.locator('#confirm').isVisible() || /is ready/.test(await page.locator('#note').innerText()))
   if (await page.locator('#confirm').isVisible()) await page.click('#sure')
   check('the lesson is added', await until(async () => /is ready/.test(await page.locator('#note').innerText())), await page.locator('#note').innerText())
   await page.goto(address)

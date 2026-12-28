@@ -266,3 +266,23 @@ def test_answering_faster_forgets_the_long_pauses():
         assert s.listener.pause == 1.3
 
     asyncio.run(example())
+
+
+def test_a_cough_does_not_hide_that_a_reply_is_being_made():
+    async def example():
+        s = make()
+        thinking = asyncio.Event()
+
+        async def slow():
+            await thinking.wait()
+            yield Line("Done.")
+        s._begin(slow())
+        await asyncio.sleep(0)
+        await s._audio(np.full(512, 12000, "<i2").tobytes() + bytes(48000))  # too short to be speech
+        assert s._turn is None and s._busy()
+        said = [message for message in s.socket.sent if message["type"] in ("hearing", "thinking")]
+        assert said[-1] == {"type": "thinking", "on": True}
+        thinking.set()
+        await s._reply
+
+    asyncio.run(example())

@@ -116,7 +116,8 @@ main:has(#opening:not([hidden])) { align-items: stretch; }
 #choices [data-offered] { background: var(--dot); color: #14213d; border-color: var(--dot); }
 #choices [data-offered] b { background: #14213d; color: var(--dot); }
 #choices [data-offered]::after { content: ""; flex: none; margin-left: auto; width: .55rem; height: .55rem; border-radius: 50%; background: currentColor; outline: 2px solid; outline-offset: 3px; }
-#choices button:disabled { cursor: default; border-style: dashed; color: var(--soft); text-decoration: line-through; }
+#choices button:disabled { cursor: default; color: var(--soft); }
+#choices [data-tried] { border-style: dashed; text-decoration: line-through; }
 #subject-choices, #quiz-actions { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .6rem; }
 #quiz-actions button:not(.plain), #typing button { background: var(--dot); border-color: var(--dot); color: #14213d; font-weight: 650; }
 #subject-choices button { background: rgb(255 255 255 / .09); }

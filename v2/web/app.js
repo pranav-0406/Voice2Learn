@@ -312,7 +312,7 @@ function showCaption(line) {
   const question = line.view.question
   const read = question?.choices.findIndex(choice => line.text.endsWith(`, ${choice}.`)) ?? -1
   document.querySelectorAll('#choices button').forEach((button, i) => button.toggleAttribute('data-saying', i === read))
-  if (read >= 0) return
+  if (read >= 0 && question.pending !== read) return // "B, Solid." also names the choice that was just taken, and that is shown
   // Keep explanations visible when the next line arrives instantly without audio.
   if (line.textOnly && line.text !== question?.prompt) replyText.push(line.text)
   const text = line.textOnly && replyText.length ? replyText.join(' ') : line.text
@@ -365,6 +365,7 @@ function showControls(view, question) {
     letter.textContent = LETTERS[i]
     button.type = 'button'
     button.disabled = question.graded || question.tried.includes(i)
+    button.toggleAttribute('data-tried', question.tried.includes(i))
     button.toggleAttribute('data-offered', question.pending === i)
     button.setAttribute('aria-pressed', String(question.pending === i))
     button.setAttribute('aria-label', 'Option ' + LETTERS[i] + ', ' + choice)
@@ -409,6 +410,9 @@ function showControls(view, question) {
 }
 
 function showState() {
+  // A screen reader's voice reaches the microphone and could be taken for an answer, so these are only announced while it is off.
+  const announce = textOnly || muted ? 'polite' : 'off'
+  for (const id of ['state', 'heard']) if ($(id).getAttribute('aria-live') !== announce) $(id).setAttribute('aria-live', announce)
   $('state').textContent = socket?.readyState !== WebSocket.OPEN ? 'Connecting' : thinking ? 'Thinking' : textOnly ? 'Keyboard mode' : muted ? 'Microphone off' : hearing ? 'I can hear you' : playing ? 'Speaking' : !microphone?.active ? 'Waiting for microphone' : 'Listening'
 }
 
