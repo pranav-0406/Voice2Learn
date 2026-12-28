@@ -22,7 +22,7 @@ from . import pace, settings
 from .ears import Listener
 from .mind import MindUnavailable
 from . import safety
-from .tutor import Line, Tutor, words
+from .tutor import Line, Tutor, YES, command, names_choice, words
 from .voice import VoiceUnavailable
 
 logger = logging.getLogger("voice2learn")
@@ -130,7 +130,7 @@ class Session:
     def _interpreting_yes(self) -> bool:
         # Tutor.hear consumes the flag before awaiting its safety check, then
         # clears the selection synchronously when grading actually begins.
-        return self.tutor.pending is not None and self._busy() and words(self._unanswered) == ["yes"]
+        return self.tutor.pending is not None and self._busy() and " ".join(words(self._unanswered)) in YES
 
     async def _expire(self) -> None:
         await asyncio.sleep(CONFIRM_SECONDS)
@@ -151,6 +151,9 @@ class Session:
             kind = message.get("type")
         except (ValueError, AttributeError):
             return
+        about = message.get("question")
+        if about and not (self.tutor.mode == "quiz" and self.tutor.question["id"] == about and not self.tutor.graded):
+            return  # a button of a question that has already been finished
         if kind == "text" and (text := str(message.get("text", "")).strip()[:500]):
             await self._discard_audio()
             await self._stop_talking()
@@ -212,6 +215,8 @@ class Session:
             elif event.kind == "dropped":
                 await self.send(type="hearing", on=False)
                 await self.send(type="unduck")
+                if self._busy() and not self._sounding:
+                    await self.send(type="thinking", on=True)  # a cough does not stop the reply being made
             elif event.kind == "finished":
                 self._ended = time.monotonic()
                 early, self._early = self._early, None
@@ -280,14 +285,21 @@ class Session:
                 self._missed += 1
                 self._begin(self._plain("Sorry, I didn't catch that. Could you say it again?"))
             return
-        if self.tutor.confirming and said == "yes" and (
-                not at_start or at_start is not self._confirmation or turn != self._starts):
-            # Heard under the readback, against an older selection, or followed
-            # by more speech while recognition ran. Never save that "yes".
+        if self.tutor.confirming and said in YES and turn != self._starts:
+            # More speech followed while this was being written down. It may take the yes back.
             await self.send(type="unduck")
             await self._disarm()
             return
-        if self._sounding and is_nod(text, self._recent[-1][1] if self._recent else "") and self.tutor.pending is None:
+        if self.tutor.confirming and said in YES and (not at_start or at_start is not self._confirmation):
+            # Said over the read-back, before the choice was heard. Read it back again instead of
+            # saving it or staying silent.
+            self._cancel_timer()
+            await self._stop_talking()
+            await self.send(type="heard", text=text)
+            self._begin(self.tutor.read_back())
+            return
+        answers = self.tutor.mode == "quiz" and names_choice(command(text), self.tutor.question["choices"]) is not None  # "see" is C, "right" may be a choice
+        if self._sounding and not answers and is_nod(text, self._recent[-1][1] if self._recent else "") and self.tutor.pending is None:
             await self.send(type="unduck")
             return
         self._missed = 0
@@ -298,6 +310,7 @@ class Session:
         if not held and not self._sounding and pace.unfinished(text):
             # "It's because..." Wait for the rest. If more speech comes, it is joined to this.
             self._held = text
+            await self.send(type="thinking", on=False)  # it is waiting for the learner
             starts, until = self._starts, time.monotonic() + pace.UNFINISHED_WAIT
             while time.monotonic() < until and self._starts == starts:
                 await asyncio.sleep(0.05)
@@ -378,6 +391,10 @@ class Session:
 
     async def _set(self, changes: dict) -> None:
         self.settings |= changes
+        if changes.get("time") == "normal":
+            self._pauses = []  # "answer faster" also forgets the long pauses learned so far
+            if self.tutor.learner_id:
+                self.tutor.store.set(self.tutor.learner_id, "pauses", [])
         if self.tutor.learner_id:
             for name, value in changes.items():
                 self.tutor.store.set(self.tutor.learner_id, name, value)

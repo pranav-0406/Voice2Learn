@@ -11,27 +11,45 @@ const { chromium } = createRequire(new URL('../../frontend/package.json', import
 const out = path.resolve(process.argv[2] ?? 'test-output')
 mkdirSync(out, { recursive: true })
 
-// [what the learner says, what must be true afterwards]. {500} is a pause of 500 ms.
-const turns = [
-  ['hello', s => s.mode === 'who'],
-  ['My name is David', s => /did you say david/i.test(s.all)],
-  ['yes', s => s.learner === 'David' && s.mode === 'hello'],
-  ['yes, {700} let us start', s => s.mode === 'lesson' && s.part === 0],
-  ['um, {900} my table', s => s.part === 1],
-  ['I do not understand', s => s.part === 1 && /clearer/i.test(s.all)],
-  ['why do the particles shake?', s => s.mode === 'lesson' && s.part === 1],
-  ['can you ask me some questions', s => s.mode === 'quiz' && s.number === 1],
-  ['hello', s => s.mode === 'quiz' && s.number === 1 && !s.tried.length],
-  ['liquid', s => s.mode === 'quiz' && s.tried.length === 1],
-  ['the solid one', s => s.number === 2],
-  ['container', s => s.number === 3],
-  ['I do not know', s => s.number === 3],
-  ['because the particles spread out', s => s.number === 4],
-  ['when you make it hot', s => s.number === 5],
-  ['they stay close together and only vibrate', s => s.mode === 'done'],
-  ['how am I doing', s => /answers|strong|practise|weak/i.test(s.all)],
-]
-const jobs = turns.map(([text], i) => ({ file: path.join(out, `say-${i}.wav`), ssml: `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="Microsoft ${i % 2 ? 'Zira' : 'David'} Desktop">${text.replace(/\{(\d+)\}/g, '<break time="$1ms"/>')}</voice></speak>` }))
+// [what the learner says, what must be true afterwards, true to wait until the tutor has finished speaking]. {500} is a pause of 500 ms.
+const held = letter => s => s.mode === 'quiz' && s.question.pending === 'ABC'.indexOf(letter) && !s.question.confirming
+const readBack = s => s.question?.confirming && /^submit [abc],/i.test(s.all)
+const scenes = {
+  lesson: [
+    ['hello', s => s.mode === 'who'],
+    ['My name is David', s => /did you say david/i.test(s.all)],
+    ['yes', s => s.learner === 'David' && s.mode === 'hello', true],
+    ['yes, {700} let us start', s => s.mode === 'lesson' && s.part === 0],
+    ['um, {900} my table', s => s.part === 1],
+    ['I do not understand', s => s.part === 1 && /clearer/i.test(s.all)],
+    ['why do the particles shake?', s => s.mode === 'lesson' && s.part === 1],
+    ['can you ask me some questions', s => s.mode === 'quiz' && s.number === 1],
+    ['the solid one', held('B')],
+    ['I do not know', s => s.number === 1 && s.question.pending === 1],
+    ['submit answer', readBack],
+    ['yes', s => s.number === 2, true],
+    ['how do solids and liquids differ?', s => s.number === 2],
+  ],
+  // The path that was asked for: hello, open quiz, a subject, option B, a correction, submit answer, then a separate yes.
+  quiz: [
+    ['hello', s => s.mode === 'who'],
+    ['open quiz', s => s.mode === 'subject'],
+    ['science', s => s.mode === 'quiz' && s.number === 1],
+    ['option B', held('B')],
+    ['no, I meant A', held('A')],
+    ['submit answer', readBack],
+    ['yes', s => s.number === 1 && s.tried.includes(0), true],
+    ['option A, {400} no, {300} option B', held('B')],
+    ['submit answer', readBack],
+    ['yes', s => s.number === 2, true],
+    ['no, I meant C', s => s.number === 2 && s.question.pending === null],
+    ['option C', held('C')],
+    ['yes', readBack, true], // not submitted yet, so this can only bring the read-back
+  ],
+}
+const scene = process.argv[3] ?? 'lesson', turns = scenes[scene]
+
+const jobs = turns.map(([text], i) => ({ file: path.join(out, `${scene}-${i}.wav`), ssml: `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="Microsoft ${i % 2 ? 'Zira' : 'David'} Desktop">${text.replace(/\{(\d+)\}/g, '<break time="$1ms"/>')}</voice></speak>` }))
 execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Speech; $f=New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000,'Sixteen','Mono'); foreach($j in ($env:JOBS|ConvertFrom-Json)){ $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.SetOutputToWaveFile($j.file,$f); $s.SpeakSsml($j.ssml); $s.Dispose() }`], { env: { ...process.env, JOBS: JSON.stringify(jobs) }, stdio: 'inherit' })
 
 const browser = await chromium.launch({ channel: process.env.V2L_BROWSER ?? 'msedge', args: ['--autoplay-policy=no-user-gesture-required'] })
@@ -53,6 +71,7 @@ await page.addInitScript(() => {
   window.log = []
   const Real = WebSocket
   window.WebSocket = class extends Real {
+    send(data) { if (data === '{"type":"quiet"}') log.push({ at: performance.now(), type: 'silent' }); super.send(data) }
     constructor(...args) {
       super(...args)
       this.addEventListener('message', ({ data }) => { if (typeof data === 'string') log.push({ at: performance.now(), ...JSON.parse(data) }) })
@@ -68,9 +87,10 @@ await page.waitForFunction(() => log.some(m => m.type === 'end'), null, { timeou
 
 let failed = 0, inARow = 0, done = 0
 const waits = []
-const shots = { 3: 'lesson', 4: 'solid', 7: 'quiz', 9: 'quiz-hint', 15: 'done' }
-for (const [i, [text, check]] of turns.entries()) {
-  // Interrupt the tutor on every turn, without waiting for it to finish. A learner may.
+const shots = scene === 'quiz' ? { 1: 'subject', 4: 'chosen', 5: 'read-back' } : { 3: 'lesson', 4: 'solid', 7: 'quiz' }
+for (const [i, [text, check, wait]] of turns.entries()) {
+  // Interrupt the tutor, without waiting for it to finish. A learner may. A yes waits for the read-back.
+  if (wait) { await page.waitForFunction(() => log.findLastIndex(m => m.type === 'silent') > log.findLastIndex(m => m.type === 'end' || m.type === 'line'), null, { timeout: 30000 }).catch(() => console.log('(the tutor did not fall silent)')); await page.waitForTimeout(500) }
   const from = await page.evaluate(() => log.length)
   await page.evaluate(data => speak(data), readFileSync(jobs[i].file).toString('base64'))
   let state = { all: '(no reply)', tried: [] }
@@ -87,9 +107,6 @@ for (const [i, [text, check]] of turns.entries()) {
   if (inARow === 3) { console.log('Stopping after three misses in a row.'); break }
   if (shots[i]) { await page.waitForTimeout(2200); await page.screenshot({ path: path.join(out, `${shots[i]}.png`) }) }
 }
-await page.goto(new URL('/progress', page.url()).href)
-await page.getByRole('heading', { name: /how david is doing/i }).waitFor()
-await page.screenshot({ path: path.join(out, 'progress.png'), fullPage: true })
 await browser.close()
 waits.sort((a, b) => a - b)
 console.log(`${done - failed} of ${turns.length} turns as expected. Reply starts ${waits[waits.length >> 1]?.toFixed(1)} s after the learner stops (middle value), slowest ${waits.at(-1)?.toFixed(1)} s. Page errors: ${errors.length ? errors.join(' | ') : 'none'}`)

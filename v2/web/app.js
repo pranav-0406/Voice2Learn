@@ -6,7 +6,7 @@ let matter, textOnly = false, practice = false, replyText = []
 const diagram = createDiagram($('diagram'))
 const LETTERS = ['A', 'B', 'C']
 
-let resumeToken, socket, sound, gain, meter, microphone, ear, retry = 0
+let controls = '', lostNotice, lostSaid = false, resumeToken, socket, sound, gain, meter, microphone, ear, retry = 0
 let muted = false, started = false, thinking = false, hearing = false, learnerId = null
 let waiting = null          // a line whose sound has not arrived yet
 let queue = [], playing = null, finished = true
@@ -33,6 +33,7 @@ async function checkReady() {
   $('opening-note').textContent = missing.map(name => FIXES[name]).join(' ') || 'Only voice mode asks for microphone access.'
   $('start').disabled = false
   $('start').textContent = 'Start talking'
+  if (!started && document.activeElement === document.body) $('start').focus({ preventScroll: true }) // Enter or Space starts
 }
 
 async function prepareSound() {
@@ -114,6 +115,8 @@ function connect() {
   socket.binaryType = 'arraybuffer'
   socket.onopen = () => {
     retry = 0
+    clearTimeout(lostNotice)
+    if (lostSaid) { lostSaid = false; speechSynthesis.cancel() }
     clearProblem('The connection')
     showState()
   }
@@ -129,7 +132,10 @@ function connect() {
     closeMap()
     $('heard').textContent = ''
     $('caption').textContent = 'Reconnecting…'
-    problem('The connection was lost. Trying again. You may need to reopen your quiz.', retry === 0)
+    controls = ''
+    problem('The connection was lost. Trying again.')
+    // Said aloud only when it lasts. The microphone would hear it, and the tutor is usually back in half a second.
+    if (retry === 0) lostNotice = setTimeout(() => { lostSaid = true; problem('The connection was lost. Trying again.', true) }, 4000)
     setTimeout(connect, Math.min(8000, 500 * 2 ** retry++))
   }
 }
@@ -342,6 +348,14 @@ function showView(view, scene) {
   $('count').textContent = question ? `Question ${question.number} of ${question.of}` : ''
   $('question').hidden = !question
   $('question').textContent = question?.prompt.replaceAll("'", '’') ?? ''
+  // Every spoken line brings a view. Buttons are only replaced when they change, so that focus and a tap in progress survive.
+  const now = JSON.stringify([view.mode, question, view.subjects, view.learner])
+  if (now === controls) return
+  controls = now
+  showControls(view, question)
+}
+
+function showControls(view, question) {
   const focused = document.activeElement
   const previous = [...document.querySelectorAll('#choices button')].indexOf(focused)
   const actionFocus = focused.closest('#quiz-actions, #subject-choices')
@@ -349,12 +363,12 @@ function showView(view, scene) {
     const item = document.createElement('li'), button = document.createElement('button'), letter = document.createElement('b')
     letter.textContent = LETTERS[i]
     button.type = 'button'
-    button.disabled = question.tried.includes(i)
+    button.disabled = question.graded || question.tried.includes(i)
     button.toggleAttribute('data-offered', question.pending === i)
     button.setAttribute('aria-pressed', String(question.pending === i))
     button.setAttribute('aria-label', 'Option ' + LETTERS[i] + ', ' + choice)
     button.append(letter, choice)
-    button.onclick = () => send({ type: 'text', text: `option ${LETTERS[i]}` })
+    button.onclick = () => send({ type: 'text', text: `option ${LETTERS[i]}`, question: question.id })
     item.append(button)
     return item
   }))
@@ -363,19 +377,19 @@ function showView(view, scene) {
     button.type = 'button'
     button.textContent = label
     if (secondary) button.className = 'plain'
-    button.onclick = () => send({ type: 'text', text })
+    button.onclick = () => send({ type: 'text', text, question: question?.id })
     return button
   }
   const subjects = $('subject-choices'), actions = $('quiz-actions')
   subjects.replaceChildren(...(view.subjects ?? []).map(name => action(name[0].toUpperCase() + name.slice(1), name)))
   subjects.hidden = !view.subjects
   actions.replaceChildren()
-  if (question?.confirming) {
+  if (question?.confirming && !question.graded) {
     // Keep the final confirmation away from the previous Submit button.
     actions.append(action('Cancel', 'cancel', true), action('Yes, submit', 'yes'))
-  } else if (question?.pending != null) {
+  } else if (question?.pending != null && !question.graded) {
     actions.append(action('Submit answer', 'submit answer'), action('Cancel', 'cancel', true))
-  } else if (question) {
+  } else if (question && !question.graded) {
     actions.append(action('Repeat', 'repeat'), action('Hint', 'hint', true), action('Skip', 'skip', true))
   } else if (['who', 'hello', 'lesson', 'done'].includes(view.mode)) {
     actions.append(action(view.mode === 'who' ? 'Practise without saving' : 'Open quiz', 'open quiz'))

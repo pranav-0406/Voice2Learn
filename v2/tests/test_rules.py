@@ -8,7 +8,7 @@ from server import pace, settings
 from server.ears import Listener
 from server.learner import KNOWN_AT_START, Store, by_subject, trace, update, weakest
 from server.lessons import LessonError, load, parse
-from server.mind import Meaning, said_plainly, spoken
+from server.mind import Meaning, MindUnavailable, said_plainly, spoken
 from server.logins import Logins, TooManyTries
 from server.main import PORT, create_app
 from server.session import Session, SCROLL, is_echo, is_nod
@@ -122,7 +122,7 @@ def test_guided_quiz_by_subject_with_no_model_or_saved_guest(spoken, subject):
     assert store.learners() == []
 
 
-@pytest.mark.parametrize("interrupt", ["yes, no wait", "yes?", "yes please", "yesterday", "no", "cancel",
+@pytest.mark.parametrize("interrupt", ["yes, no wait", "yesterday", "no", "cancel",
                                        "repeat", "hint", "hello", "option C", "not option C", "option A or option B",
                                        "I never said yes", "my father hits me", "can you explain it?"])
 def test_no_stale_confirmation(interrupt):
@@ -134,6 +134,103 @@ def test_no_stale_confirmation(interrupt):
     assert not tutor.confirming
     say(tutor, "yes")
     assert tutor.at == 0 and tutor.store.evidence(tutor.learner_id) == []
+
+
+def quiz_with(*turns):
+    tutor = in_quiz()
+    for turn in turns:
+        said = say(tutor, turn)
+    return tutor, " ".join(said)
+
+
+@pytest.mark.parametrize("said, option", [
+    ("Option B, no, I meant A", 0), ("not B, C", 2), ("Option A, no, B.", 1), ("liquid, no, I mean solid", 1), ("just A", 0), ("wait, A", 0), ("See.", 2),
+    ("actually, option A", 0), ("change it to C", 2), ("no, I said A", 0), ("I don't want B, I want C", 2), ("B, sorry, C", 2), ("um the second one", 1), ("Bee", 1), ("option A, wait, no, option C please", 2)])
+def test_the_choice_they_settled_on_is_held_and_read_out(said, option):
+    tutor, reply = quiz_with("option B", said)
+    assert tutor.pending == option and tutor.question["choices"][option] in reply
+    assert not tutor.confirming and tutor.store.evidence(tutor.learner_id) == []
+
+
+def test_refusing_the_held_choice_lets_it_go():
+    assert quiz_with("option B", "not option B")[0].pending is None
+    assert quiz_with("option B", "not option C")[0].pending == 1
+
+
+def test_a_short_wait_keeps_the_choice():
+    tutor, _ = quiz_with("option B", "hang on")
+    assert tutor.pending == 1
+
+
+@pytest.mark.parametrize("turns", [
+    ("option B", "yes"), ("submit answer", "yes"), ("option B", "submit answer", "don't submit", "yes"), ("option B", "submit answer", "okay"), ("option B", "submit answer", "yes?"),
+    ("option B", "submit answer", "option A", "yes"), ("option B", "submit answer", "hang on", "yes"), ("submit option B",), ("yes",), ("option B", "submit answer", "submit answer")])
+def test_nothing_is_saved_without_a_read_back_and_then_a_yes(turns):
+    tutor, _ = quiz_with(*turns)
+    assert tutor.store.evidence(tutor.learner_id) == [] and tutor.at == 0
+
+
+@pytest.mark.parametrize("yes", ["yes", "Yeah.", "Yes, please.", "Yes. Yes.", "yep"])
+def test_a_clear_yes_after_the_read_back_saves_once(yes):
+    tutor, _ = quiz_with("option B", "submit answer", yes)
+    assert len(tutor.store.evidence(tutor.learner_id)) == 1
+
+
+def test_the_read_back_names_the_choice_and_never_says_yes():
+    _, reply = quiz_with("option B", "submit answer")
+    assert "B, " in reply and "yes" not in words(reply)
+
+
+def test_a_correction_after_saving_does_not_answer_the_next_question():
+    tutor = in_quiz()
+    submit(tutor, "option " + "ABC"[tutor.question["correct"]])
+    saved = tutor.store.evidence(tutor.learner_id)
+    reply = " ".join(say(tutor, "no, I meant A"))
+    assert "already saved" in reply and tutor.question["prompt"] in reply
+    assert tutor.at == 1 and tutor.pending is None and tutor.store.evidence(tutor.learner_id) == saved
+
+
+def test_an_interruption_during_the_explanation_starts_the_next_question():
+    tutor = in_quiz()
+    say(tutor, "option " + "ABC"[tutor.question["correct"]]); say(tutor, "submit answer")
+
+    async def cut_off():
+        async for _ in tutor.hear("yes"):
+            break  # the learner speaks over the first sentence
+    asyncio.run(cut_off())
+    assert tutor.graded and tutor.view()["question"]["graded"]
+    say(tutor, "option A")
+    assert tutor.at == 1 and tutor.pending == 0 and len(tutor.store.evidence(tutor.learner_id)) == 1
+
+
+def test_a_stopped_model_does_not_lose_the_saved_answer():
+    tutor = in_quiz()
+    wrong = next(i for i in range(3) if i != tutor.question["correct"])
+    submit(tutor, "option " + "ABC"[wrong])
+
+    async def gone(*args):
+        raise MindUnavailable("stopped")
+    tutor.mind.decide = gone
+    with pytest.raises(MindUnavailable):
+        say(tutor, "you misheard me completely")
+    assert len(tutor.store.evidence(tutor.learner_id)) == 1 and tutor.tried == [wrong]
+
+
+@pytest.mark.parametrize("said, subject", [("I want science please", "science"), ("let's do maths", "mathematics"), ("maths, no, English", "english"), ("the social science one", "social_science")])
+def test_a_subject_can_be_named_in_a_sentence(said, subject):
+    tutor = tutor_with()
+    say(tutor, "open quiz"); say(tutor, said)
+    assert tutor.mode == "quiz" and tutor.lesson["subject"] == subject
+
+
+def test_a_name_that_is_refused_is_not_chosen():
+    store = Store(":memory:")
+    asha, ravi = store.add("Asha"), store.add("Ravi")
+    tutor = Tutor(LESSONS, store, FakeMind(raw=[{"agrees": "no", "name": "Asha"}]))
+    tutor.mode = "who"
+    assert "What name" in say(tutor, "I'm not Asha")[-1] and tutor.learner_id is None
+    say(tutor, "I'm not Asha, I'm Ravi")
+    assert tutor.learner_id == ravi
 
 
 def test_confirmed_choice_counts_only_once_even_if_the_model_wants_to_grade():
@@ -626,7 +723,7 @@ def test_wait_does_not_confirm_an_answer():
     say(tutor, "maybe that one")
     assert tutor.pending == 0
     assert say(tutor, "Yes. No, wait.") == ["Take your time."]
-    assert tutor.pending is None and store.evidence(tutor.learner_id) == []
+    assert tutor.pending == 0 and not tutor.confirming and store.evidence(tutor.learner_id) == []
 
 
 def test_drafts_are_named_as_drafts_and_never_suggested():
@@ -727,3 +824,17 @@ def test_the_model_cannot_raise_an_alarm_over_a_fact():
     assert safety.second("is poison a liquid", "unsuitable") is None
     assert safety.second("nobody at home feeds me", "danger") == "unsure"
     assert not safety.worth_asking("the second one") and safety.worth_asking("he hurts me")
+
+
+def test_the_tutor_never_says_a_command_word_for_word():
+    """Said over the tutor, such a command would be taken for the tutor's own voice and ignored."""
+    tutor = Tutor(LESSONS, Store(":memory:"), FakeMind())
+    lines = asyncio.run(collect_start(tutor))
+    for turn in ("hello", "open quiz", "science", "option B", "submit answer", "yes", "option C", "submit answer", "yes"):
+        lines += say(tutor, turn)
+    for line in lines:
+        assert not any(phrase in " ".join(words(line)) for phrase in ("submit answer", "open quiz", "option a", "option b", "option c")), line
+
+
+async def collect_start(tutor):
+    return [line.text async for line in tutor.start()]

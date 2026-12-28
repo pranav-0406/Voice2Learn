@@ -18,7 +18,8 @@ from .matching import content, scores, stem
 from .revision import choose, due_now
 from .mind import Mind, MindUnavailable, PLACES, SOUNDS_LIKE
 
-GREETING = "Hello! What's your first name? Or say open quiz to practise without saving."
+# The tutor never speaks a command word for word. A learner who says it at that moment would be taken for an echo.
+GREETING = "Hello! What's your first name? Or we can do a quiz without saving anything."
 LETTERS = "ABC"
 RIGHT = ("Yes, that's it.", "That's right.", "Exactly.", "Yes, well done.")
 WRONG_ONCE = ("Not quite.", "Good try, but no.", "Hmm, not that one.")
@@ -81,8 +82,8 @@ def about(lesson: dict) -> str:
     return f"{lesson['title']}. {lesson['id'].replace('-', ' ')}"
 
 
-def listed(names: list[str]) -> str:
-    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+def listed(names: list[str], joined: str = "and") -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} {joined} {names[-1]}"
 
 
 SUBJECTS = {name.lower(): key for key, name in SUBJECT_NAMES.items()}
@@ -92,10 +93,41 @@ SUBJECT_WORDS = "|".join(SUBJECTS)
 QUIZ = re.compile(rf"(?:(?:can|could) (?:i|we|you) |i want (?:to )?|let s )?"
                   rf"(?:(?:open|start|take|do|try|play|give me) )?(?:(?:a|the|my) )?"
                   rf"(?:(?P<before>{SUBJECT_WORDS}) )?quiz(?: me)?(?: (?:on|in|for) (?P<after>{SUBJECT_WORDS}))?")
-OPTION = re.compile(r"(?:no (?:wait )?|actually |i mean |i meant |change (?:it |my answer )?to |"
-                    r"i (?:think (?:it s )?|choose |pick |want )|my answer is |it s |select )?"
-                    r"(?:the )?(?:(?:option|letter|choice|answer|number) )?([a-z0-9]+)(?: one| option)?")
+OPTION = re.compile(r"(?:(?:um+|uh+|no|wait|oh|just|actually|yes|okay|but) )*(?:(?:i (?:mean|meant|said)|change (?:it |that |my answer )?to|make it|"
+                    r"i (?:think|choose|pick|want)(?: it s)?|i ll (?:take|go with)|my answer is|the answer is|it s|select) )?"
+                    r"(?:the )?(?:(?:option|letter|choice|answer|number) )?([a-z0-9]+)(?: one| option)?(?: please| instead)?")
 POSITIONS = {**SOUNDS_LIKE, **PLACES, "1": 0, "one": 0, "2": 1, "two": 1, "3": 2, "three": 2}
+_LETTER = "a|ay|b|be|bee|c|see|sea"
+# What comes after one of these replaces what came before it.
+CORRECTION = re.compile(r"\b(?:no|wait|sorry|actually|i mean|i meant|make it|change (?:it |that |my answer )?to)\b")
+# "a" is refused only where it must be the letter, because "it is not a solid" is an answer.
+REFUSED = re.compile(rf"\b(?:not|(?:i )?(?:don t|do not|didn t|did not) (?:want|mean|pick|choose|say)) (?:the )?(?:option |letter )?({_LETTER})(?= (?:(?:but|i|it s|no|option) )*(?:want |mean |meant )?(?:option |letter )?(?:{_LETTER})\b|$)")
+YES = {"yes", "yeah", "yep", "yes yes", "yes please", "yes submit", "yes submit it", "yes it is", "yes that s right"}
+# Agreement that is not a clear yes. The choice is read back again.
+NEARLY_YES = {"okay", "ok", "sure", "right", "correct", "fine", "yes okay", "ok yes", "okay yes", "i think so", "yes i think so", "i m sure"}
+WAS_WRONG = re.compile(r"\b(?:i (?:mean|meant|said)|(?:didn t|did not) (?:say|mean)|change (?:it|that|my answer)|misheard)\b")
+
+
+def names_choice(said: str, choices: list[str]) -> int | None:
+    """The one choice these exact words stand for: its letter, its place or its full text."""
+    exact = [i for i, choice in enumerate(choices) if command(choice) == said]
+    if len(exact) == 1:
+        return exact[0]
+    match = OPTION.fullmatch(said)
+    if match and match[1] in POSITIONS:
+        return POSITIONS[match[1]]
+    if match:
+        exact = [i for i, choice in enumerate(choices) if command(choice) == match[1]]
+    return exact[0] if len(exact) == 1 else None
+
+
+def settled_choice(said: str, choices: list[str]) -> int | None:
+    """What they settled on: "B, no, I meant A" and "not B, A" are both A."""
+    if (whole := names_choice(said, choices)) is not None:
+        return whole
+    kept = re.sub(r"\b(?:but|i want|it s) ", "", REFUSED.sub(" ", said))
+    last = " ".join(CORRECTION.split(kept)[-1].split())
+    return names_choice(last, choices) if last else None
 
 
 def command(text: str) -> str:
@@ -116,6 +148,9 @@ class Tutor:
         self.hinted = False
         self.pending: int | None = None
         self.confirming = False
+        self.graded = False  # this question is finished, and the next one has not been asked yet
+        self.just_saved = False  # an answer was saved in the turn before this one
+        self.knows_submit = False  # they have submitted once, so the reminder is not needed any more
         self.practice = False
         self.subject_quiz = False
         self.right_first_time = 0
@@ -140,7 +175,7 @@ class Tutor:
             view["subjects"] = list(self._subjects().values())
         if self.mode == "quiz":
             question = self.question
-            view["question"] = {"prompt": question["prompt"], "choices": question["choices"], "tried": self.tried,
+            view["question"] = {"id": question["id"], "graded": self.graded, "prompt": question["prompt"], "choices": question["choices"], "tried": self.tried,
                                 "pending": self.pending, "confirming": self.confirming, "revising": self.home is not None, "number": self.at + 1, "of": len(self.questions)}
         if self.mode == "choosing":
             view["map"] = self.map()
@@ -193,8 +228,10 @@ class Tutor:
         self._turn += 1
         # A readback authorises one immediate, unambiguous reply only. Revoke it
         # before the first await so interrupted / confidential turns cannot reuse it.
-        accept = self.confirming and re.fullmatch(r"yes[.!]?", heard.strip(), re.I)
+        accept = self.confirming and " ".join(words(heard)) in YES and "?" not in heard
         self.confirming = False
+        if self.graded:
+            self._step()  # they spoke before the next question was asked, so that is where we are now
         kind = await self.mind.concern(heard)
         self.in_confidence = kind in ("danger", "unsure", "sad", "private")
         if kind:
@@ -218,9 +255,11 @@ class Tutor:
 
     async def _start(self) -> AsyncIterator[Line]:
         if self.mode == "quiz":
-            self.confirming = False
-            self.in_confidence = False
-            status = f"{LETTERS[self.pending]} is selected. Say submit answer to review it." if self.pending is not None else "Take your time."
+            self.confirming = self.in_confidence = False
+            if self.graded:
+                self._step()
+        if self.mode == "quiz":
+            status = f"You chose {LETTERS[self.pending]}, {self.question['choices'][self.pending]}. It is not submitted yet." if self.pending is not None else "Take your time."
             yield Line(f"We're back. {status}", "text:?")
             async for line in self._ask():
                 yield line
@@ -253,14 +292,24 @@ class Tutor:
 
     async def _hear(self, heard: str, accept: bool) -> AsyncIterator[Line]:
         said = command(heard)
+        if self.mode in ("quiz", "done", "hello") and self._changes_saved_answer(heard):
+            self.just_saved = False
+            yield Line("That answer is already saved, so I can't change it." + (" This is a new question." if self.mode == "quiz" else ""))
+            if self.mode == "quiz":
+                async for line in self._ask():
+                    yield line
+            return
+        self.just_saved = False
         if said in {"hello", "hi", "hey", "hello there", "hello teacher", "hi teacher", "namaste"}:
             self.name_offered = None
             if self.mode == "who":
-                yield Line("Hello! What name shall I call you? You can also say open quiz.")
+                yield Line("Hello! What name shall I call you? Or we can do a quiz first.")
             elif self.mode == "quiz":
                 yield Line("Hi! I'm here. Take your time with this question.")
             elif self.mode == "subject":
                 yield Line("Hi! Which subject would you like?")
+            elif self.mode == "lesson":
+                yield Line(f"Hello! {self.lesson['parts'][self.part]['ask']}")
             else:
                 yield Line("Hello! What would you like to learn today?")
             return
@@ -323,16 +372,13 @@ class Tutor:
                 yield line
             return
         if self.mode == "quiz" and len(self.tried) == 1 and MISHEARD.search(heard.lower()):
-            # Only a wrong first answer can be taken back. The next one counts as "after a hint", because the hint was given.
-            self.store.take_back(self.learner_id, self.question["id"])
-            self.tried, self.hinted = [], True
+            # Understand first. If the model has stopped, the saved answer must stay as it was.
             meaning = await self.mind.decide(heard, self.situation())
-            yield Line("Sorry, I misheard you, so that one doesn't count.")
             if meaning.action in ("choose", "unsure_choice"):
-                async for line in self._check(meaning.option):
+                async for line in self._answer_again(meaning.option):
                     yield line
             else:
-                yield Line("What was your answer?")
+                yield Line("Sorry. What was your answer?")
             return
         meaning = await self.mind.decide(heard, self.situation())
         action = meaning.action
@@ -363,7 +409,9 @@ class Tutor:
 
     async def _who(self, heard: str) -> AsyncIterator[Line]:
         people = {person["name"]: person["id"] for person in self.store.learners()}
-        known = next((name for name in people if mentions(heard, name)), None)
+        refused = {name for name in people if re.search(rf"\b(?:not|isn't|isnt|never) (?:called |named )?{re.escape(name)}\b", heard, re.I)}
+        named = [name for name in people if mentions(heard, name) and name not in refused]
+        known = named[0] if len(named) == 1 else None
         if known:
             self.learner_id = people[known]
         else:
@@ -379,7 +427,7 @@ class Tutor:
             else:
                 raw = await self.mind.ask_json(messages + [{"role": "user", "content": heard}], form)
             name = " ".join(str(raw.get("name", "")).split()).strip(" .'-")
-            if name and not mentions(heard, name):
+            if name and ({"option", "quiz", "answer", "submit"} & set(words(name)) or not mentions(heard, name) or name.casefold() in {other.casefold() for other in refused}):
                 name = ""
             if self.name_offered and raw.get("agrees") == "yes":
                 self.learner_id = self.store.add(self.name_offered)
@@ -633,37 +681,63 @@ class Tutor:
             yield Line("All right. What would you like to learn?")
             return
         available = self._subjects()
-        subject = SUBJECTS.get(said)
-        if subject not in available:
-            yield Line(f"Which subject would you like? {listed(list(available.values()))}.", "mixed")
+        last = CORRECTION.split(re.sub(rf"\b(?:not|don t want) (?:{SUBJECT_WORDS})\b", " ", said))[-1]  # "maths, no, science"
+        named = {SUBJECTS[found] for found in re.findall(rf"\b(?:{SUBJECT_WORDS})\b", last)}
+        if re.search(r"\b(?:any|anything|whatever|you choose|you pick|don t mind|surprise)\b", last) and not named:
+            named = {self.lesson["subject"]}
+        if len(named) != 1 or not named <= set(available):
+            if named or not (lesson := self._names_lesson(said)):
+                yield Line(f"Which subject would you like: {listed(list(available.values()), 'or')}?", "mixed")
+                return
+            self._open(lesson["id"])
+            async for line in self._teach(f"Let's look at {lesson['title']}."):
+                yield line
             return
-        async for line in self._start_quiz(subject):
+        async for line in self._start_quiz(named.pop()):
             yield line
 
+    def _changes_saved_answer(self, heard: str) -> bool:
+        """They want to change the answer that was just saved, but a new question is already here."""
+        return self.just_saved and self.pending is None and not (self.mode == "quiz" and self.tried) and bool(WAS_WRONG.search(" ".join(words(heard))))
+
+    async def read_back(self) -> AsyncIterator[Line]:
+        """The only thing that a yes can agree to. It must not contain "yes", because the microphone may hear it."""
+        async for line in self._said(self._read_back()):
+            yield line
+
+    async def _read_back(self) -> AsyncIterator[Line]:
+        self.confirming = self.knows_submit = True
+        yield Line(f"Submit {LETTERS[self.pending]}, {self.question['choices'][self.pending]}?")
+
     async def _quiz_turn(self, heard: str, said: str, accept: bool) -> AsyncIterator[Line]:
+        """Quiz answers. A choice is only held until it has been submitted, read back and agreed to in a separate turn."""
+        choices, asking = self.question["choices"], "?" in heard and not said.startswith("submit")
         if accept and self.pending is not None:
             async for line in self._answer(self.pending):
                 yield line
             return
-        if re.fullmatch(r"(?:please )?submit(?: (?:my |the )?answer)?(?: please)?[.!]?", heard.strip(), re.I):
-            if self.pending is None:
-                yield Line("Pick an answer first. You can say option A, B or C.")
-            else:
-                self.confirming = True
-                yield Line(f"Submit {LETTERS[self.pending]}, {self.question['choices'][self.pending]}? Say yes or cancel.")
+        option = None if asking else settled_choice(said, choices)
+        submit = re.search(r"\b(?:submit|summit)\b", said) and len(said.split()) <= 7
+        if submit and re.search(r"\b(?:not|don t|do not|cancel|wait|no)\b", said):
+            yield Line("All right, I haven't submitted anything." + (f" You still have {LETTERS[self.pending]}." if self.pending is not None else ""))
             return
-        corrected = re.fullmatch(r"(?:option )?[abc] (?:no |sorry )?(?:wait |i (?:mean|meant) |actually |make it )+(?:option )?([abc])", said)
-        if corrected:
-            said = corrected[1]
-        if WAITS.match(heard.lower().strip()):
+        if submit:
+            named = settled_choice(re.sub(r"\b(?:i want to|please|submit|summit|my answer|the answer|answer is|answer)\b ?", "", said).strip(), choices)
+            if named is not None and named not in self.tried:
+                self.pending = named
+            flow = self._read_back() if self.pending is not None else self._plain("Choose an answer first. You can say A, B or C.")
+        elif option is not None:
+            flow = self._answer_again(option) if self.tried and MISHEARD.search(heard.lower()) else self._check(option)
+        elif refused := REFUSED.search(said):
+            if self.pending == POSITIONS[refused[1]]:
+                self.pending = None
+            flow = self._plain("All right, not that one. Which answer would you like?")
+        elif WAITS.match(heard.lower().strip()):
+            flow = self._plain("Take your time.")  # the choice stays held
+        elif said in {"no", "cancel", "cancel answer", "clear", "clear answer", "change my answer", "start over"}:
             self.pending = None
-            yield Line("Take your time.")
-            return
-        if said in {"no", "cancel", "cancel answer", "clear", "clear answer", "change my answer", "start over"}:
-            self.pending = None
-            yield Line("Cleared. Which answer would you like?")
-            return
-        if said in {"repeat", "repeat question", "say that again", "read the question"}:
+            flow = self._plain("All right. Which answer would you like?")
+        elif said in {"repeat", "repeat question", "say that again", "read the question"}:
             flow = self._ask()
         elif said in {"hint", "give me a hint", "help me"}:
             flow = self._hint()
@@ -671,23 +745,25 @@ class Tutor:
             flow = self._leave()
         elif said in {"skip", "skip question", "next question"}:
             flow = self._skip()
-        elif said in {"yes", "yeah", "okay", "ok", "sure"} or (
-                re.search(r"\b(yes|submit|cancel|don t|do not|not|wait)\b", said)
-                and not re.fullmatch(r"no wait (?:option )?[abc]", said)):
-            yield Line("Nothing submitted. Say submit answer when you're ready." if self.pending is not None else
-                       "Choose an answer first. You can say option A, B or C.")
-            return
-        elif self.tried and MISHEARD.search(heard.lower()):
-            flow = self._act(heard)
-        elif (match := OPTION.fullmatch(said)) and match[1] in POSITIONS and "?" not in heard:
-            flow = self._check(POSITIONS[match[1]])
-        elif re.search(r"\b(?:option|letter|choice) [abc]\b", said):
-            yield Line("Please choose just one answer, like option B.")
-            return
+        elif said in YES | NEARLY_YES:
+            # A yes that came late, or was not clear, never saves. It gets a new read-back.
+            flow = self._read_back() if self.pending is not None else self._plain("Choose an answer first. You can say A, B or C.")
+        elif not asking and len(set(re.findall(r"\b(?:option|letter|choice) ([abc])\b", said))) > 1:
+            flow = self._plain("Please choose just one answer, like option B.")
         else:
-            exact = [i for i, choice in enumerate(self.question["choices"]) if command(choice) == said]
-            flow = self._check(exact[0]) if len(exact) == 1 and "?" not in heard else self._act(heard)
+            flow = self._act(heard)
         async for line in flow:
+            yield line
+
+    async def _plain(self, text: str) -> AsyncIterator[Line]:
+        yield Line(text)
+
+    async def _answer_again(self, option: int) -> AsyncIterator[Line]:
+        """Only a wrong first answer can be taken back. The next one counts as "after a hint", because the hint was given."""
+        self.store.take_back(self.learner_id, self.question["id"])
+        self.tried, self.hinted = [], True
+        yield Line("Sorry, I misheard you, so that one doesn't count.")
+        async for line in self._check(option):
             yield line
 
     async def _start_quiz(self, subject: str | None = None) -> AsyncIterator[Line]:
@@ -711,12 +787,12 @@ class Tutor:
         self.mode, self.at, self.right_first_time = "quiz", 0, 0
         self._fresh_question()
         count = {3: "three", 5: "five"}.get(len(self.questions), str(len(self.questions)))
-        yield Line(f"Here are {count} questions. Choose an option, then say submit answer.")
+        yield Line(f"Here are {count} questions. Choose an answer. When you are sure, submit it, and I'll check it with you first.")
         async for line in self._ask():
             yield line
 
     def _fresh_question(self) -> None:
-        self.tried, self.hinted, self.pending, self.confirming = [], False, None, False
+        self.tried, self.hinted, self.pending, self.confirming, self.graded = [], False, None, False, False
 
     async def _ask(self) -> AsyncIterator[Line]:
         yield Line(self.question["prompt"], "text:?")
@@ -726,10 +802,10 @@ class Tutor:
 
     async def _check(self, option: int) -> AsyncIterator[Line]:
         if option in self.tried or option not in range(len(self.question["choices"])):
-            yield Line("Pick another option.")
+            yield Line("You tried that one already. Which other answer would you like?" if option in self.tried else "You can choose A, B or C.")
             return
         self.pending = option
-        yield Line(f"{LETTERS[option]} selected. Change it or say submit answer.")
+        yield Line(f"{LETTERS[option]}, {self.question['choices'][option]}.{'' if self.knows_submit else ' Will you submit it, or change it?'}")
 
     async def _answer(self, option: int) -> AsyncIterator[Line]:
         question, self.pending = self.question, None
@@ -739,7 +815,8 @@ class Tutor:
         right = option == question["correct"]
         if not self.tried:
             self.store.record(self.learner_id, self.lesson["id"], right, "answer_after_hint" if self.hinted else "answer", question["id"], question["choices"][option])
-        chosen = question["choices"][option]
+        chosen, self.just_saved = question["choices"][option], True
+        self.graded = right or bool(self.tried)
         if right:
             self.right_first_time += not self.tried
             yield Line(f"{chosen}. {RIGHT[self._turn % len(RIGHT)]}", self._picture(), cheer=True)
@@ -761,22 +838,32 @@ class Tutor:
         wanted = set(words(self.question["because"] + " " + self.question["prompt"]))
         return max(self.lesson["parts"], key=lambda part: len(wanted & set(words(part["teach"]))))["scene"]
 
-    async def _advance(self) -> AsyncIterator[Line]:
+    def _step(self) -> str:
+        """Moves on from a finished question at once, so that an interruption cannot leave it open."""
         if self.at + 1 < len(self.questions):
             self.at += 1
             if self.home or self.subject_quiz:
                 self.lesson = self._home_of[self.question["id"]]
             self._fresh_question()
+            return "question"
+        self._fresh_question()
+        if self.home:
+            self._back_home()
+            return "revised"
+        self.mode = "done"
+        return "done"
+
+    async def _advance(self) -> AsyncIterator[Line]:
+        now = self._step()
+        if now == "question":
             yield Line("Next one." if self.at + 1 < len(self.questions) else "Last one.")
             async for line in self._ask():
                 yield line
             return
-        if self.home:
-            self._back_home()
+        if now == "revised":
             yield Line(f"That's your revision done. You remembered {self.right_first_time} of {len(self.questions)} on your first try.", "mixed")
             yield Line(f"The ones you knew will come back later, and the others sooner. Shall we carry on with {self.lesson['title']}?")
             return
-        self.mode = "done"
         yield Line(f"That was the last question. You got {self.right_first_time} of {len(self.questions)} on your first try.", "mixed")
         if self.subject_quiz:
             yield Line("Would you like another quiz or a lesson?")

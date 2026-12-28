@@ -48,6 +48,10 @@ class Quiz:
         self.confirming = text == "submit answer"
         yield Line("Submit answer B?" if self.confirming else "Done.")
 
+    async def read_back(self):
+        self.confirming = True
+        yield Line("Submit answer B?")
+
 
 def make(keyboard=False):
     return Session(Socket(keyboard), Quiz(), Detector(), None, None)
@@ -167,8 +171,15 @@ def test_no_late_confirmation_on_interrupt(interrupt):
                 gate.set()
                 await asyncio.wait([pending])
                 await s._reply
-        assert s.tutor.saved == 0 and not s.tutor.confirming
-        assert s.tutor.pending == 1
+        assert s.tutor.saved == 0 and s.tutor.pending == 1
+        if interrupt == "too_early":
+            # It is read back again, and only a yes after that one saves.
+            assert s.tutor.confirming
+            await send(s, "quiet")
+            await speak(s, "yes")
+            assert s.tutor.saved == 1
+        else:
+            assert not s.tutor.confirming
 
     asyncio.run(example())
 
@@ -211,4 +222,47 @@ def test_new_speech_during_interpretation_prevents_a_late_grade():
         assert tutor.store.evidence(tutor.learner_id) == []
 
     started, resume = asyncio.Event(), asyncio.Event()
+    asyncio.run(example())
+
+
+def test_a_button_of_a_finished_question_does_nothing():
+    async def example():
+        s = make(keyboard=True)
+        s.tutor.question = s.tutor.question | {"id": "new"}
+        s.tutor.graded = False
+        await send(s, "text", text="option A", question="old")
+        assert s.tutor.heard == [] and s._reply is None
+        await send(s, "text", text="option A", question="new")
+        await s._reply
+        assert s.tutor.heard == ["option A"]
+        s.tutor.graded = True
+        await send(s, "text", text="yes", question="new")
+        assert s.tutor.heard == ["option A"]
+
+    asyncio.run(example())
+
+
+@pytest.mark.parametrize("said", ["see", "C", "Gas."])
+def test_an_answer_said_over_the_tutor_is_not_taken_for_a_nod(said):
+    async def example():
+        s = make()
+        s.tutor.pending = None
+        s._begin(s._plain("Which state of matter fills its whole container?"))
+        await s._reply
+        await send(s, "playing", id=s._next_id)
+        await speak(s, said)
+        assert s.tutor.heard == [said]
+
+    asyncio.run(example())
+
+
+def test_answering_faster_forgets_the_long_pauses():
+    async def example():
+        s = make()
+        s._pauses = [2.4, 2.4, 2.4]
+        s._set_pace()
+        assert s.listener.pause > 2
+        await s._set({"time": "normal"})
+        assert s.listener.pause == 1.3
+
     asyncio.run(example())

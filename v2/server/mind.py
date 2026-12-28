@@ -97,7 +97,7 @@ def said_plainly(heard: str, choices: list[str]) -> int | None:
     if said and len(said) <= 2 and said[-1] in SOUNDS_LIKE and set(said[:-1]) <= {"option", "um", "uh", "answer", "letter", *SOUNDS_LIKE}:
         return SOUNDS_LIKE[said[-1]]
     letters = [SOUNDS_LIKE[after] for word, after in zip(said, said[1:]) if word in ("option", "answer", "letter") and after in SOUNDS_LIKE]
-    if letters:
+    if letters and not {"not", "don", "didn"} & set(said):
         return letters[-1]
     refusing = {"not", "no", "don", "isn", "doesn", "nor"} & set(said)
     if refusing and not (refusing == {"no"} and any(" no " in f" {choice.lower()} " for choice in choices)):
