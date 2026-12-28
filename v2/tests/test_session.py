@@ -286,3 +286,24 @@ def test_a_cough_does_not_hide_that_a_reply_is_being_made():
         await s._reply
 
     asyncio.run(example())
+
+
+@pytest.mark.parametrize("first, second, result, tries", [
+    ("Mother.", "Maths.", "Maths.", 2), ("Mother.", "Science, maths or social science.", "Mother.", 2),
+    ("", "Science.", "", 1), ("Hello.", "Science.", "Hello.", 1), ("In science.", "Maths.", "In science.", 1), ("I do not know yet", "Maths.", "I do not know yet", 1)])
+def test_a_misheard_subject_is_listened_to_again(first, second, result, tries):
+    class Ears:
+        heard = []
+
+        def write_down(self, audio, topic):
+            self.heard.append(topic)
+            return second if topic else first
+
+    async def example():
+        s = make()
+        s.tutor.mode, s.transcriber = "subject", Ears()
+        s.transcriber.heard = []
+        assert await s._write_down(np.zeros(16)) == result
+        assert len(s.transcriber.heard) == tries
+
+    asyncio.run(example())

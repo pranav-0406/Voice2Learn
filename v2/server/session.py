@@ -22,7 +22,7 @@ from . import pace, settings
 from .ears import Listener
 from .mind import MindUnavailable
 from . import safety
-from .tutor import Line, Tutor, YES, command, names_choice, words
+from .tutor import SUBJECTS, SUBJECT_WORDS, Line, Tutor, YES, command, names_choice, words
 from .voice import VoiceUnavailable
 
 logger = logging.getLogger("voice2learn")
@@ -42,6 +42,7 @@ def is_nod(text: str, playing: str = "") -> bool:
 
 ECHO_DELAY = 0.7  # seconds for a sound to leave the speaker, reach the microphone and be noticed as speech
 OVERHEARD = 1.0  # a line must have played this long before the turn ended for four of its words to be picked up
+EXPECTED = {"hello", "hi", "yes", "no", "stop", "cancel", "go back", "wait", "help", "repeat", "anything", "you choose"}  # clear replies to "which subject?"
 CONFIRM_SECONDS = 45  # Expire the readback, never the selected answer.
 
 
@@ -236,7 +237,19 @@ class Session:
         return " ".join(before + [text for at, text in self._recent if began < at < ended - OVERHEARD])
 
     async def _write_down(self, audio: np.ndarray) -> str:
-        return await asyncio.to_thread(self.transcriber.write_down, audio, self._topic())
+        text = await asyncio.to_thread(self.transcriber.write_down, audio, self._topic())
+        return await self._subject_again(audio, text) if self.tutor.mode == "subject" else text
+
+    async def _subject_again(self, audio: np.ndarray, text: str) -> str:
+        """A subject said alone is easily misheard ("Maths" as "Mother"). Listen again, now expecting a subject.
+
+        The hint is never used first, because with it breaths and knocks turn into subjects.
+        """
+        said = command(text)
+        if not 0 < len(said.split()) <= 2 or re.search(rf"\b(?:{SUBJECT_WORDS})\b", said) or said in EXPECTED:
+            return text
+        again = await asyncio.to_thread(self.transcriber.write_down, audio, "Science, maths, English or social science.")
+        return again if command(again) in SUBJECTS else text
 
     def _topic(self) -> str:
         """Words likely to be said now. They help recognition with short answers."""
