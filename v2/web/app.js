@@ -118,6 +118,7 @@ function connect() {
     clearTimeout(lostNotice)
     if (lostSaid) { lostSaid = false; speechSynthesis.cancel() }
     clearProblem('The connection')
+    clearProblem('Please wait for the connection')
     showState()
   }
   socket.onmessage = ({ data }) => typeof data === 'string' ? receive(JSON.parse(data)) : receiveSound(data)
