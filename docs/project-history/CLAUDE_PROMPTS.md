@@ -133,6 +133,21 @@ Start two new read-only Voice2Learn V2 review threads for today’s sprint. Use 
 - **Outcome** 28 December 2026. Claude completed two read-only reviews. The quiz review traced the missing confirmation and subject prompt. The reviewers also identified lost quiz context on reconnect, lost keyboard focus, corrections that could affect a later question and the risk of accepting a stale yes.
 - **Evidence** The reviews covered source at 6fd1118. Codex exercised the guided quiz with simulated inputs and isolated desktop and phone-width browser sessions, including a forced reconnect. All 13 sprint files match the snapshot published at 9668312. Later fixes are listed in the [development record](CHANGES.md). No physical microphone check was part of this review.
 
+## V2L-20261228-002 · V2 gaps and performance review
+
+- **Date and destination** 28 December 2026, 18:34 IST · Voice2Learn · Rebuild Voice2Learn from scratch
+- **Purpose** Identify remaining barriers to independent study and priorities for interface and performance work.
+- **Delivery** Acknowledged
+- **Prompt fidelity** Exact
+- **Attachments** None
+
+```text
+What is still missing from the standalone Voice2Learn V2 app? Review the current v2 code read-only, including the opening page, voice states, quiz and progress. Give Codex your top three remaining gaps for independent learning, specific UI improvements and the most promising latency or jitter fixes. Cite relevant files, distinguish measured results from hypotheses, and flag any work already in progress. Reply here only. No edits, tests, downloads, microphone, recordings, learner data, Git writes or new threads.
+```
+
+- **Outcome** 28 December 2026. Claude identified repeated questions inflating the estimate of learning, little practice after a second mistake and no short study plan for the day. It recommended clearer lesson controls and prioritising live speech over the thinking indicator.
+- **Evidence** This was a read-only review. The suggestions about competing transcription jobs and gaps in audio playback are hypotheses. Local preview V2L-20261228-C09 passed 387 automated tests, two isolated quiz journeys, simulated voice indicators and an Edge rendering check. In that check the reduced-motion canvas made zero size reads during two idle seconds, down from 110. The review did not measure microphone performance or involve learners.
+
 ## Entry format for future prompts
 
 Append one entry per message. Keep the sent wording fixed and add dated outcome notes underneath. Use a distinct ID for a retry and reference the earlier ID. Mark each private omission as `[REDACTED: category]`. A redacted prompt must be labelled redacted.
