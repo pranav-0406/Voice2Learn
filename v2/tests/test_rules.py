@@ -82,14 +82,80 @@ def test_a_lesson_with_a_missing_hint_is_refused_with_its_name():
 
 # ---- marking ----
 
+def submit(tutor, text="x"):
+    before = tutor.store.evidence(tutor.learner_id)
+    say(tutor, text)
+    assert tutor.pending is not None and not tutor.confirming
+    say(tutor, "submit answer")
+    assert tutor.confirming and tutor.store.evidence(tutor.learner_id) == before
+    return say(tutor, "yes")
+
+
+@pytest.mark.parametrize("spoken,subject", [
+    ("science", "science"), ("math", "mathematics"), ("English", "english"), ("social science", "social_science")])
+def test_guided_quiz_by_subject_with_no_model_or_saved_guest(spoken, subject):
+    store = Store(":memory:")
+    tutor = Tutor(LESSONS, store, FakeMind())
+    assert "Hello" in say(tutor, "Hello!")[0]
+    assert "Which subject" in say(tutor, "Um, open quiz please")[0]
+    assert len(tutor.view()["subjects"]) == 4
+    say(tutor, "not science")
+    assert tutor.mode == "subject"
+    say(tutor, spoken)
+    assert tutor.view()["practice"] and tutor.view()["learner_id"] is None
+    assert tutor.mode == "quiz" and len(tutor.questions) == 3
+    for q in tutor.questions:
+        assert tutor.question is q and tutor.lesson["subject"] == subject and not tutor.lesson.get("draft")
+        say(tutor, "Option B")
+        assert tutor.pending == 1 and not tutor.confirming
+        say(tutor, "yes")
+        assert tutor.pending == 1 and tutor.question is q
+        say(tutor, "submit answer")
+        say(tutor, "change it to C")
+        assert tutor.pending == 2 and not tutor.confirming
+        say(tutor, "cancel")
+        assert tutor.pending is None and tutor.question is q
+        submit(tutor, "option " + "ABC"[q["correct"]])
+    assert tutor.mode == "done" and tutor.right_first_time == 3
+    rows = tutor.store.evidence(tutor.learner_id)
+    assert [r["lesson_id"] for r in rows] == [q["id"].split("/")[0] for q in tutor.questions]
+    assert store.learners() == []
+
+
+@pytest.mark.parametrize("interrupt", ["yes, no wait", "yes?", "yes please", "yesterday", "no", "cancel",
+                                       "repeat", "hint", "hello", "option C", "not option C", "option A or option B",
+                                       "I never said yes", "my father hits me", "can you explain it?"])
+def test_no_stale_confirmation(interrupt):
+    tutor = in_quiz(Meaning("talk"))
+    say(tutor, "option B")
+    say(tutor, "submit answer")
+    assert tutor.confirming
+    say(tutor, interrupt)
+    assert not tutor.confirming
+    say(tutor, "yes")
+    assert tutor.at == 0 and tutor.store.evidence(tutor.learner_id) == []
+
+
+def test_confirmed_choice_counts_only_once_even_if_the_model_wants_to_grade():
+    tutor = in_quiz(Meaning("choose", 1))
+    say(tutor, "that one")
+    assert tutor.pending == 1
+    say(tutor, "yes")
+    assert not tutor.store.evidence(tutor.learner_id)
+    assert tutor.question["choices"][1] in say(tutor, "submit answer")[0]
+    say(tutor, "Yes.")
+    say(tutor, "yes")
+    assert len(tutor.store.evidence(tutor.learner_id)) == 1
+
+
 def test_a_wrong_answer_gets_a_hint_and_a_second_try_and_only_the_first_try_counts():
     tutor = in_quiz()
     question = tutor.question
     wrong = (question["correct"] + 1) % 3
     tutor.mind.meanings = [Meaning("choose", wrong), Meaning("choose", question["correct"])]
-    first = say(tutor)
+    first = submit(tutor)
     assert question["hint"] in first and question["because"] not in first and tutor.question is question
-    assert question["because"] in say(tutor)
+    assert question["because"] in submit(tutor)
     assert [row["right"] for row in tutor.store.evidence(tutor.learner_id)] == [False]
     assert tutor.at == 1
 
@@ -98,8 +164,8 @@ def test_two_wrong_answers_explain_and_move_on():
     tutor = in_quiz()
     question = tutor.question
     tutor.mind.meanings = [Meaning("choose", (question["correct"] + n) % 3) for n in (1, 2)]
-    say(tutor)
-    assert any("The answer is" in line for line in say(tutor)) and tutor.at == 1
+    submit(tutor)
+    assert any("The answer is" in line for line in submit(tutor)) and tutor.at == 1
 
 
 def test_an_unsure_answer_is_not_marked_until_it_is_confirmed():
@@ -136,10 +202,10 @@ def test_a_finished_quiz_ends_and_can_be_restarted_with_wrong_questions_first():
     tutor = in_quiz()
     missed = tutor.question["id"]
     tutor.mind.meanings = [Meaning("choose", (tutor.question["correct"] + n) % 3) for n in (1, 2)]
-    say(tutor), say(tutor)
+    submit(tutor), submit(tutor)
     while tutor.mode == "quiz":
         tutor.mind.meanings = [Meaning("choose", tutor.question["correct"])]
-        say(tutor)
+        submit(tutor)
     assert tutor.mode == "done" and tutor.right_first_time == 4
     tutor.mind.meanings = [Meaning("start_quiz")]
     say(tutor)
@@ -316,7 +382,7 @@ def test_revision_visits_other_lessons_and_comes_back():
     tutor.store.record(tutor.learner_id, other["id"], False, "answer", other["quiz"][0]["id"], "x")
     say(tutor)
     assert tutor.mode == "quiz" and tutor.lesson is other and tutor.view()["question"]["revising"]
-    say(tutor)
+    submit(tutor)
     assert tutor.lesson is first and tutor.mode == "hello" and tutor.home is None
     assert tutor.store.evidence(tutor.learner_id)[-1]["lesson_id"] == other["id"]
 
@@ -540,13 +606,14 @@ def test_a_misheard_answer_does_not_count():
     wrong = (tutor.question["correct"] + 1) % 3
     right = tutor.question["correct"]
     mind.meanings = [Meaning("choose", wrong)]
-    say(tutor, "that one")
+    submit(tutor, "that one")
     assert [row["right"] for row in store.evidence(tutor.learner_id)] == [False]
     mind.meanings = [Meaning("choose", right)]
     assert "misheard" in " ".join(say(tutor, f"no, I said {tutor.question['choices'][right]}"))
     assert store.evidence(tutor.learner_id) == [] and tutor.pending == right
     mind.meanings = [Meaning("choose", right)]
     question = tutor.question["id"]
+    say(tutor, "submit answer")
     say(tutor, "yes")
     rows = store.evidence(tutor.learner_id)
     assert [(row["right"], row["kind"], row["question"]) for row in rows] == [(True, "answer_after_hint", question)]

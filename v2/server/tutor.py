@@ -16,8 +16,9 @@ from .learner import Store, by_subject, weakest
 from .lessons import SUBJECT_NAMES
 from .matching import content, scores, stem
 from .revision import choose, due_now
-from .mind import Mind, MindUnavailable
+from .mind import Mind, MindUnavailable, PLACES, SOUNDS_LIKE
 
+GREETING = "Hello! What's your first name? Or say open quiz to practise without saving."
 LETTERS = "ABC"
 RIGHT = ("Yes, that's it.", "That's right.", "Exactly.", "Yes, well done.")
 WRONG_ONCE = ("Not quite.", "Good try, but no.", "Hmm, not that one.")
@@ -84,6 +85,24 @@ def listed(names: list[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
+SUBJECTS = {name.lower(): key for key, name in SUBJECT_NAMES.items()}
+SUBJECTS.update({"math": "mathematics", "mathematics": "mathematics", "social": "social_science",
+                 "social studies": "social_science", "sst": "social_science"})
+SUBJECT_WORDS = "|".join(SUBJECTS)
+QUIZ = re.compile(rf"(?:(?:can|could) (?:i|we|you) |i want (?:to )?|let s )?"
+                  rf"(?:(?:open|start|take|do|try|play|give me) )?(?:(?:a|the|my) )?"
+                  rf"(?:(?P<before>{SUBJECT_WORDS}) )?quiz(?: me)?(?: (?:on|in|for) (?P<after>{SUBJECT_WORDS}))?")
+OPTION = re.compile(r"(?:no (?:wait )?|actually |i mean |i meant |change (?:it |my answer )?to |"
+                    r"i (?:think (?:it s )?|choose |pick |want )|my answer is |it s |select )?"
+                    r"(?:the )?(?:(?:option|letter|choice|answer|number) )?([a-z0-9]+)(?: one| option)?")
+POSITIONS = {**SOUNDS_LIKE, **PLACES, "1": 0, "one": 0, "2": 1, "two": 1, "3": 2, "three": 2}
+
+
+def command(text: str) -> str:
+    """Normalise politeness and initial hesitations only. Never use this to accept a submission."""
+    return re.sub(r"^(?:(?:um+|uh+|erm+|please|okay) )+| please$", "", " ".join(words(text)))
+
+
 class Tutor:
     def __init__(self, lessons: dict[str, dict], store: Store, mind: Mind, learner_id: int | None = None) -> None:
         self.lessons, self.store, self.mind = lessons, store, mind
@@ -96,6 +115,9 @@ class Tutor:
         self.tried: list[int] = []
         self.hinted = False
         self.pending: int | None = None
+        self.confirming = False
+        self.practice = False
+        self.subject_quiz = False
         self.right_first_time = 0
         self.home: dict | None = None  # the lesson to go back to after revision, which visits several
         self.offered_revision = False
@@ -111,12 +133,15 @@ class Tutor:
 
     def view(self) -> dict:
         learner = self.store.learner(self.learner_id) if self.learner_id else None
-        view = {"in_confidence": self.in_confidence, "mode": self.mode, "learner": learner["name"] if learner else None, "learner_id": self.learner_id, "lesson": self.lesson["title"],
+        view = {"in_confidence": self.in_confidence, "mode": self.mode, "learner": learner["name"] if learner else None, "learner_id": None if self.practice else self.learner_id,
+                "practice": self.practice, "lesson": self.lesson["title"],
                 "subject": SUBJECT_NAMES[self.lesson["subject"]], "parts": [part["name"] for part in self.lesson["parts"]], "part": self.part}
+        if self.mode == "subject":
+            view["subjects"] = list(self._subjects().values())
         if self.mode == "quiz":
             question = self.question
             view["question"] = {"prompt": question["prompt"], "choices": question["choices"], "tried": self.tried,
-                                "pending": self.pending, "revising": self.home is not None, "number": self.at + 1, "of": len(self.questions)}
+                                "pending": self.pending, "confirming": self.confirming, "revising": self.home is not None, "number": self.at + 1, "of": len(self.questions)}
         if self.mode == "choosing":
             view["map"] = self.map()
         if self.mode == "teach":
@@ -132,7 +157,7 @@ class Tutor:
             part = self.lesson["parts"][self.part]
             return {"mode": "lesson", "name": part["name"], "ask": part["ask"]}
         if self.mode == "quiz":
-            return {"mode": "quiz", "prompt": self.question["prompt"], "choices": self.question["choices"], "pending": self.pending}
+            return {"mode": "quiz", "prompt": self.question["prompt"], "choices": self.question["choices"], "pending": None}
         return {"mode": "teach" if self.mode == "teach" else "done" if self.mode == "done" else "hello", "lesson": self.lesson["title"]}
 
     def map(self) -> list[dict]:
@@ -166,6 +191,10 @@ class Tutor:
 
     async def hear(self, heard: str) -> AsyncIterator[Line]:
         self._turn += 1
+        # A readback authorises one immediate, unambiguous reply only. Revoke it
+        # before the first await so interrupted / confidential turns cannot reuse it.
+        accept = self.confirming and re.fullmatch(r"yes[.!]?", heard.strip(), re.I)
+        self.confirming = False
         kind = await self.mind.concern(heard)
         self.in_confidence = kind in ("danger", "unsure", "sad", "private")
         if kind:
@@ -174,7 +203,7 @@ class Tutor:
                 yield line
             return
         self.history.append(("Student", heard))
-        async for line in self._said(self._hear(heard)):
+        async for line in self._said(self._hear(heard, bool(accept))):
             yield line
 
     async def _care(self, kind: str) -> AsyncIterator[Line]:
@@ -188,14 +217,20 @@ class Tutor:
         return text.replace("Shall we go on?", "What's your name?") if self.mode == "who" else text
 
     async def _start(self) -> AsyncIterator[Line]:
+        if self.mode == "quiz":
+            self.confirming = False
+            self.in_confidence = False
+            status = f"{LETTERS[self.pending]} is selected. Say submit answer to review it." if self.pending is not None else "Take your time."
+            yield Line(f"We're back. {status}", "text:?")
+            async for line in self._ask():
+                yield line
+            return
         if self.learner_id and self.store.learner(self.learner_id):
             async for line in self._welcome():
                 yield line
             return
         self.mode = "who"
-        people = [person["name"] for person in self.store.learners()]
-        yield Line("Hello! I'm your tutor. You can just talk to me, the way you would talk to a teacher.", "mixed")
-        yield Line(f"Is that {' or '.join(people[:4])}, or someone new?" if people else "What's your name?")
+        yield Line(GREETING, "mixed")
 
     async def _welcome(self) -> AsyncIterator[Line]:
         learner = self.store.learner(self.learner_id)
@@ -216,9 +251,50 @@ class Tutor:
             yield Line(f"Nice to meet you, {learner['name']}.", "mixed")
             yield Line(f"I thought we could start with {self.lesson['title']}, from science. Shall we, or would you like something else?")
 
-    async def _hear(self, heard: str) -> AsyncIterator[Line]:
-        if self.mode == "who":
+    async def _hear(self, heard: str, accept: bool) -> AsyncIterator[Line]:
+        said = command(heard)
+        if said in {"hello", "hi", "hey", "hello there", "hello teacher", "hi teacher", "namaste"}:
+            self.name_offered = None
+            if self.mode == "who":
+                yield Line("Hello! What name shall I call you? You can also say open quiz.")
+            elif self.mode == "quiz":
+                yield Line("Hi! I'm here. Take your time with this question.")
+            elif self.mode == "subject":
+                yield Line("Hi! Which subject would you like?")
+            else:
+                yield Line("Hello! What would you like to learn today?")
+            return
+        if self.learner_id and said in {"quiz on this lesson", "quiz me on this lesson", "lesson quiz", "quiz this lesson"}:
+            if self.home:
+                self._back_home()
+            flow = self._start_quiz()
+        elif request := QUIZ.fullmatch(said):
+            if self.mode == "who":
+                # A guest gets a private, connection-local store. Never expose its
+                # numeric ID to the browser as a reconnect token for a saved profile.
+                self.store = Store(":memory:")
+                self.learner_id = self.store.add("Practice")
+                self.practice = True
+                self.name_offered = None
+            if self.home:
+                self._back_home()
+            self._fresh_question()
+            self.offered_revision = False
+            self.mode = "subject"
+            flow = self._pick_subject(request["before"] or request["after"] or "")
+        elif self.learner_id and said in {"topics", "browse topics", "show topics", "show me the topics"}:
+            self._fresh_question()
+            if self.home:
+                self._back_home()
+            self.mode = "choosing"
+            yield Line("Which topic would you like to explore?", "mixed")
+            return
+        elif self.mode == "subject":
+            flow = self._pick_subject(said)
+        elif self.mode == "who":
             flow = self._who(heard)
+        elif self.mode == "quiz":
+            flow = self._quiz_turn(heard, said, accept)
         elif self.mode == "choosing":
             flow = self._choose_lesson(heard)
         elif self.mode == "teach":
@@ -260,8 +336,6 @@ class Tutor:
             return
         meaning = await self.mind.decide(heard, self.situation())
         action = meaning.action
-        if self.mode == "quiz" and action not in ("choose", "talk", "repeat"):
-            self.pending = None
         if action == "next" and self.offered_revision and not NOT_NOW.search(heard.lower()):
             action = "revise"
         self.offered_revision = False
@@ -276,7 +350,7 @@ class Tutor:
             "teach_back": self._start_teach_back,
             "change_lesson": lambda: self._choose_lesson(heard),
             "progress": self._progress,
-            "choose": lambda: self._answer(meaning.option),
+            "choose": lambda: self._check(meaning.option),
             "unsure_choice": lambda: self._check(meaning.option),
             "hint": self._hint,
             "skip": self._skip,
@@ -298,7 +372,12 @@ class Tutor:
             messages = [{"role": "system", "content": "A tutor asked a student for their name, or asked whether a name is right. Copy the student's own name from what they said, or leave it empty if they did not say one. Never invent a name."}]
             for said, agrees, name in examples:
                 messages += [{"role": "user", "content": said}, {"role": "assistant", "content": json.dumps({"agrees": agrees, "name": name})}]
-            raw = await self.mind.ask_json(messages + [{"role": "user", "content": heard}], form)
+            if self.name_offered and re.fullmatch(r"yes[.!]?", heard.strip(), re.I):
+                raw = {"agrees": "yes"}
+            elif match := re.fullmatch(r"my name is ([a-z][a-z'-]{0,24})[.!]?", heard.strip(), re.I):
+                raw = {"name": match[1]}
+            else:
+                raw = await self.mind.ask_json(messages + [{"role": "user", "content": heard}], form)
             name = " ".join(str(raw.get("name", "")).split()).strip(" .'-")
             if name and not mentions(heard, name):
                 name = ""
@@ -430,6 +509,8 @@ class Tutor:
     # ---- choosing a lesson ----
 
     def _open(self, lesson_id: str) -> None:
+        self._fresh_question()
+        self.subject_quiz = False
         self.home, self.offered_revision = None, False
         self.lesson, self.part = self.lessons[lesson_id], 0
 
@@ -525,6 +606,7 @@ class Tutor:
             yield Line(f"Shall we do {self.lesson['title']} now?")
             self.mode = "hello"
             return
+        self.subject_quiz = False
         self.home = self.home or self.lesson
         self.questions = [everything[key][1] for key in picked]
         self._home_of = {key: everything[key][0] for key in picked}
@@ -541,22 +623,100 @@ class Tutor:
 
     # ---- quiz ----
 
-    async def _start_quiz(self) -> AsyncIterator[Line]:
+    def _subjects(self) -> dict[str, str]:
+        return {key: name for key, name in SUBJECT_NAMES.items()
+                if any(lesson["subject"] == key and not lesson.get("draft") for lesson in self.lessons.values())}
+
+    async def _pick_subject(self, said: str) -> AsyncIterator[Line]:
+        if said in ("cancel", "stop", "go back"):
+            self.mode = "hello"
+            yield Line("All right. What would you like to learn?")
+            return
+        available = self._subjects()
+        subject = SUBJECTS.get(said)
+        if subject not in available:
+            yield Line(f"Which subject would you like? {listed(list(available.values()))}.", "mixed")
+            return
+        async for line in self._start_quiz(subject):
+            yield line
+
+    async def _quiz_turn(self, heard: str, said: str, accept: bool) -> AsyncIterator[Line]:
+        if accept and self.pending is not None:
+            async for line in self._answer(self.pending):
+                yield line
+            return
+        if re.fullmatch(r"(?:please )?submit(?: (?:my |the )?answer)?(?: please)?[.!]?", heard.strip(), re.I):
+            if self.pending is None:
+                yield Line("Pick an answer first. You can say option A, B or C.")
+            else:
+                self.confirming = True
+                yield Line(f"Submit {LETTERS[self.pending]}, {self.question['choices'][self.pending]}? Say yes or cancel.")
+            return
+        corrected = re.fullmatch(r"(?:option )?[abc] (?:no |sorry )?(?:wait |i (?:mean|meant) |actually |make it )+(?:option )?([abc])", said)
+        if corrected:
+            said = corrected[1]
+        if WAITS.match(heard.lower().strip()):
+            self.pending = None
+            yield Line("Take your time.")
+            return
+        if said in {"no", "cancel", "cancel answer", "clear", "clear answer", "change my answer", "start over"}:
+            self.pending = None
+            yield Line("Cleared. Which answer would you like?")
+            return
+        if said in {"repeat", "repeat question", "say that again", "read the question"}:
+            flow = self._ask()
+        elif said in {"hint", "give me a hint", "help me"}:
+            flow = self._hint()
+        elif said in {"stop", "stop quiz", "exit quiz", "leave quiz"}:
+            flow = self._leave()
+        elif said in {"skip", "skip question", "next question"}:
+            flow = self._skip()
+        elif said in {"yes", "yeah", "okay", "ok", "sure"} or (
+                re.search(r"\b(yes|submit|cancel|don t|do not|not|wait)\b", said)
+                and not re.fullmatch(r"no wait (?:option )?[abc]", said)):
+            yield Line("Nothing submitted. Say submit answer when you're ready." if self.pending is not None else
+                       "Choose an answer first. You can say option A, B or C.")
+            return
+        elif self.tried and MISHEARD.search(heard.lower()):
+            flow = self._act(heard)
+        elif (match := OPTION.fullmatch(said)) and match[1] in POSITIONS and "?" not in heard:
+            flow = self._check(POSITIONS[match[1]])
+        elif re.search(r"\b(?:option|letter|choice) [abc]\b", said):
+            yield Line("Please choose just one answer, like option B.")
+            return
+        else:
+            exact = [i for i, choice in enumerate(self.question["choices"]) if command(choice) == said]
+            flow = self._check(exact[0]) if len(exact) == 1 and "?" not in heard else self._act(heard)
+        async for line in flow:
+            yield line
+
+    async def _start_quiz(self, subject: str | None = None) -> AsyncIterator[Line]:
         done = {}
         for row in self.store.evidence(self.learner_id):
             if row["question"]:
                 done[row["question"]] = row["right"]
         # Questions answered wrongly last time come first, then new ones, then ones already right.
-        self.questions = sorted(self.lesson["quiz"], key=lambda question: {False: 0, None: 1, True: 2}[done.get(question["id"])])
+        def priority(question):
+            return {False: 0, None: 1, True: 2}[done.get(question["id"])]
+
+        self.subject_quiz = subject is not None
+        if subject:
+            # Sample different topics and keep the source for progress attribution.
+            pool = [lesson for lesson in self.lessons.values() if lesson["subject"] == subject and not lesson.get("draft")]
+            self._home_of = {q["id"]: lesson for lesson in pool for q in lesson["quiz"]}
+            self.questions = sorted([min(lesson["quiz"], key=priority) for lesson in pool], key=priority)[:3]
+            self.lesson, self.part = self._home_of[self.questions[0]["id"]], 0
+        else:
+            self.questions = sorted(self.lesson["quiz"], key=priority)
         self.mode, self.at, self.right_first_time = "quiz", 0, 0
         self._fresh_question()
         count = {3: "three", 5: "five"}.get(len(self.questions), str(len(self.questions)))
-        yield Line(f"Here are {count} questions. Take all the time you need.")
+        yield Line(f"Here are {count} questions. Choose an option, then say submit answer.")
         async for line in self._ask():
             yield line
 
     def _fresh_question(self) -> None:
-        self.tried, self.hinted, self.pending = [], False, None
+        self.tried, self.hinted, self.pending, self.confirming = [], False, None, False
 
     async def _ask(self) -> AsyncIterator[Line]:
         yield Line(self.question["prompt"], "text:?")
@@ -565,8 +725,11 @@ class Tutor:
             yield Line(("Or " if number == len(left) - 1 else "") + choice)
 
     async def _check(self, option: int) -> AsyncIterator[Line]:
+        if option in self.tried or option not in range(len(self.question["choices"])):
+            yield Line("Pick another option.")
+            return
         self.pending = option
-        yield Line(f"Is that your answer, {self.question['choices'][option]}?")
+        yield Line(f"{LETTERS[option]} selected. Change it or say submit answer.")
 
     async def _answer(self, option: int) -> AsyncIterator[Line]:
         question, self.pending = self.question, None
@@ -601,7 +764,7 @@ class Tutor:
     async def _advance(self) -> AsyncIterator[Line]:
         if self.at + 1 < len(self.questions):
             self.at += 1
-            if self.home:
+            if self.home or self.subject_quiz:
                 self.lesson = self._home_of[self.question["id"]]
             self._fresh_question()
             yield Line("Next one." if self.at + 1 < len(self.questions) else "Last one.")
@@ -615,6 +778,9 @@ class Tutor:
             return
         self.mode = "done"
         yield Line(f"That was the last question. You got {self.right_first_time} of {len(self.questions)} on your first try.", "mixed")
+        if self.subject_quiz:
+            yield Line("Would you like another quiz or a lesson?")
+            return
         topic = self.store.topics(self.learner_id).get(self.lesson["id"])
         if topic and topic.level == "needs practice":
             yield Line("This topic needs a little more practice. Shall we go over it again, or try something new?")

@@ -2,10 +2,11 @@ import { createDiagram } from './diagrams.js'
 import { createMatter } from './matter.js'
 
 const $ = id => document.getElementById(id)
-const matter = createMatter($('matter')), diagram = createDiagram($('diagram'))
+let matter, textOnly = false, practice = false, replyText = []
+const diagram = createDiagram($('diagram'))
 const LETTERS = ['A', 'B', 'C']
 
-let socket, sound, gain, meter, microphone, ear, retry = 0
+let resumeToken, socket, sound, gain, meter, microphone, ear, retry = 0
 let muted = false, started = false, thinking = false, hearing = false, learnerId = null
 let waiting = null          // a line whose sound has not arrived yet
 let queue = [], playing = null, finished = true
@@ -29,16 +30,21 @@ async function checkReady() {
     $('opening-note').textContent = `Loading ${starting.map(name => NAMES[name]).join(' and ')}. The first time can take a minute.`
     return setTimeout(checkReady, 700)
   }
-  $('opening-note').textContent = missing.map(name => FIXES[name]).join(' ') || 'Press any key to start, and allow the microphone if the browser asks.'
+  $('opening-note').textContent = missing.map(name => FIXES[name]).join(' ') || 'Only voice mode asks for microphone access.'
   $('start').disabled = false
   $('start').textContent = 'Start talking'
-  $('start').focus()
-  if (missing.length) return // leave the message up until someone has read it
-  // Once the microphone has been allowed, the learner does not need to touch anything.
-  try {
-    const allowed = await navigator.permissions.query({ name: 'microphone' })
-    if (allowed.state === 'granted') start(true)
-  } catch { /* some browsers cannot tell */ }
+}
+
+async function prepareSound() {
+  if (!sound) {
+    sound = new AudioContext()
+    gain = sound.createGain()
+    meter = sound.createAnalyser()
+    meter.fftSize = 256
+    gain.connect(meter).connect(sound.destination)
+    watchVoice()
+  }
+  await sound.resume()
 }
 
 async function openMicrophone() {
@@ -57,51 +63,91 @@ async function openMicrophone() {
   microphone.getAudioTracks()[0].onended = () => { problem('The microphone was disconnected. Plug it in and turn it on again.', true); setMuted(true, true) }
 }
 
-async function start(byItself = false) {
+async function start(keyboard = false) {
   if (started) return
   started = true
-  sound = new AudioContext()
-  gain = sound.createGain()
-  meter = sound.createAnalyser()
-  meter.fftSize = 256
-  gain.connect(meter).connect(sound.destination)
-  if (byItself && sound.state !== 'running') {
-    await Promise.race([sound.resume(), new Promise(done => setTimeout(done, 400))])
-    if (sound.state !== 'running') { sound.close(); started = false; return }
-  }
-  sound.resume()
+  textOnly = keyboard
+  document.body.classList.add('started')
+  document.body.classList.toggle('typing-only', keyboard)
+  matter = createMatter($('matter'))
+  setColour(document.body.dataset.colour)
   $('opening').hidden = true
   $('talk').hidden = $('bar').hidden = $('settings').hidden = false
-  $('caption').textContent = 'Hello!'
-  try { await openMicrophone() } catch (error) {
-    setMuted(true, true)
-    problem(error.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it from the icon beside the address, then turn it on below. You can also type.' : 'No microphone was found. Connect one and turn it on below, or type.')
+  $('caption').textContent = 'Connecting…'
+  $('caption').setAttribute('aria-live', keyboard ? 'polite' : 'off')
+  if (keyboard) {
+    await setMuted(true)
+    $('typed').focus()
+  } else {
+    try { await prepareSound() } catch { return startWithoutSound() }
+    connect()
+    // The tutor and keyboard are available while the browser asks for permission.
+    $('mute').disabled = true
+    try { await openMicrophone() } catch (error) {
+      await setMuted(true)
+      problem(error.name === 'NotAllowedError' ? 'Microphone access was blocked. You can type or allow access and turn it on below.' : 'Could not start the microphone. You can type or try again below.')
+    }
+    $('mute').disabled = false
+    showState()
+    return
   }
   connect()
-  watchVoice()
+}
+
+function startWithoutSound() {
+  textOnly = true
+  document.body.classList.add('typing-only')
+  $('caption').setAttribute('aria-live', 'polite')
+  setMuted(true)
+  problem('Audio could not start. You can type or try turning the microphone on again.')
+  connect()
 }
 
 // ---- the connection ----
 
 function connect() {
-  socket = new WebSocket(`ws://${location.host}/talk${learnerId ? `?learner=${learnerId}` : ''}`)
+  const url = new URL('/talk', location.href)
+  url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+  if (learnerId) url.searchParams.set('learner', learnerId)
+  if (textOnly) url.searchParams.set('text_mode', '1')
+  socket = new WebSocket(url, resumeToken ? ['v2l', resumeToken] : ['v2l'])
   socket.binaryType = 'arraybuffer'
-  socket.onopen = () => { retry = 0; clearProblem('The connection') }
+  socket.onopen = () => {
+    retry = 0
+    clearProblem('The connection')
+    showState()
+  }
   socket.onmessage = ({ data }) => typeof data === 'string' ? receive(JSON.parse(data)) : receiveSound(data)
   socket.onclose = () => {
     stopSound()
     thinking = hearing = false
     showState()
-    problem('The connection to the tutor was lost. Trying again.', retry === 0)
+    $('quiz-actions').hidden = $('subject-choices').hidden = true
+    $('choices').replaceChildren()
+    $('question').hidden = true
+    $('count').textContent = ''
+    closeMap()
+    $('heard').textContent = ''
+    $('caption').textContent = 'Reconnecting…'
+    problem('The connection was lost. Trying again. You may need to reopen your quiz.', retry === 0)
     setTimeout(connect, Math.min(8000, 500 * 2 ** retry++))
   }
 }
-const send = message => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(message))
+function send(message) {
+  if (socket?.readyState !== WebSocket.OPEN) {
+    if (message.type === 'text') problem('Please wait for the connection, then send again.')
+    return false
+  }
+  socket.send(JSON.stringify(message))
+  return true
+}
 
 function receive(message) {
+  if (message.type === 'resume') { resumeToken = message.token; return }
   if (message.type === 'line') {
     thinking = finished = false
-    if (message.audio) waiting = message
+    if (message.textOnly) show(message)
+    else if (message.audio) waiting = message
     else { queue.push(message); playNext() }
   } else if (message.type === 'heard') {
     $('heard').textContent = `You said: ${message.text}`
@@ -109,13 +155,13 @@ function receive(message) {
     clearProblem()
   } else if (message.type === 'thinking') thinking = message.on
   else if (message.type === 'hearing') hearing = message.on
-  else if (message.type === 'duck') gain.gain.setTargetAtTime(.18, sound.currentTime, .04)
-  else if (message.type === 'unduck') { thinking = false; gain.gain.setTargetAtTime(1, sound.currentTime, .1) }
+  else if (message.type === 'duck' && gain) gain.gain.setTargetAtTime(.18, sound.currentTime, .04)
+  else if (message.type === 'unduck') { thinking = false; gain?.gain.setTargetAtTime(1, sound.currentTime, .1) }
   else if (message.type === 'stop') stopSound()
   else if (message.type === 'settings') useSettings(message)
-  else if (message.type === 'end') { finished = true; thinking = false; playNext() }
+  else if (message.type === 'end') { finished = true; thinking = false; replyText = []; playNext() }
   else if (message.type === 'no_voice') useBrowserVoice = true
-  else if (message.type === 'problem') { thinking = false; problem(message.text); if (message.audio) waiting = message }
+  else if (message.type === 'problem') { thinking = false; if (message.micUnavailable) setMuted(true); problem(message.text); if (message.audio) waiting = message }
   else if (message.type === 'scroll') scrollPage(message.to)
   else if (message.type === 'view' && !playing && !queue.length) showView(message)
   showState()
@@ -169,10 +215,11 @@ function show(line) {
 
 function stopSound() {
   const line = playing
+  replyText = []
   queue = []; playing = waiting = null; finished = true
   if (line?.source) { line.source.onended = null; line.source.stop() }
   clearTimeout(line?.timer)
-  window.speechSynthesis?.cancel()
+  if (!textOnly) window.speechSynthesis?.cancel()
   if (gain) { gain.gain.cancelScheduledValues(sound.currentTime); gain.gain.setValueAtTime(1, sound.currentTime) }
 }
 
@@ -259,17 +306,23 @@ function showCaption(line) {
   const read = question?.choices.findIndex(choice => line.text.endsWith(`, ${choice}.`)) ?? -1
   document.querySelectorAll('#choices button').forEach((button, i) => button.toggleAttribute('data-saying', i === read))
   if (read >= 0) return
-  $('caption').textContent = line.text.replaceAll("'", '’')
+  // Keep explanations visible when the next line arrives instantly without audio.
+  if (line.textOnly && line.text !== question?.prompt) replyText.push(line.text)
+  const text = line.textOnly && replyText.length ? replyText.join(' ') : line.text
+  $('caption').textContent = text.replaceAll("'", '’')
   // The question stays in the large type. What the tutor says about it goes below, once.
-  $('caption').toggleAttribute('data-same', line.text === question?.prompt)
+  $('caption').toggleAttribute('data-same', text === question?.prompt)
   $('caption').hidden = false
-  $('caption').toggleAttribute('data-long', line.text.length > 90)
+  $('caption').toggleAttribute('data-long', text.length > 90)
 }
 
 function showView(view, scene) {
-  if (view.learner_id) learnerId = view.learner_id
+  practice = Boolean(view.practice)
+  learnerId = view.learner_id
   if (view.in_confidence) $('heard').textContent = '' // somebody else may look at this screen
-  $('where').textContent = view.learner ? `${view.learner}, ${view.subject}: ${view.lesson}` : ''
+  const who = practice ? 'Practice · progress won’t be saved' : view.learner
+  $('where').textContent = who && ['quiz', 'lesson', 'teach'].includes(view.mode)
+    ? [who, view.lesson].join(' · ') : who ?? ''
   const state = ['solid', 'liquid', 'gas'].includes(scene) ? scene : null
   if (state || scene || view.mode !== 'lesson') setColour(state ?? view.subject)
   const teaching = view.mode === 'lesson' || view.mode === 'teach'
@@ -289,21 +342,59 @@ function showView(view, scene) {
   $('count').textContent = question ? `Question ${question.number} of ${question.of}` : ''
   $('question').hidden = !question
   $('question').textContent = question?.prompt.replaceAll("'", '’') ?? ''
+  const focused = document.activeElement
+  const previous = [...document.querySelectorAll('#choices button')].indexOf(focused)
+  const actionFocus = focused.closest('#quiz-actions, #subject-choices')
   $('choices').replaceChildren(...(question?.choices ?? []).map((choice, i) => {
     const item = document.createElement('li'), button = document.createElement('button'), letter = document.createElement('b')
     letter.textContent = LETTERS[i]
     button.type = 'button'
     button.disabled = question.tried.includes(i)
     button.toggleAttribute('data-offered', question.pending === i)
+    button.setAttribute('aria-pressed', String(question.pending === i))
+    button.setAttribute('aria-label', 'Option ' + LETTERS[i] + ', ' + choice)
     button.append(letter, choice)
     button.onclick = () => send({ type: 'text', text: `option ${LETTERS[i]}` })
     item.append(button)
     return item
   }))
+  const action = (label, text, secondary = false) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = label
+    if (secondary) button.className = 'plain'
+    button.onclick = () => send({ type: 'text', text })
+    return button
+  }
+  const subjects = $('subject-choices'), actions = $('quiz-actions')
+  subjects.replaceChildren(...(view.subjects ?? []).map(name => action(name[0].toUpperCase() + name.slice(1), name)))
+  subjects.hidden = !view.subjects
+  actions.replaceChildren()
+  if (question?.confirming) {
+    // Keep the final confirmation away from the previous Submit button.
+    actions.append(action('Cancel', 'cancel', true), action('Yes, submit', 'yes'))
+  } else if (question?.pending != null) {
+    actions.append(action('Submit answer', 'submit answer'), action('Cancel', 'cancel', true))
+  } else if (question) {
+    actions.append(action('Repeat', 'repeat'), action('Hint', 'hint', true), action('Skip', 'skip', true))
+  } else if (['who', 'hello', 'lesson', 'done'].includes(view.mode)) {
+    actions.append(action(view.mode === 'who' ? 'Practise without saving' : 'Open quiz', 'open quiz'))
+    if (view.mode === 'lesson') actions.append(action('Quiz on this lesson', 'lesson quiz', true))
+    if (view.learner) actions.append(action('Browse topics', 'topics', true))
+  }
+  actions.hidden = !actions.childElementCount
+  if (previous >= 0 || actionFocus) {
+    const same = [...actions.children, ...subjects.children].find(el => el.textContent === focused.textContent)
+    // Never put focus on a new confirmation underneath a held Enter key.
+    const choice = document.querySelectorAll('#choices button')[previous]
+    const target = choice && !choice.disabled ? choice : same ?? (question ? $('question') : $('caption'))
+    if (target.tagName !== 'BUTTON') target.tabIndex = -1
+    target.focus({ preventScroll: true })
+  }
 }
 
 function showState() {
-  $('state').textContent = muted ? 'Microphone off' : hearing ? 'I can hear you' : thinking ? 'Thinking' : playing ? 'Speaking' : 'Listening'
+  $('state').textContent = socket?.readyState !== WebSocket.OPEN ? 'Connecting' : thinking ? 'Thinking' : textOnly ? 'Keyboard mode' : muted ? 'Microphone off' : hearing ? 'I can hear you' : playing ? 'Speaking' : !microphone?.active ? 'Waiting for microphone' : 'Listening'
 }
 
 // The page and the water take the colour of the subject, or of the state of matter.
@@ -312,7 +403,7 @@ function setColour(name) {
   const style = getComputedStyle(document.body)
   matter.colours(style.getPropertyValue('--page').trim(), style.getPropertyValue('--deep').trim())
 }
-const setWater = () => matter.water($('bar').hidden ? 0 : $('bar').getBoundingClientRect().top + 18)
+const setWater = () => matter?.water($('bar').hidden ? 0 : $('bar').getBoundingClientRect().top + 18)
 new ResizeObserver(setWater).observe($('bar'))
 addEventListener('resize', setWater)
 addEventListener('scroll', setWater, { passive: true })
@@ -322,7 +413,7 @@ function problem(text, aloud = false) {
   $('problem').textContent = text
   $('problem').hidden = false
   // The tutor's own voice comes from the server, so without it the browser speaks.
-  if (aloud && started && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(text))
+  if (aloud && started && !textOnly && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(text))
 }
 function scrollPage(to) {
   const top = to === 'top' ? 0 : to === 'bottom' ? document.body.scrollHeight : scrollY + (to === 'up' ? -.7 : .7) * innerHeight
@@ -332,14 +423,22 @@ function clearProblem(start = '') { if ($('problem').textContent.startsWith(star
 
 async function setMuted(off, forced = false) {
   if (!off && !microphone?.active) {
-    try { await openMicrophone(); clearProblem() } catch { return problem('The microphone is still blocked or missing. Allow it from the icon beside the address, then try again.') }
+    try {
+      await prepareSound()
+      await openMicrophone()
+      textOnly = false
+      document.body.classList.remove('typing-only')
+      $('caption').setAttribute('aria-live', 'off')
+      send({ type: 'text_mode', on: false })
+      clearProblem()
+    } catch { return problem('The microphone is still blocked or missing. Allow it from the icon beside the address, then try again.') }
   }
   muted = off
   hearing = false
   if (off) {
     matter.listen(0)
     // Release the microphone, so that the browser and Windows both show it as off.
-    if (!forced) { microphone?.getTracks().forEach(track => track.stop()); ear?.close() }
+    microphone?.getTracks().forEach(track => track.stop()); ear?.close()
     send({ type: 'mic_off' })
   }
   $('mute').textContent = off ? 'Turn microphone on' : 'Turn microphone off'
@@ -347,14 +446,11 @@ async function setMuted(off, forced = false) {
   showState()
 }
 
-setColour(document.body.dataset.colour)
-diagram.show('mixed')
 $('start').onclick = () => start()
-addEventListener('keydown', event => {
-  if (!started && !$('start').disabled && !['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key) && document.activeElement?.tagName !== 'A') { event.preventDefault(); start() }
-})
+$('start-text').onclick = () => start(true)
 $('topics').onclick = async () => {
   if (!$('map').hidden) return closeMap()
+  if (practice) return send({ type: 'text', text: 'topics' })
   try { showMap(await (await fetch(`/api/map?learner=${learnerId}`)).json()); mapWanted = true; $('caption').hidden = true } catch { problem('The topics could not be loaded. Check that the app is still running.') }
 }
 $('settings').onclick = () => $('settings-box').showModal()
@@ -364,6 +460,6 @@ $('mute').onclick = () => setMuted(!muted)
 $('typing').onsubmit = event => {
   event.preventDefault()
   const text = $('typed').value.trim()
-  if (text) { send({ type: 'text', text }); $('typed').value = '' }
+  if (text && send({ type: 'text', text })) $('typed').value = ''
 }
 checkReady()

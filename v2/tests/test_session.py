@@ -1,0 +1,214 @@
+"""Isolated websocket turn tests. No speech models, devices or learner database."""
+
+import asyncio
+import json
+
+import numpy as np
+import pytest
+
+from server import session
+from server.learner import Store
+from server.lessons import load
+from server.session import Session
+from server.tutor import Line, Tutor
+
+
+class Socket:
+    def __init__(self, keyboard):
+        self.query_params = {"text_mode": "1"} if keyboard else {}
+        self.sent = []
+
+    async def send_text(self, message):
+        self.sent.append(json.loads(message))
+
+
+class Detector:
+    def reset(self):
+        pass
+
+    def __call__(self, window):
+        return float(window[0] > 0)
+
+
+class Quiz:
+    mode, learner_id, pending, confirming = "quiz", None, 1, False
+    question = {"choices": ["Solid", "Liquid", "Gas"]}
+
+    def __init__(self):
+        self.heard = []
+        self.saved = 0
+
+    def view(self):
+        return {"pending": self.pending, "confirming": self.confirming}
+
+    async def hear(self, text):
+        self.heard.append(text)
+        if text == "yes" and self.confirming:
+            self.saved += 1
+        self.confirming = text == "submit answer"
+        yield Line("Submit answer B?" if self.confirming else "Done.")
+
+
+def make(keyboard=False):
+    return Session(Socket(keyboard), Quiz(), Detector(), None, None)
+
+
+async def send(s, kind, **values):
+    await s._control(json.dumps({"type": kind, **values}))
+
+
+async def type_in(s, text):
+    await send(s, "text", text=text)
+    await s._reply
+
+
+async def speak(s, text, gate=None):
+    async def transcribe(audio):
+        if gate:
+            await gate.wait()
+        return text
+
+    s._write_down = transcribe
+    # One short, detected utterance followed by endpoint silence.
+    await s._audio(np.full(4096, 12000, "<i2").tobytes() + bytes(48000))
+    if gate:
+        await asyncio.sleep(0)
+    else:
+        await s._turn
+        if s._reply:
+            await s._reply
+
+
+def test_keyboard_mode_skips_synthesis_and_accepts_an_explicit_confirmation():
+    async def example():
+        s = make(keyboard=True)
+        s.voice = object()  # any attempt to prepare sound fails
+        await type_in(s, "submit answer")
+        line = next(m for m in s.socket.sent if m["type"] == "line")
+        assert line["textOnly"] and not line["audio"] and not s._sounding
+        await type_in(s, "yes")
+        assert s.tutor.saved == 1
+        await send(s, "text_mode", on=False)
+        assert not s._text_mode
+
+    asyncio.run(example())
+
+
+def test_missing_detector_does_not_prevent_typing(monkeypatch):
+    from server import main
+
+    attempts = []
+
+    def missing():
+        attempts.append(True)
+        raise FileNotFoundError("Model missing")
+
+    monkeypatch.setattr(main, "SpeechDetector", missing)
+
+    async def example():
+        s = Session(Socket(True), Quiz(), main.LazyDetector(), None, None)
+        await type_in(s, "option B")
+        assert not attempts
+        await send(s, "text_mode", on=False)
+        await s._audio(bytes(1024))
+        await s._audio(bytes(1024))
+        assert attempts == [True] and s.socket.sent[-1]["micUnavailable"]
+        await type_in(s, "option A")
+        assert s.tutor.heard == ["option B", "option A"]
+
+    asyncio.run(example())
+
+
+def test_short_replies_reach_the_tutor_and_an_echo_cannot_submit():
+    async def example():
+        s = make()
+        for response in ["hello", "open quiz", "science", "option B"]:
+            await speak(s, response)
+            await send(s, "quiet")
+        assert s.tutor.heard == ["hello", "open quiz", "science", "option B"]
+        s._begin(s._plain("Say submit answer when ready."))
+        await s._reply
+        await send(s, "playing", id=s._next_id)
+        await speak(s, "submit answer")
+        assert not s.tutor.confirming
+        await send(s, "quiet")
+        await speak(s, "submit answer")
+        assert s.tutor.confirming and s._topic() == ""
+        await send(s, "quiet")
+        await speak(s, "yes")
+        assert s.tutor.saved == 1
+
+    asyncio.run(example())
+
+
+@pytest.mark.parametrize("interrupt", ["mic_off", "text", "setting", "unrecognized", "too_early", "resumed"])
+def test_no_late_confirmation_on_interrupt(interrupt):
+    async def example():
+        s = make()
+        await type_in(s, "submit answer")
+        if interrupt == "too_early":
+            await speak(s, "yes")
+        else:
+            await send(s, "quiet")
+            if interrupt == "unrecognized":
+                await speak(s, "")
+            else:
+                gate = asyncio.Event()
+                await speak(s, "yes", gate)
+                pending = s._turn
+                if interrupt == "resumed":
+                    await s._audio(np.full(4096, 12000, "<i2").tobytes())
+                elif interrupt == "text":
+                    await type_in(s, "option A")
+                elif interrupt == "setting":
+                    await send(s, "setting", name="text", value="large")
+                else:
+                    await send(s, interrupt)
+                gate.set()
+                await asyncio.wait([pending])
+                await s._reply
+        assert s.tutor.saved == 0 and not s.tutor.confirming
+        assert s.tutor.pending == 1
+
+    asyncio.run(example())
+
+
+def test_confirmation_expires_without_losing_the_selection(monkeypatch):
+    monkeypatch.setattr(session, "CONFIRM_SECONDS", 0)
+
+    async def example():
+        s = make(keyboard=True)
+        await type_in(s, "submit answer")
+        if s._confirmation:
+            await s._confirmation
+        assert s.socket.sent[-1] == {"type": "view", "pending": 1, "confirming": False}
+        await type_in(s, "yes")
+        assert s.tutor.saved == 0
+
+    asyncio.run(example())
+
+
+def test_new_speech_during_interpretation_prevents_a_late_grade():
+    class Mind:
+        async def concern(self, text):
+            if text == "yes":
+                started.set()
+                await resume.wait()
+
+    async def example():
+        tutor = Tutor(load(), Store(":memory:"), Mind())
+        s = Session(Socket(False), tutor, Detector(), None, None)
+        for response in ["hello", "open quiz", "science", "option B", "submit answer"]:
+            await speak(s, response)
+            await send(s, "quiet")
+        assert tutor.confirming and tutor.pending == 1
+        await send(s, "text", text="yes")
+        await asyncio.wait_for(started.wait(), timeout=1)
+        await s._audio(np.full(4096, 12000, "<i2").tobytes())
+        resume.set()
+        await asyncio.wait([s._reply])
+        assert not tutor.confirming and tutor.pending == 1
+        assert tutor.store.evidence(tutor.learner_id) == []
+
+    started, resume = asyncio.Event(), asyncio.Event()
+    asyncio.run(example())

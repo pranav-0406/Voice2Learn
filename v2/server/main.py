@@ -8,6 +8,7 @@ import io
 from contextlib import asynccontextmanager
 import logging
 import os
+import secrets
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket
@@ -23,13 +24,29 @@ from .maker import LONGEST, OwnLessons, draft, lesson_id as id_for
 from .mind import Mind, MindUnavailable
 from .revision import due_now, schedule
 from .session import Session
-from .tutor import Tutor, topic_map
+from .tutor import GREETING, Tutor, topic_map
 from .voice import Voice, VoiceUnavailable
 
 ROOT = Path(__file__).parents[1]
 PORT = int(os.environ.get("V2L_PORT", "8420"))
 HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 logger = logging.getLogger("voice2learn")
+
+
+class LazyDetector:
+    """A keyboard-only connection never needs the speech model or its runtime."""
+
+    def __init__(self):
+        self.model = None
+
+    def reset(self):
+        if self.model is not None:
+            self.model.reset()
+
+    def __call__(self, samples):
+        if self.model is None:
+            self.model = SpeechDetector()
+        return self.model(samples)
 
 
 class Draft(BaseModel):
@@ -75,7 +92,7 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
     ready = {"understanding": "starting", "hearing": "starting", "voice": "starting"}
 
     async def greet() -> None:
-        await voice.prepare("Hello! I'm your tutor. You can just talk to me, the way you would talk to a teacher.")
+        await voice.prepare(GREETING)
 
     async def prepare() -> None:
         async def one(name: str, work, missing: type[Exception]) -> None:
@@ -302,18 +319,41 @@ def create_app(database: Path | str | None = None, mind: Mind | None = None, war
         store.remove(learner_id)
         return {"removed": True}
 
+    # A one-use reconnect token belongs to this tab only. It travels as a
+    # subprotocol, never in the URL or access log. Retain no microphone buffers.
+    interrupted: dict[str, Tutor] = {}
+
     @app.websocket("/talk")
     async def talk(socket: WebSocket) -> None:
         if socket.headers.get("host") not in HOSTS or socket.headers.get("origin") not in {f"http://{host}" for host in HOSTS}:
             await socket.close(4403)
             return
-        await socket.accept()
-        chosen = socket.query_params.get("learner", "")
-        tutor = Tutor(lessons, store, mind, int(chosen) if chosen.isdigit() else None)
+        protocols = socket.scope.get("subprotocols", [])
+        await socket.accept(subprotocol="v2l" if "v2l" in protocols else None)
+        key = next((value for value in protocols if value.startswith("resume.")), "")
+        tutor = interrupted.pop(key, None)
+        if tutor and (not tutor.store.learner(tutor.learner_id) or
+                      any(q not in lessons.get(q["id"].split("/")[0], {}).get("quiz", []) for q in tutor.questions)):
+            tutor = None
+        if not tutor:
+            chosen = socket.query_params.get("learner", "")
+            tutor = Tutor(lessons, store, mind, int(chosen) if chosen.isdecimal() and len(chosen) <= 16 else None)
+        token = "resume." + secrets.token_urlsafe(24)
         try:
-            await Session(socket, tutor, SpeechDetector(), transcriber, voice).run()
+            if "v2l" in protocols:
+                await socket.send_json({"type": "resume", "token": token})
+            await Session(socket, tutor, LazyDetector(), transcriber, voice).run()
         except (RuntimeError, ConnectionError):
             logger.info("The page was closed")
+        finally:
+            if "v2l" in protocols and tutor.mode == "quiz":
+                tutor.confirming = False
+                tutor.history.clear()
+                tutor.last.clear()
+                if len(interrupted) >= 32:
+                    interrupted.pop(next(iter(interrupted)))
+                interrupted[token] = tutor
+                asyncio.get_running_loop().call_later(90, interrupted.pop, token, None)
 
     @app.get("/progress")
     def progress() -> FileResponse:

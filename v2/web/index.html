@@ -7,26 +7,53 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-colour="science">
-<canvas id="matter" aria-hidden="true"></canvas>
-<div id="diagram" aria-hidden="true"></div>
+<body class="tutor" data-colour="science">
 
 <header>
-  <p class="name">Voice2Learn</p>
+  <p class="name">
+    <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40">
+      <rect width="40" height="40" rx="13" fill="currentColor"/>
+      <path stroke="var(--paper)" stroke-width="3.1" stroke-linecap="round" d="M9 18v5m5.5-11v14M20 8v23m5.5-17v12M31 18v5"/>
+    </svg>
+    Voice2Learn
+  </p>
   <p id="where"></p>
   <nav>
     <button id="topics" type="button" class="plain" aria-expanded="false" hidden>Topics</button>
     <button id="settings" type="button" class="plain" hidden>Settings</button>
-    <a href="/progress">Progress</a>
+    <a href="/progress">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"><path d="M4 20h16M6 16v-5m6 5V4m6 12V8"/></svg>
+      Progress
+    </a>
   </nav>
 </header>
 
 <main>
+  <canvas id="matter" aria-hidden="true"></canvas>
+  <div id="diagram" aria-hidden="true"></div>
   <section id="opening">
-    <h1>A teacher you can talk to</h1>
-    <p id="opening-text">Ask anything, answer in your own words, and interrupt whenever you like. There is nothing to memorise.</p>
-    <button id="start" type="button" disabled>Getting ready</button>
-    <p id="opening-note" role="status"></p>
+    <div class="welcome">
+      <h1>Learn at <em>your pace.</em></h1>
+      <p id="opening-text">Ask a question, explore a lesson or take a quiz. You can speak or type.</p>
+      <div class="entry">
+        <button id="start" type="button" disabled>Getting ready</button>
+        <button id="start-text" type="button">
+          <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7">
+            <rect x="1" y="5" width="22" height="14" rx="3"/>
+            <path d="M5 9h.1M8.5 9h.1M12 9h.1M15.5 9h.1M19 9h.1M5 12h.1M8.5 12h.1M12 12h.1M15.5 12h.1M19 12h.1M8 15h8"/>
+          </svg>
+          Use keyboard
+        </button>
+      </div>
+      <p id="opening-note" role="status"></p>
+    </div>
+    <img class="landscape" src="storybook.svg" alt="" width="620" height="530">
+    <ul class="subjects" aria-label="Available subjects">
+      <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/><circle cx="12" cy="17.5" r=".7"/></svg>Science</li>
+      <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h7M6.5 3.5v7M14 7h7M4 15l5 5m0-5-5 5m10-4h7m-7 4h7"/></svg>Maths</li>
+      <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>English</li>
+      <li><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 12h18"/></svg>Social science</li>
+    </ul>
   </section>
 
   <section id="talk" hidden>
@@ -36,6 +63,8 @@
     <p id="question" hidden></p>
     <p id="caption" aria-live="off"></p>
     <ul id="choices"></ul>
+    <div id="subject-choices" hidden></div>
+    <div id="quiz-actions" hidden></div>
     <div id="map" hidden></div>
   </section>
 </main>
@@ -47,7 +76,7 @@
   <p id="heard"></p>
   <form id="typing">
     <label for="typed">Type instead</label>
-    <input id="typed" autocomplete="off" maxlength="500">
+    <input id="typed" placeholder="Ask or answer…" autocomplete="off" maxlength="500">
     <button type="submit">Send</button>
   </form>
   <button id="mute" type="button" aria-pressed="false">Turn microphone off</button>
