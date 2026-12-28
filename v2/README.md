@@ -58,5 +58,6 @@ If a child says that they are hurt or unsafe, the tutor gives a fixed reply with
 
 - [How it works](docs/DESIGN.md), with the reasons and the limits
 - [Record of changes](docs/CHANGES.md)
+- [Changes of 28 December, for checking](docs/VERIFY.md)
 - [Adding a lesson](docs/LESSONS.md)
 - [Testing](docs/TESTING.md), with the latest results

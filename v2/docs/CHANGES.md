@@ -2,6 +2,23 @@
 
 Newest first. Each entry says what changed, why, and how it was checked. Test results are in [TESTING.md](TESTING.md).
 
+## 28 December 2026: a quiz that cannot save the wrong answer
+
+Two reviews found faults in the quiz, the connection and the screen. [VERIFY.md](VERIFY.md) lists each fault, its fix and how to check it.
+
+| Change | Reason | Files |
+| --- | --- | --- |
+| An answer is held, read back after "submit answer", and saved only after a separate yes | A misheard letter was marked at once | `server/tutor.py`, `server/session.py` |
+| "B, no, I meant A", "not B, C" and "change it to A" follow the correction | The first letter won, even when it was refused | `server/tutor.py` |
+| A yes that is early, late or unclear saves nothing and brings a new read-back | An old yes could mark an answer after a side question or a settings change | same |
+| Once a question is marked, its buttons and words cannot answer the next one | "No, I meant A" changed the new question | `server/tutor.py`, `web/app.js` |
+| "Open quiz" asks for the subject. "Give me the quiz" straight after a lesson starts that lesson's quiz. | Naming a subject opened a lesson | `server/tutor.py` |
+| A subject said alone is listened to a second time if it was not understood | One test voice's "Maths" was written down as "Mother" | `server/session.py` |
+| After a lost connection the question, tries, hint and held answer come back, and typed words stay in the box | They were lost | `server/main.py`, `web/app.js` |
+| The tutor starts before the microphone question is answered. Shortcuts no longer start a lesson. | It stayed silent, and F5 started it | `web/app.js` |
+| Buttons are replaced only when they change. The status and captions match what is happening. | Focus and taps were lost on every spoken line | `web/app.js`, `server/session.py` |
+| New opening page and quiz colours, by Codex | Part of the work this started from | `web/` |
+
 ## 27 December 2026: logins for parents and teachers
 
 | Change | Reason | Files |

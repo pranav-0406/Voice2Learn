@@ -17,7 +17,9 @@ The first app matched speech against a list of commands. This version was starte
 
 **A quiz answer is matched without showing the model the question.** With the question in view, the model tended to report the correct answer in place of what the learner had said. The app now looks first for a letter, a position or the choice's own words. The model is asked only if that fails, and it sees the choices alone.
 
-**When unsure, ask.** If the match is weak, the tutor asks "Is that your answer?" before marking.
+**Hold, read back, then a separate yes.** Hearing is never certain, so an answer passes three gates. A choice is only held. "Submit answer" makes the tutor read it back. Only a clear yes in a new turn, spoken after the read-back was heard, saves it. The read-back never contains the word yes, and the tutor never says a command word for word, because the microphone can hear it.
+
+**A hint for hearing only as a second try.** Whisper can be told which words to expect. With the four subjects as a hint it got 32 of 32 generated voices right, against 30 without. It also turned 6 of 12 breaths and knocks into subjects. The app therefore listens without the hint first, and tries again with it only when it heard one or two words that make no sense there. That gives 32 of 32, and 0 of 12.
 
 **The learner can interrupt.** The voice gets quieter as soon as the learner seems to speak, then stops once real words are recognised. Words that repeat what the tutor just said are treated as its own echo.
 

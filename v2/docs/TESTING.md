@@ -22,7 +22,29 @@ The browser checks below need that running, with a new database each time. They 
 | Smoothness | `node tests\weight.mjs` | Pictures a second and browser memory, with and without a graphics chip |
 | Pictures | `node tests\pictures.mjs <folder>` | One sheet with every picture, to look at |
 | Missing models | `node tests\broken.mjs <address>` | The app explains itself when Ollama and the voice files are absent. Start it without them first. |
-| Spoken lesson | `node tests\conversation.mjs <folder>` | A whole spoken lesson and quiz through a fake microphone |
+| Spoken lesson and quiz | `node tests\conversation.mjs <folder> lesson`, then the same with `quiz` | A whole spoken lesson, and the quiz path with corrections, through a fake microphone |
+| Guided quiz | `node tests\guided.mjs <folder>` with `V2L_PYTHON` set to `.venv\Scripts\python` | The quiz by keyboard and by touch. Starts its own server. |
+| Lost connection | `node tests\dropped.mjs <address>` | The connection drops at awkward moments of a quiz |
+| Waiting | `node tests\waiting.mjs <address>` | An unanswered microphone question, focus, captions, shortcuts and large text |
+| Generated voices | `.venv\Scripts\python -m tests.generated_quiz` | Two generated voices take the quiz path without a browser |
+| One-word subjects | `.venv\Scripts\python tests\subject_hint_check.py speech`, then `noise` | Whether the hearing hint helps, and whether it invents words |
+
+## Results on 28 December 2026
+
+Same laptop, with about 1.3 GB of memory free. All voices are synthetic.
+
+| Check | Result |
+| --- | --- |
+| Rules | 176 of 176 pass |
+| Spoken quiz | 13 of 13 turns. The reply starts 1.8 s after the learner stops (middle), 2.6 s at the slowest. |
+| Spoken lesson | 13 of 13 turns. 1.8 s in the middle, 3.4 s at the slowest. |
+| Generated voices | 14 of 14 turns. Before the second listen, one voice's "Science" was heard as "Zion's". |
+| One-word subjects | 32 of 32 right, and none invented from 12 noises |
+| Lost connection, waiting, guided quiz | All checks pass |
+| Every control, newer screens, first app's features | All checks pass. In two earlier runs the test browser crashed while Windows was short of memory. The page itself stayed at 5 MB and did not grow. |
+| Understanding | 72 of 78 sentences |
+
+The checks for missing models, smoothness and temptations were not run again.
 
 ## Results on 27 December 2026
 
