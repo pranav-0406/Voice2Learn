@@ -118,6 +118,21 @@ Pranav tried the microphone and reported no reply to hello, open quiz skipping s
 - **Evidence and limits** Engineering reported 446 browser passes and four skips on the earlier revision. A later live greeting was missed. The microphone session stopped at the owner's request. No completed physical retest is claimed.
 - **Next step** Keep the microphone and quiz revisions separate until a new live check is requested.
 
+## V2L-20261228-001 · Independent V2 sprint reviews
+
+- **Date and destination** 28 December 2026, 10:27 IST · Voice2Learn project coordinator
+- **Purpose** Review the quiz safeguards and find sources of interface and speech friction.
+- **Delivery** Acknowledged
+- **Prompt fidelity** Exact
+- **Attachments** None
+
+```text
+Start two new read-only Voice2Learn V2 review threads for today’s sprint. Use the Desktop v2 source matching commit 6fd1118. Codex owns edits, commits and publication. First review quiz safety and accessibility. Trace Hello, Open quiz, subject, Option B, correction, submit answer, then a separate yes. Identify concrete ways an answer could be lost or graded accidentally and suggest edge cases. Second review the learning interface and responsiveness, especially wait times, reconnect, keyboard and mobile use. Return a short prioritised list with file references in this project. No changes, tests, servers, microphone, learner data, Git writes or PR actions. Leave PR 1 alone.
+```
+
+- **Outcome** 28 December 2026. Claude completed two read-only reviews. The quiz review traced the missing confirmation and subject prompt. The reviewers also identified lost quiz context on reconnect, lost keyboard focus, corrections that could affect a later question and the risk of accepting a stale yes.
+- **Evidence** The reviews covered source at 6fd1118. Codex exercised the guided quiz with simulated inputs and isolated desktop and phone-width browser sessions, including a forced reconnect. All 13 sprint files match the snapshot published at 9668312. Later fixes are listed in the [development record](CHANGES.md). No physical microphone check was part of this review.
+
 ## Entry format for future prompts
 
 Append one entry per message. Keep the sent wording fixed and add dated outcome notes underneath. Use a distinct ID for a retry and reference the earlier ID. Mark each private omission as `[REDACTED: category]`. A redacted prompt must be labelled redacted.

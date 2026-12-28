@@ -47,3 +47,20 @@ For each milestone record the date, commit, reason for the change, visible learn
 ## 27 December 2026 · Engineering update
 
 [22efbad](https://github.com/pranav-0406/Voice2Learn/tree/22efbad2bb760904ffc19b1203aae1cd3e512a41) documents the local voice stack, simplifies interface dependencies and routes curriculum questions through stored summaries and key points. The [manual](../MANUAL.md) covers setup, spoken commands, quiz confirmation and recovery. The microphone investigation is separate. Earlier test totals describe their own revisions.
+
+## 28 December 2026 · Guided quiz and voice handling
+
+These IDs index existing commits on the V2 development branch. The original commit messages and the main branch are unchanged. The earlier manual covers revision 22efbad.
+
+| Change ID | Commit | What changed |
+| --- | --- | --- |
+| V2L-20261228-C01 | [9668312](https://github.com/pranav-0406/Voice2Learn/commit/9668312) | Codex sprint checkpoint. Subject choice, guest practice, keyboard entry, answer review and recovery after a short disconnect. |
+| V2L-20261228-C02 | [eb396b5](https://github.com/pranav-0406/Voice2Learn/commit/eb396b5) | Hold an answer until a separate confirmation and handle corrections. |
+| V2L-20261228-C03 | [e83dd44](https://github.com/pranav-0406/Voice2Learn/commit/e83dd44) | Preserve quiz state and unsent text across a dropped connection. |
+| V2L-20261228-C04 | [928acbe](https://github.com/pranav-0406/Voice2Learn/commit/928acbe) | Recognise requests for a quiz on the lesson just finished. |
+| V2L-20261228-C05 | [6d3848b](https://github.com/pranav-0406/Voice2Learn/commit/6d3848b) | Preserve keyboard focus and clarify captions and listening status. |
+| V2L-20261228-C06 | [64eea98](https://github.com/pranav-0406/Voice2Learn/commit/64eea98) | Retry recognition of short subject names. |
+| V2L-20261228-C07 | [8c1049c](https://github.com/pranav-0406/Voice2Learn/commit/8c1049c) | Document verification steps and remaining uncertainties. |
+| V2L-20261228-C08 | [dda662a](https://github.com/pranav-0406/Voice2Learn/commit/dda662a) | Improve handling of spoken submit and stop requests and add optional test recording. |
+
+[Claude review request V2L-20261228-001](CLAUDE_PROMPTS.md) covers the independent review. The browser checks used disposable learners. They do not measure voice recognition with children or in classrooms.
