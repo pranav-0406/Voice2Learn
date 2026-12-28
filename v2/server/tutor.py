@@ -317,7 +317,13 @@ class Tutor:
             if self.home:
                 self._back_home()
             flow = self._start_quiz()
-        elif request := QUIZ.fullmatch(said):
+        elif (request := QUIZ.fullmatch(said)) and self.mode in ("lesson", "teach", "done") and not self.subject_quiz and not (
+                request["before"] or request["after"] or said.startswith("open")):
+            # "Give me the quiz" straight after a lesson means that lesson. "Open quiz" always asks for the subject.
+            if self.home:
+                self._back_home()
+            flow = self._start_quiz()
+        elif request:
             if self.mode == "who":
                 # A guest gets a private, connection-local store. Never expose its
                 # numeric ID to the browser as a reconnect token for a saved profile.

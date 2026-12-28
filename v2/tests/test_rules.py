@@ -838,3 +838,22 @@ def test_the_tutor_never_says_a_command_word_for_word():
 
 async def collect_start(tutor):
     return [line.text async for line in tutor.start()]
+
+
+@pytest.mark.parametrize("mode", ["lesson", "teach", "done"])
+def test_the_quiz_after_a_lesson_is_about_that_lesson(mode):
+    tutor = tutor_with()
+    tutor.mode = mode
+    lesson = tutor.lesson["id"]
+    say(tutor, "give me the quiz")
+    assert tutor.mode == "quiz" and tutor.lesson["id"] == lesson and not tutor.subject_quiz
+    tutor.mode = mode
+    say(tutor, "open quiz")
+    assert tutor.mode == "subject"
+
+
+def test_another_quiz_after_a_subject_quiz_asks_for_the_subject():
+    tutor = tutor_with()
+    tutor.mode, tutor.subject_quiz = "done", True
+    say(tutor, "quiz")
+    assert tutor.mode == "subject"
